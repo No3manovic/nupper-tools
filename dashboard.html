@@ -175,7 +175,7 @@ async function init() {
   document.getElementById('navName').textContent = profile?.name || '—';
   const roleEl = document.getElementById('navRole');
   roleEl.textContent = (role==='employee'?'Agent':role.charAt(0).toUpperCase()+role.slice(1));
-  if (role === 'admin' || role === 'manager' || role === 'leader') document.getElementById('adminBtn').style.display = 'inline-flex';
+  if (role === 'admin') document.getElementById('adminBtn').style.display = 'inline-flex';
   if (profile?.stores?.name) document.getElementById('navStoreName').textContent = '· ' + profile.stores.name;
   buildUI(role);
 }
