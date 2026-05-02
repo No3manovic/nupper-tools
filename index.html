@@ -15,52 +15,58 @@
       --green: #3dd68c; --red: #FF4444; --radius: 16px;
     }
     html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; overflow-x: hidden; }
-    body::before {
-      content: ''; position: fixed; inset: 0;
-      background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px);
-      background-size: 60px 60px; pointer-events: none; z-index: 0;
-    }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
     .glow { position: fixed; width: 700px; height: 700px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.07) 0%, transparent 70%); top: -300px; right: -200px; pointer-events: none; z-index: 0; }
     .glow2 { position: fixed; width: 500px; height: 500px; border-radius: 50%; background: radial-gradient(circle, rgba(61,214,140,0.04) 0%, transparent 70%); bottom: -200px; left: -100px; pointer-events: none; z-index: 0; }
-
-    .container { position: relative; z-index: 1; width: 100%; max-width: 420px; padding: 24px 16px; }
-
+    .container { position: relative; z-index: 1; width: 100%; max-width: 440px; padding: 24px 16px; }
     .logo { text-align: center; margin-bottom: 40px; }
     .logo-icon { width: 56px; height: 56px; background: linear-gradient(135deg, rgba(247,195,79,0.15), rgba(247,195,79,0.05)); border: 1px solid rgba(247,195,79,0.2); border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 16px; }
     .logo h1 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.5) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
     .logo p { font-size: 13px; color: var(--muted); margin-top: 6px; }
-
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; }
-
     .tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: 10px; padding: 4px; margin-bottom: 24px; }
     .tab { flex: 1; padding: 8px; text-align: center; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.2s; border: none; background: none; font-family: 'DM Sans', sans-serif; }
     .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
-
     .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
     label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
     input { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 11px 14px; transition: border-color 0.2s, box-shadow 0.2s; width: 100%; }
     input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
     input::placeholder { color: var(--muted); opacity: 0.5; }
-
     .btn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.15s; margin-top: 8px; }
     .btn:hover { opacity: 0.9; transform: translateY(-1px); }
     .btn:active { transform: translateY(0); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-
     .error-msg { background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.2); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--red); margin-top: 12px; display: none; }
     .error-msg.show { display: block; }
     .success-msg { background: rgba(61,214,140,0.1); border: 1px solid rgba(61,214,140,0.2); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--green); margin-top: 12px; display: none; }
     .success-msg.show { display: block; }
-
     .divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
     .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
     .divider span { font-size: 12px; color: var(--muted); }
-
     #forgotLink { font-size: 12px; color: var(--muted); text-align: right; display: block; margin-top: -8px; margin-bottom: 14px; cursor: pointer; transition: color 0.2s; }
     #forgotLink:hover { color: var(--accent); }
-
     .form-section { display: none; }
     .form-section.active { display: block; }
+    /* Password eye */
+    .pass-wrap { position: relative; }
+    .pass-wrap input { padding-right: 44px; }
+    .eye-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--muted); padding: 4px; transition: color 0.2s; display: flex; align-items: center; }
+    .eye-btn:hover { color: var(--text); }
+    .eye-btn svg { width: 18px; height: 18px; }
+    /* Password strength */
+    .strength-bar { height: 3px; border-radius: 2px; background: var(--border); margin-top: 8px; overflow: hidden; }
+    .strength-fill { height: 100%; border-radius: 2px; transition: width 0.3s, background 0.3s; width: 0; }
+    .pass-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; }
+    .rule { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); transition: color 0.2s; }
+    .rule.ok { color: var(--green); }
+    .rule-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); transition: background 0.2s; flex-shrink: 0; }
+    .rule.ok .rule-dot { background: var(--green); }
+    /* Store select */
+    .select-wrap { position: relative; }
+    .select-wrap::after { content: '▾'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; pointer-events: none; }
+    select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 11px 14px; width: 100%; appearance: none; -webkit-appearance: none; transition: border-color 0.2s; cursor: pointer; }
+    select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    select option { background: #1a1d27; }
   </style>
 </head>
 <body>
@@ -72,7 +78,6 @@
     <h1>Realtime RPM</h1>
     <p>Track your daily performance & commission</p>
   </div>
-
   <div class="card">
     <div class="tabs">
       <button class="tab active" onclick="switchTab('login')">Login</button>
@@ -87,7 +92,12 @@
       </div>
       <div class="field">
         <label>Password</label>
-        <input type="password" id="loginPass" placeholder="••••••••">
+        <div class="pass-wrap">
+          <input type="password" id="loginPass" placeholder="••••••••">
+          <button class="eye-btn" type="button" onclick="toggleEye('loginPass', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
       </div>
       <span id="forgotLink" onclick="switchTab('forgot')">Forgot password?</span>
       <button class="btn" onclick="handleLogin()">Login →</button>
@@ -105,8 +115,39 @@
         <input type="email" id="signupEmail" placeholder="your@email.com">
       </div>
       <div class="field">
+        <label>Store</label>
+        <div class="select-wrap">
+          <select id="signupStore">
+            <option value="">Select your store...</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
         <label>Password</label>
-        <input type="password" id="signupPass" placeholder="min 6 characters">
+        <div class="pass-wrap">
+          <input type="password" id="signupPass" placeholder="Min 8 characters" oninput="checkPassStrength()">
+          <button class="eye-btn" type="button" onclick="toggleEye('signupPass', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+        <div class="pass-rules">
+          <div class="rule" id="rule-len"><div class="rule-dot"></div>Min 8 characters</div>
+          <div class="rule" id="rule-upper"><div class="rule-dot"></div>Uppercase letter</div>
+          <div class="rule" id="rule-lower"><div class="rule-dot"></div>Lowercase letter</div>
+          <div class="rule" id="rule-num"><div class="rule-dot"></div>Number</div>
+          <div class="rule" id="rule-sym"><div class="rule-dot"></div>Symbol (!@#...)</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Confirm Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="signupPassConfirm" placeholder="Repeat password" oninput="checkPassMatch()">
+          <button class="eye-btn" type="button" onclick="toggleEye('signupPassConfirm', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="rule" id="rule-match" style="margin-top:6px"><div class="rule-dot"></div>Passwords match</div>
       </div>
       <button class="btn" onclick="handleSignup()">Create Account →</button>
       <div class="error-msg" id="signupError"></div>
@@ -134,10 +175,21 @@
   const { createClient } = supabase;
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  // Check if already logged in
   sb.auth.getSession().then(({ data }) => {
     if (data.session) window.location.href = 'dashboard.html';
   });
+
+  // Load stores
+  async function loadStores() {
+    const { data } = await sb.from('stores').select('id, name').order('name');
+    const sel = document.getElementById('signupStore');
+    (data || []).forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id; opt.textContent = s.name;
+      sel.appendChild(opt);
+    });
+  }
+  loadStores();
 
   function switchTab(tab) {
     document.querySelectorAll('.form-section').forEach(f => f.classList.remove('active'));
@@ -148,10 +200,44 @@
     }
   }
 
-  function showError(id, msg) {
-    const el = document.getElementById(id);
-    el.textContent = msg; el.classList.add('show');
+  function toggleEye(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    const isPass = inp.type === 'password';
+    inp.type = isPass ? 'text' : 'password';
+    btn.innerHTML = isPass
+      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
   }
+
+  function checkPassStrength() {
+    const pass = document.getElementById('signupPass').value;
+    const rules = {
+      'rule-len':   pass.length >= 8,
+      'rule-upper': /[A-Z]/.test(pass),
+      'rule-lower': /[a-z]/.test(pass),
+      'rule-num':   /[0-9]/.test(pass),
+      'rule-sym':   /[^A-Za-z0-9]/.test(pass),
+    };
+    let score = 0;
+    Object.entries(rules).forEach(([id, ok]) => {
+      document.getElementById(id).classList.toggle('ok', ok);
+      if (ok) score++;
+    });
+    const fill = document.getElementById('strengthFill');
+    const colors = ['#FF4444','#FF4444','#f7c34f','#f7c34f','#3dd68c'];
+    fill.style.width = (score * 20) + '%';
+    fill.style.background = colors[score - 1] || 'transparent';
+    checkPassMatch();
+  }
+
+  function checkPassMatch() {
+    const p1 = document.getElementById('signupPass').value;
+    const p2 = document.getElementById('signupPassConfirm').value;
+    const rule = document.getElementById('rule-match');
+    if (p2.length > 0) rule.classList.toggle('ok', p1 === p2);
+  }
+
+  function showError(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.classList.add('show'); }
   function hideMsg(id) { document.getElementById(id).classList.remove('show'); }
 
   async function handleLogin() {
@@ -169,14 +255,25 @@
 
   async function handleSignup() {
     hideMsg('signupError'); hideMsg('signupSuccess');
-    const name = document.getElementById('signupName').value.trim();
+    const name  = document.getElementById('signupName').value.trim();
     const email = document.getElementById('signupEmail').value.trim();
-    const pass = document.getElementById('signupPass').value;
+    const store = document.getElementById('signupStore').value;
+    const pass  = document.getElementById('signupPass').value;
+    const pass2 = document.getElementById('signupPassConfirm').value;
     if (!name || !email || !pass) return showError('signupError', 'Please fill in all fields');
-    if (pass.length < 6) return showError('signupError', 'Password must be at least 6 characters');
+    if (!store) return showError('signupError', 'Please select your store');
+    if (pass.length < 8) return showError('signupError', 'Password must be at least 8 characters');
+    if (!/[A-Z]/.test(pass)) return showError('signupError', 'Password must contain an uppercase letter');
+    if (!/[a-z]/.test(pass)) return showError('signupError', 'Password must contain a lowercase letter');
+    if (!/[0-9]/.test(pass)) return showError('signupError', 'Password must contain a number');
+    if (!/[^A-Za-z0-9]/.test(pass)) return showError('signupError', 'Password must contain a symbol');
+    if (pass !== pass2) return showError('signupError', 'Passwords do not match');
     const btn = document.querySelector('#signupForm .btn');
     btn.disabled = true; btn.textContent = 'Creating account...';
-    const { error } = await sb.auth.signUp({ email, password: pass, options: { data: { name } } });
+    const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { name, store_id: store } } });
+    if (!error && data?.user) {
+      await sb.from('profiles').update({ store_id: store }).eq('id', data.user.id);
+    }
     btn.disabled = false; btn.textContent = 'Create Account →';
     if (error) return showError('signupError', error.message);
     document.getElementById('signupSuccess').textContent = '✓ Account created! You can now login.';
@@ -195,7 +292,9 @@
   }
 
   document.querySelectorAll('input').forEach(inp => {
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const btn = inp.closest('.form-section').querySelector('.btn'); btn.click(); } });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { const btn = inp.closest('.form-section').querySelector('.btn'); if(btn) btn.click(); }
+    });
   });
 </script>
 </body>
