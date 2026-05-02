@@ -208,44 +208,44 @@ function buildEntryTab() { return `<div class="tab-content active" id="tab-entry
   <div class="category"><div class="category-header">📞 Voice & Consumer Voice</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr;">
       <div class="product"><div class="product-label">Voice</div><div class="product-inputs">
-        <div class="field"><label>Target 🔒</label><input type="number" id="e_voice_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_voice_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_voice_s" placeholder="0"></div>
       </div></div>
       <div class="product"><div class="product-label">Consumer Voice</div><div class="product-inputs">
-        <div class="field"><label>Target 🔒</label><input type="number" id="e_cv_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_cv_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_cv_s" placeholder="0"></div>
       </div><div class="product-note">Based on Voice achievement</div></div>
     </div></div>
   <div class="category"><div class="category-header">⭐ EP</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
       <div class="product"><div class="product-label">EP Points</div><div class="product-inputs">
-        <div class="field"><label>Target 🔒</label><input type="number" id="e_eppts_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_eppts_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_eppts_s" placeholder="0"></div>
       </div></div>
       <div class="product"><div class="product-label">EP Lines</div><div class="product-inputs">
-        <div class="field"><label>Target 🔒</label><input type="number" id="e_epln_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_epln_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_epln_s" placeholder="0"></div>
       </div></div>
       <div class="product"><div class="product-label">EP Gate</div><div class="product-inputs">
-        <div class="field"><label>Target 🔒</label><input type="number" id="e_epgt_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_epgt_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_epgt_s" placeholder="0"></div>
       </div></div>
     </div></div>
   <div class="category"><div class="category-header">📱 Terminals</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr;">
       <div class="product"><div class="product-label">Terminals</div><div class="product-inputs">
-        <div class="field"><label>Target 🔒</label><input type="number" id="e_term_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_term_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_term_s" placeholder="0"></div>
       </div></div>
     </div></div>
   <div class="category"><div class="category-header">🌐 ADSL & Connectivity</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr;">
       <div class="product"><div class="product-label">ADSL</div><div class="product-inputs">
-        <div class="field"><label>Target 🔒</label><input type="number" id="e_adsl_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_adsl_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_adsl_s" placeholder="0"></div>
       </div></div>
       <div class="product"><div class="product-label">Connectivity</div><div class="product-inputs">
-        <div class="field"><label>Target 🔒</label><input type="number" id="e_conn_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_conn_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_conn_s" placeholder="0"></div>
       </div></div>
     </div></div>
@@ -403,6 +403,51 @@ function clearCalc() {
   const r = document.getElementById('calcResults'); if(r) r.style.display='none';
 }
 
+async function loadCalcData() {
+  // Set yesterday as default date
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const pad = n => String(n).padStart(2,'0');
+  const yStr = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-${pad(yesterday.getDate())}`;
+  const calcDateEl = document.getElementById('calc_date');
+  if (calcDateEl) calcDateEl.value = yStr;
+
+  // Load monthly targets
+  const month = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}`;
+  const { data: tgt } = await sb.from('monthly_targets').select('*').eq('user_id', currentUser.id).eq('month', month).single();
+
+  // Get cumulative sales from start of month to yesterday
+  const startDate = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-01`;
+  const { data: entries } = await sb.from('daily_entries')
+    .select('voice_sales,cv_sales,eppts_sales,epln_sales,epgt_sales,term_sales,adsl_sales,conn_sales')
+    .eq('user_id', currentUser.id).gte('date', startDate).lte('date', yStr);
+
+  let totals = {voice:0,cv:0,eppts:0,epln:0,epgt:0,term:0,adsl:0,conn:0};
+  if (entries) entries.forEach(e => {
+    totals.voice  += parseFloat(e.voice_sales)  || 0;
+    totals.cv     += parseFloat(e.cv_sales)     || 0;
+    totals.eppts  += parseFloat(e.eppts_sales)  || 0;
+    totals.epln   += parseFloat(e.epln_sales)   || 0;
+    totals.epgt   += parseFloat(e.epgt_sales)   || 0;
+    totals.term   += parseFloat(e.term_sales)   || 0;
+    totals.adsl   += parseFloat(e.adsl_sales)   || 0;
+    totals.conn   += parseFloat(e.conn_sales)   || 0;
+  });
+
+  // Fill sales inputs with cumulative totals
+  const salesMap = {voice:'calc_voice_s',cv:'calc_cv_s',eppts:'calc_eppts_s',epln:'calc_epln_s',epgt:'calc_epgt_s',term:'calc_term_s',adsl:'calc_adsl_s',conn:'calc_conn_s'};
+  Object.entries(salesMap).forEach(([k,id]) => { const el=document.getElementById(id); if(el) el.value = totals[k] || ''; });
+
+  // Fill target inputs from monthly targets
+  if (tgt) {
+    const tgtMap = {voice_target:'calc_voice_t',cv_target:'calc_cv_t',eppts_target:'calc_eppts_t',epln_target:'calc_epln_t',epgt_target:'calc_epgt_t',term_target:'calc_term_t',adsl_target:'calc_adsl_t',conn_target:'calc_conn_t'};
+    Object.entries(tgtMap).forEach(([key,id]) => { const el=document.getElementById(id); if(el && tgt[key]) el.value = tgt[key]; });
+  }
+
+  // Auto calculate
+  runCalc();
+}
+
 function runCalc() {
   const g = id => parseFloat(document.getElementById(id)&&document.getElementById(id).value)||0;
   const name = (document.getElementById('calc_name')&&document.getElementById('calc_name').value)||'--';
@@ -541,6 +586,7 @@ function switchTab(name, btn) {
   if (name === 'analytics') loadAnalytics();
   if (name === 'targets') loadTargets();
   if (name === 'store') loadStoreOverview();
+  if (name === 'calc') loadCalcData();
 }
 
 async function handleLogout() { await sb.auth.signOut(); window.location.href = 'index.html'; }
@@ -551,7 +597,7 @@ async function loadTargets() {
   monthlyTargets = data || {};
   const map = { t_voice:'voice_target', t_cv:'cv_target', t_eppts:'eppts_target', t_epln:'epln_target', t_epgt:'epgt_target', t_term:'term_target', t_adsl:'adsl_target', t_conn:'conn_target' };
   Object.entries(map).forEach(([id, key]) => { const el = document.getElementById(id); if (el) el.value = data?.[key] || ''; });
-  fillEntryTargets();
+  await fillEntryTargets();
 }
 
 async function saveTargets() {
@@ -560,12 +606,48 @@ async function saveTargets() {
   const targets = { user_id: currentUser.id, month, voice_target: g('t_voice'), cv_target: g('t_cv'), eppts_target: g('t_eppts'), epln_target: g('t_epln'), epgt_target: g('t_epgt'), term_target: g('t_term'), adsl_target: g('t_adsl'), conn_target: g('t_conn') };
   const { error } = await sb.from('monthly_targets').upsert(targets, { onConflict: 'user_id,month' });
   if (error) return showToast('❌ ' + error.message);
-  monthlyTargets = targets; fillEntryTargets(); showToast('✓ Targets saved!');
+  monthlyTargets = targets; await fillEntryTargets(); showToast('✓ Targets saved!');
 }
 
-function fillEntryTargets() {
-  const map = { e_voice_t:'voice_target', e_cv_t:'cv_target', e_eppts_t:'eppts_target', e_epln_t:'epln_target', e_epgt_t:'epgt_target', e_term_t:'term_target', e_adsl_t:'adsl_target', e_conn_t:'conn_target' };
-  Object.entries(map).forEach(([id, key]) => { const el = document.getElementById(id); if (el && monthlyTargets[key]) el.value = monthlyTargets[key]; });
+async function fillEntryTargets() {
+  if (!monthlyTargets || !Object.keys(monthlyTargets).length) return;
+  const dateEl = document.getElementById('entryDate');
+  const dateVal = dateEl ? dateEl.value : '';
+  if (!dateVal) return;
+  const [year, mon, day] = dateVal.split('-').map(Number);
+  const monthDays = new Date(year, mon, 0).getDate();
+  const daysLeft = Math.max(1, monthDays - day + 1);
+  const pad = n => String(n).padStart(2,'0');
+  const startDate = `${year}-${pad(mon)}-01`;
+
+  let totals = {voice:0,cv:0,eppts:0,epln:0,epgt:0,term:0,adsl:0,conn:0};
+  if (day > 1) {
+    const yesterday = new Date(year, mon-1, day-1);
+    const yStr = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-${pad(yesterday.getDate())}`;
+    const { data } = await sb.from('daily_entries')
+      .select('voice_sales,cv_sales,eppts_sales,epln_sales,epgt_sales,term_sales,adsl_sales,conn_sales')
+      .eq('user_id', currentUser.id).gte('date', startDate).lte('date', yStr);
+    if (data) data.forEach(e => {
+      totals.voice  += parseFloat(e.voice_sales)  || 0;
+      totals.cv     += parseFloat(e.cv_sales)     || 0;
+      totals.eppts  += parseFloat(e.eppts_sales)  || 0;
+      totals.epln   += parseFloat(e.epln_sales)   || 0;
+      totals.epgt   += parseFloat(e.epgt_sales)   || 0;
+      totals.term   += parseFloat(e.term_sales)   || 0;
+      totals.adsl   += parseFloat(e.adsl_sales)   || 0;
+      totals.conn   += parseFloat(e.conn_sales)   || 0;
+    });
+  }
+
+  const tMap = {voice:'voice_target',cv:'cv_target',eppts:'eppts_target',epln:'epln_target',epgt:'epgt_target',term:'term_target',adsl:'adsl_target',conn:'conn_target'};
+  ['voice','cv','eppts','epln','epgt','term','adsl','conn'].forEach(k => {
+    const el = document.getElementById(`e_${k}_t`); if (!el) return;
+    const target = parseFloat(monthlyTargets[tMap[k]]) || 0;
+    if (!target) { el.value = ''; return; }
+    const remaining = target - totals[k];
+    if (remaining <= 0) { el.value = 0; return; }
+    el.value = Math.max(1, Math.ceil(remaining / daysLeft));
+  });
 }
 
 async function loadEntryForDate() {
@@ -578,7 +660,7 @@ async function loadEntryForDate() {
       if (s) s.value = data[k+'_sales'] || ''; if (t) t.value = data[k+'_target'] || '';
     });
     calculateAndShow(data);
-  } else { clearEntryForm(); fillEntryTargets(); }
+  } else { clearEntryForm(); await fillEntryTargets(); }
 }
 
 async function saveEntry() {
