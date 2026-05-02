@@ -587,7 +587,7 @@ async function loadAnalytics() {
       </div>
       <div class="summary-card ${gcls(monthResult.overall)}">
         <div class="sc-label">Needed to hit 100%</div>
-        <div class="sc-value ${monthResult.overall>=1?'good':'bad'}">${monthResult.overall>=1?'✓ Done':'${pct(1-monthResult.overall,1)}'}</div>
+        <div class="sc-value ${monthResult.overall>=1?'good':'bad'}">${monthResult.overall>=1?'✓ Done':pct(1-monthResult.overall,1)}</div>
         <div class="sc-sub">Commission gap</div>
       </div>
     </div>
@@ -616,9 +616,6 @@ async function loadAnalytics() {
             </tr>`).join('')}
           </tbody>
         </table>
-      </div>
-      <div style="margin-top:12px;font-size:11px;color:var(--muted)">
-        📍 <strong style="color:var(--text)">Pace</strong> = هل أنت في المسار الصح؟ بيقيس سيلزك مقارنة باليوم من الشهر
       </div>
     </div>
 
