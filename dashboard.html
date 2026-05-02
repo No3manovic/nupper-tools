@@ -208,44 +208,44 @@ function buildEntryTab() { return `<div class="tab-content active" id="tab-entry
   <div class="category"><div class="category-header">📞 Voice & Consumer Voice</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr;">
       <div class="product"><div class="product-label">Voice</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="e_voice_t" placeholder="—"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_voice_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_voice_s" placeholder="0"></div>
       </div></div>
       <div class="product"><div class="product-label">Consumer Voice</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="e_cv_t" placeholder="—"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_cv_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_cv_s" placeholder="0"></div>
       </div><div class="product-note">Based on Voice achievement</div></div>
     </div></div>
   <div class="category"><div class="category-header">⭐ EP</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
       <div class="product"><div class="product-label">EP Points</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="e_eppts_t" placeholder="—"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_eppts_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_eppts_s" placeholder="0"></div>
       </div></div>
       <div class="product"><div class="product-label">EP Lines</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="e_epln_t" placeholder="—"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_epln_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_epln_s" placeholder="0"></div>
       </div></div>
       <div class="product"><div class="product-label">EP Gate</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="e_epgt_t" placeholder="—"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_epgt_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_epgt_s" placeholder="0"></div>
       </div></div>
     </div></div>
   <div class="category"><div class="category-header">📱 Terminals</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr;">
       <div class="product"><div class="product-label">Terminals</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="e_term_t" placeholder="—"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_term_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_term_s" placeholder="0"></div>
       </div></div>
     </div></div>
   <div class="category"><div class="category-header">🌐 ADSL & Connectivity</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr;">
       <div class="product"><div class="product-label">ADSL</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="e_adsl_t" placeholder="—"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_adsl_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_adsl_s" placeholder="0"></div>
       </div></div>
       <div class="product"><div class="product-label">Connectivity</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="e_conn_t" placeholder="—"></div>
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_conn_t" placeholder="—" readonly style="opacity:0.55;cursor:not-allowed;background:var(--surface)"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_conn_s" placeholder="0"></div>
       </div></div>
     </div></div>
@@ -289,29 +289,29 @@ function buildHistoryTab() { return `<div class="tab-content" id="tab-history">
 </div>`; }
 
 function buildTargetsTab() { return `<div class="tab-content" id="tab-targets">
-  <div class="target-info"><strong>Monthly Targets</strong> — Read only. To edit targets, contact your admin or use the Targets settings.</div>
+  <div class="target-info"><strong>Monthly Targets</strong> — Set once per month. Used as default in daily entries.</div>
   <div class="month-selector"><select id="targetMonth" onchange="loadTargets()"></select></div>
   <div class="category"><div class="category-header">📞 Voice & Consumer Voice</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr;">
-      <div class="product"><div class="product-label">Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_voice" placeholder="0" readonly style="opacity:0.6;cursor:not-allowed"></div></div>
-      <div class="product"><div class="product-label">Consumer Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_cv" placeholder="0" readonly style="opacity:0.6;cursor:not-allowed"></div></div>
+      <div class="product"><div class="product-label">Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_voice" placeholder="0"></div></div>
+      <div class="product"><div class="product-label">Consumer Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_cv" placeholder="0"></div></div>
     </div></div>
   <div class="category"><div class="category-header">⭐ EP</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
-      <div class="product"><div class="product-label">EP Points</div><div class="field"><label>Monthly Target</label><input type="number" id="t_eppts" placeholder="0" readonly style="opacity:0.6;cursor:not-allowed"></div></div>
-      <div class="product"><div class="product-label">EP Lines</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epln" placeholder="0" readonly style="opacity:0.6;cursor:not-allowed"></div></div>
-      <div class="product"><div class="product-label">EP Gate</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epgt" placeholder="0" readonly style="opacity:0.6;cursor:not-allowed"></div></div>
+      <div class="product"><div class="product-label">EP Points</div><div class="field"><label>Monthly Target</label><input type="number" id="t_eppts" placeholder="0"></div></div>
+      <div class="product"><div class="product-label">EP Lines</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epln" placeholder="0"></div></div>
+      <div class="product"><div class="product-label">EP Gate</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epgt" placeholder="0"></div></div>
     </div></div>
   <div class="category"><div class="category-header">📱 Terminals</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr;">
-      <div class="product"><div class="product-label">Terminals</div><div class="field"><label>Monthly Target</label><input type="number" id="t_term" placeholder="0" readonly style="opacity:0.6;cursor:not-allowed"></div></div>
+      <div class="product"><div class="product-label">Terminals</div><div class="field"><label>Monthly Target</label><input type="number" id="t_term" placeholder="0"></div></div>
     </div></div>
   <div class="category"><div class="category-header">🌐 ADSL & Connectivity</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr;">
-      <div class="product"><div class="product-label">ADSL</div><div class="field"><label>Monthly Target</label><input type="number" id="t_adsl" placeholder="0" readonly style="opacity:0.6;cursor:not-allowed"></div></div>
-      <div class="product"><div class="product-label">Connectivity</div><div class="field"><label>Monthly Target</label><input type="number" id="t_conn" placeholder="0" readonly style="opacity:0.6;cursor:not-allowed"></div></div>
+      <div class="product"><div class="product-label">ADSL</div><div class="field"><label>Monthly Target</label><input type="number" id="t_adsl" placeholder="0"></div></div>
+      <div class="product"><div class="product-label">Connectivity</div><div class="field"><label>Monthly Target</label><input type="number" id="t_conn" placeholder="0"></div></div>
     </div></div>
-  <!-- Save targets hidden - readonly mode -->
+  <button class="btn-calc" style="width:100%" onclick="saveTargets()">💾 Save Targets</button>
 </div>`; }
 
 
