@@ -73,7 +73,8 @@
     .role-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
     .role-badge.admin    { background: rgba(247,195,79,0.12); color: var(--yellow); border: 1px solid rgba(247,195,79,0.2); }
     .role-badge.manager  { background: rgba(79,142,247,0.12); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
-    .role-badge.employee { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--border); }
+    .role-badge.employee { background: rgba(61,214,140,0.12); color: var(--green); border: 1px solid rgba(61,214,140,0.2); }
+    .role-badge.leader   { background: rgba(79,142,247,0.12); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
 
     .inline-select { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 5px 8px; appearance: none; cursor: pointer; transition: border-color 0.2s; }
     .inline-select:focus { outline: none; border-color: var(--accent); }
@@ -135,7 +136,7 @@
   <div class="stats-grid" id="statsGrid">
     <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value accent" id="statTotal">—</div></div>
     <div class="stat-card"><div class="stat-label">Managers</div><div class="stat-value blue" id="statManagers">—</div></div>
-    <div class="stat-card"><div class="stat-label">Employees</div><div class="stat-value green" id="statEmployees">—</div></div>
+    <div class="stat-card"><div class="stat-label">Agents</div><div class="stat-value green" id="statEmployees">—</div></div>
     <div class="stat-card"><div class="stat-label">Stores</div><div class="stat-value muted" id="statStores">—</div></div>
   </div>
 
@@ -151,7 +152,8 @@
           <option value="">All Roles</option>
           <option value="admin">Admin</option>
           <option value="manager">Manager</option>
-          <option value="employee">Employee</option>
+          <option value="employee">Agent</option>
+          <option value="leader">Leader</option>
         </select>
         <select class="filter-select" id="storeFilter" onchange="filterUsers()">
           <option value="">All Stores</option>
@@ -233,6 +235,7 @@
     document.getElementById('statTotal').textContent = allUsers.length;
     document.getElementById('statManagers').textContent = allUsers.filter(u => u.role === 'manager').length;
     document.getElementById('statEmployees').textContent = allUsers.filter(u => u.role === 'employee').length;
+    document.getElementById('statManagers').textContent = allUsers.filter(u => u.role === 'manager' || u.role === 'leader').length;
 
     renderUsers(allUsers);
   }
@@ -255,7 +258,8 @@
         </td>
         <td>
           <select class="inline-select" id="role-${u.id}" onchange="updateRoleBadge('${u.id}')">
-            <option value="employee" ${u.role === 'employee' ? 'selected' : ''}>Employee</option>
+            <option value="employee" ${u.role === 'employee' ? 'selected' : ''}>Agent</option>
+            <option value="leader"   ${u.role === 'leader'   ? 'selected' : ''}>Leader</option>
             <option value="manager"  ${u.role === 'manager'  ? 'selected' : ''}>Manager</option>
             <option value="admin"    ${u.role === 'admin'    ? 'selected' : ''}>Admin</option>
           </select>
