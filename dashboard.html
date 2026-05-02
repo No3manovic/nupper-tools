@@ -317,13 +317,6 @@ function buildTargetsTab() { return `<div class="tab-content" id="tab-targets">
 
 function buildCalcTab() { return `<div class="tab-content" id="tab-calc">
   <div class="card" style="margin-bottom:14px">
-    <div class="card-label">Type</div>
-    <div style="display:flex;gap:6px">
-      <button class="type-btn active" id="calc-btn-store" onclick="calcSetType('store')">🏪 Store</button>
-      <button class="type-btn" id="calc-btn-agent" onclick="calcSetType('agent')">👤 Agent</button>
-    </div>
-  </div>
-  <div class="card" style="margin-bottom:14px">
     <div class="card-label">Info</div>
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px">
       <div class="field"><label id="calcNameLabel">Store Name</label><input type="text" id="calc_name" placeholder="Store name"></div>
@@ -404,6 +397,14 @@ function clearCalc() {
 }
 
 async function loadCalcData() {
+  // Set calcType based on user role
+  const role = userProfile?.role || 'employee';
+  calcType = (role === 'employee') ? 'agent' : 'store';
+  // Show/hide EP Gate based on type
+  const gate = document.getElementById('calcEpGate');
+  const body = document.getElementById('calcEpBody');
+  if(gate) gate.style.display = calcType==='agent'?'none':'';
+  if(body) body.style.gridTemplateColumns = calcType==='agent'?'1fr 1fr':'1fr 1fr 1fr';
   // Set yesterday as default date
   const today = new Date();
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
