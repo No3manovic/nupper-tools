@@ -509,34 +509,162 @@ function loadEntryToForm(date) {
 
 async function loadAnalytics() {
   const sel=document.getElementById('analyticsMonth'); if(!sel)return;
-  const [year,mon]=sel.value.split('-');
+  const month=sel.value, [year,mon]=month.split('-');
   const {data}=await sb.from('daily_entries').select('*').eq('user_id',currentUser.id).gte('date',`${year}-${mon}-01`).lte('date',`${year}-${mon}-31`).order('date',{ascending:true});
   const container=document.getElementById('analyticsContent');
   if(!data||!data.length){container.innerHTML=`<div class="empty"><div class="empty-icon">📊</div><p>No data for this month yet.</p></div>`;return;}
+
+  // Totals
   let totals={voice_sales:0,voice_target:0,cv_sales:0,cv_target:0,eppts_sales:0,eppts_target:0,epln_sales:0,epln_target:0,epgt_sales:0,epgt_target:0,term_sales:0,term_target:0,adsl_sales:0,adsl_target:0,conn_sales:0,conn_target:0};
   data.forEach(e=>{Object.keys(totals).forEach(k=>{totals[k]+=parseFloat(e[k])||0;});});
-  const monthResult=calcCommission(totals);
+
+  // Load monthly targets for target reference
+  const {data:tgt}=await sb.from('monthly_targets').select('*').eq('user_id',currentUser.id).eq('month',month).single();
+
+  // Use targets from monthly_targets if available, else from entries
+  const T={
+    voice: tgt?.voice_target || totals.voice_target,
+    cv:    tgt?.cv_target    || totals.cv_target,
+    eppts: tgt?.eppts_target || totals.eppts_target,
+    epln:  tgt?.epln_target  || totals.epln_target,
+    epgt:  tgt?.epgt_target  || totals.epgt_target,
+    term:  tgt?.term_target  || totals.term_target,
+    adsl:  tgt?.adsl_target  || totals.adsl_target,
+    conn:  tgt?.conn_target  || totals.conn_target,
+  };
+
+  // Month days & current day for pace
+  const today=new Date(), monthDays=new Date(parseInt(year),parseInt(mon),0).getDate();
+  const isCurrentMonth=(today.getFullYear()==parseInt(year)&&today.getMonth()+1==parseInt(mon));
+  const dayOfMonth=isCurrentMonth?today.getDate():monthDays;
+  const daysLeft=isCurrentMonth?monthDays-dayOfMonth:0;
+  const paceRatio=dayOfMonth/monthDays;
+
+  const S={voice:totals.voice_sales,cv:totals.cv_sales,eppts:totals.eppts_sales,epln:totals.epln_sales,epgt:totals.epgt_sales,term:totals.term_sales,adsl:totals.adsl_sales,conn:totals.conn_sales};
+
+  // Commission on totals
+  const commData={voice_sales:S.voice,voice_target:T.voice,cv_sales:S.cv,cv_target:T.cv,eppts_sales:S.eppts,eppts_target:T.eppts,epln_sales:S.epln,epln_target:T.epln,epgt_sales:S.epgt,epgt_target:T.epgt,term_sales:S.term,term_target:T.term,adsl_sales:S.adsl,adsl_target:T.adsl,conn_sales:S.conn,conn_target:T.conn};
+  const monthResult=calcCommission(commData);
+
   const scores=data.map(e=>calcCommission(e).overall*100);
-  const avgScore=scores.reduce((a,b)=>a+b,0)/scores.length;
   const bestScore=Math.max(...scores), bestDay=data[scores.indexOf(bestScore)].date;
+
+  // KPI rows
+  const kpis=[
+    {icon:'📞',name:'Voice',       s:S.voice, t:T.voice},
+    {icon:'🗣️',name:'Cons. Voice', s:S.cv,    t:T.cv},
+    {icon:'⭐',name:'EP Points',   s:S.eppts, t:T.eppts},
+    {icon:'📋',name:'EP Lines',    s:S.epln,  t:T.epln},
+    {icon:'🚪',name:'EP Gate',     s:S.epgt,  t:T.epgt},
+    {icon:'📱',name:'Terminals',   s:S.term,  t:T.term},
+    {icon:'🌐',name:'ADSL',        s:S.adsl,  t:T.adsl},
+    {icon:'🔗',name:'Connectivity',s:S.conn,  t:T.conn},
+  ].map(k=>{
+    const ach=k.t>0?k.s/k.t:0;
+    const rem=Math.max(0,k.t-k.s);
+    const pace=k.t>0?(k.s/(k.t*paceRatio)):0;
+    const paceStatus=pace>=1?'good':pace>=0.85?'mid':'bad';
+    return {...k,ach,rem,pace,paceStatus};
+  });
+
   container.innerHTML=`
+    <!-- Top summary -->
     <div class="summary-grid">
-      <div class="summary-card ${gcls(monthResult.overall)}"><div class="sc-label">Month Commission</div><div class="sc-value ${gcls(monthResult.overall)}">${pct(monthResult.overall,1)}</div><div class="sc-sub">Overall</div></div>
-      <div class="summary-card"><div class="sc-label">Avg Daily</div><div class="sc-value ${gcls(avgScore/100)}">${avgScore.toFixed(1)}%</div><div class="sc-sub">Per day</div></div>
-      <div class="summary-card good"><div class="sc-label">Best Day</div><div class="sc-value good">${bestScore.toFixed(1)}%</div><div class="sc-sub">${bestDay}</div></div>
-      <div class="summary-card"><div class="sc-label">Days Recorded</div><div class="sc-value" style="color:var(--text)">${data.length}</div><div class="sc-sub">This month</div></div>
+      <div class="summary-card ${gcls(monthResult.overall)}">
+        <div class="sc-label">Month Commission</div>
+        <div class="sc-value ${gcls(monthResult.overall)}">${pct(monthResult.overall,1)}</div>
+        <div class="sc-sub">Overall achievement</div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-label">Days Recorded</div>
+        <div class="sc-value" style="color:var(--text)">${data.length}</div>
+        <div class="sc-sub">${daysLeft>0?daysLeft+' days left':isCurrentMonth?'Today is last day':'Month ended'}</div>
+      </div>
+      <div class="summary-card good">
+        <div class="sc-label">Best Day</div>
+        <div class="sc-value good">${bestScore.toFixed(1)}%</div>
+        <div class="sc-sub">${bestDay}</div>
+      </div>
+      <div class="summary-card ${gcls(monthResult.overall)}">
+        <div class="sc-label">Needed to hit 100%</div>
+        <div class="sc-value ${monthResult.overall>=1?'good':'bad'}">${monthResult.overall>=1?'✓ Done':'${pct(1-monthResult.overall,1)}'}</div>
+        <div class="sc-sub">Commission gap</div>
+      </div>
     </div>
-    <div class="analytics-chart"><div class="chart-title">Daily Commission Score</div><canvas id="dailyChart" height="80"></canvas></div>
-    <div class="card"><div class="card-label" style="margin-bottom:12px">Cumulative KPIs</div>
-      <div class="perf-grid">${[
-        {name:'📞 Voice',vs:totals.voice_target>0?totals.voice_sales/totals.voice_target:0},
-        {name:'🗣️ CV',vs:totals.cv_target>0?totals.cv_sales/totals.cv_target:0},
-        {name:'⭐ EP',vs:totals.eppts_target>0?totals.eppts_sales/totals.eppts_target:0},
-        {name:'📱 Terminals',vs:totals.term_target>0?totals.term_sales/totals.term_target:0},
-        {name:'🌐 ADSL',vs:totals.adsl_target>0?totals.adsl_sales/totals.adsl_target:0},
-        {name:'🔗 Connectivity',vs:totals.conn_target>0?totals.conn_sales/totals.conn_target:0},
-      ].map(p=>`<div class="perf-item ${gcls(p.vs)}"><div class="perf-name">${p.name}</div><div class="perf-pct ${gcls(p.vs)}">${pct(p.vs)}</div></div>`).join('')}</div>
-    </div>`;
+
+    <!-- KPI Breakdown table -->
+    <div class="card">
+      <div class="card-label" style="margin-bottom:14px">📊 Monthly KPI Breakdown — Sales vs Target</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>KPI</th>
+            <th>Sales (Total)</th>
+            <th>Target</th>
+            <th>Achievement</th>
+            <th>Remaining</th>
+            <th>Pace</th>
+          </tr></thead>
+          <tbody>
+            ${kpis.map(k=>`<tr>
+              <td style="font-weight:600">${k.icon} ${k.name}</td>
+              <td style="font-family:'Syne',sans-serif;font-weight:700;color:var(--text)">${k.s.toFixed(0)}</td>
+              <td style="color:var(--muted)">${k.t.toFixed(0)||'—'}</td>
+              <td><span class="badge ${gcls(k.ach)}">${pct(k.ach)}</span></td>
+              <td style="color:${k.rem>0?'var(--red)':'var(--green)'}; font-weight:600">${k.rem>0?k.rem.toFixed(0)+' left':'✓ Done'}</td>
+              <td><span class="badge ${k.paceStatus}">${k.t>0?pct(k.pace):'—'}</span></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:12px;font-size:11px;color:var(--muted)">
+        📍 <strong style="color:var(--text)">Pace</strong> = هل أنت في المسار الصح؟ بيقيس سيلزك مقارنة باليوم من الشهر
+      </div>
+    </div>
+
+    <!-- Commission Breakdown -->
+    <div class="card">
+      <div class="card-label" style="margin-bottom:14px">💰 Commission Breakdown</div>
+      <div style="display:flex;align-items:flex-end;gap:20px;margin-bottom:16px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px">TOTAL COMMISSION</div>
+          <div style="font-family:'Syne',sans-serif;font-size:42px;font-weight:800" class="${gcls(monthResult.overall)}">${pct(monthResult.overall,2)}</div>
+        </div>
+        <span class="status-pill ${gcls(monthResult.overall)}">${monthResult.overall>=1?'✓ On Target':monthResult.overall>=0.9?'◎ Almost There':'✗ Below Target'}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Product</th><th>Weight</th><th>Achievement</th><th>Contribution</th><th>Impact</th></tr></thead>
+          <tbody>
+            ${[
+              {name:'🗣️ Consumer Voice',w:monthResult.W.cv,  vs:monthResult.vs_cv_adj, c:monthResult.contrib_cv},
+              {name:'⭐ EP',            w:monthResult.W.ep,  vs:monthResult.vs_ep_adj, c:monthResult.contrib_ep},
+              {name:'📱 Terminals',     w:monthResult.W.term,vs:monthResult.vs_term,   c:monthResult.contrib_term},
+              {name:'🌐 ADSL',          w:monthResult.W.adsl,vs:monthResult.vs_adsl,   c:monthResult.contrib_adsl},
+              {name:'🔗 Connectivity',  w:monthResult.W.conn,vs:monthResult.vs_conn,   c:monthResult.contrib_conn},
+            ].map(r=>{const imp=r.c-r.w;return`<tr>
+              <td>${r.name}</td>
+              <td style="color:var(--muted)">${pct(r.w,0)}</td>
+              <td><span class="badge ${gcls(r.vs)}">${pct(r.vs)}</span></td>
+              <td style="font-weight:600">${pct(r.c)}</td>
+              <td><span class="badge ${imp>=0?'good':'bad'}">${imp>=0?'+':''}${pct(imp)}</span></td>
+            </tr>`;}).join('')}
+          </tbody>
+          <tfoot><tr>
+            <td colspan="3" style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:0.1em">Total</td>
+            <td colspan="2" style="font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:${monthResult.overall>=1?'var(--green)':monthResult.overall>=0.9?'var(--yellow)':'var(--red)'}">${pct(monthResult.overall,2)}</td>
+          </tr></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Daily chart -->
+    <div class="analytics-chart">
+      <div class="chart-title">Daily Commission Score</div>
+      <canvas id="dailyChart" height="80"></canvas>
+    </div>
+  `;
+
   if(analyticsChart)analyticsChart.destroy();
   analyticsChart=new Chart(document.getElementById('dailyChart').getContext('2d'),{
     type:'line',
