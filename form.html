@@ -267,18 +267,21 @@
     const dateVal = document.getElementById('f_date').value;
     if (!storeName || !dateVal) return;
 
-    const month = dateVal.slice(0, 7); // YYYY-MM
+    const month = dateVal.slice(0, 7);
 
     // Find store_id from store name
-    const { data: storeData } = await sb.from('stores').select('id').eq('name', storeName).single();
+    const { data: storeData } = await sb.from('stores').select('id').eq('name', storeName).maybeSingle();
     if (!storeData) return;
 
-    // Get monthly targets for this store
-    const { data: targets } = await sb.from('monthly_targets')
+    // Get monthly targets - take first match ordered by most recent
+    const { data: rows } = await sb.from('monthly_targets')
       .select('cv_target, voice_target')
       .eq('store_id', storeData.id)
       .eq('month', month)
-      .single();
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    const targets = rows && rows.length > 0 ? rows[0] : null;
 
     if (targets) {
       const cvEl = document.getElementById('f_cv_target');
