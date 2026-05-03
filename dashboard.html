@@ -604,7 +604,7 @@ async function loadTargets() {
 async function saveTargets() {
   const month = document.getElementById('targetMonth').value;
   const g = id => parseFloat(document.getElementById(id)?.value) || 0;
-  const targets = { user_id: currentUser.id, month, voice_target: g('t_voice'), cv_target: g('t_cv'), eppts_target: g('t_eppts'), epln_target: g('t_epln'), epgt_target: g('t_epgt'), term_target: g('t_term'), adsl_target: g('t_adsl'), conn_target: g('t_conn') };
+  const targets = { user_id: currentUser.id, month, store_id: userProfile?.store_id || null, voice_target: g('t_voice'), cv_target: g('t_cv'), eppts_target: g('t_eppts'), epln_target: g('t_epln'), epgt_target: g('t_epgt'), term_target: g('t_term'), adsl_target: g('t_adsl'), conn_target: g('t_conn') };
   const { error } = await sb.from('monthly_targets').upsert(targets, { onConflict: 'user_id,month' });
   if (error) return showToast('❌ ' + error.message);
   monthlyTargets = targets; await fillEntryTargets(); showToast('✓ Targets saved!');
