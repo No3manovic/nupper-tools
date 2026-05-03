@@ -267,13 +267,18 @@
     const dateVal = document.getElementById('f_date').value;
     if (!storeName || !dateVal) return;
 
+    const [year, mon, day] = dateVal.split('-').map(Number);
     const month = dateVal.slice(0, 7);
+    const monthDays = new Date(year, mon, 0).getDate();
+    const daysLeft = Math.max(1, monthDays - day + 1);
+    const pad = n => String(n).padStart(2,'0');
+    const startDate = `${year}-${pad(mon)}-01`;
 
-    // Find store_id from store name
+    // Find store_id
     const { data: storeData } = await sb.from('stores').select('id').eq('name', storeName).maybeSingle();
     if (!storeData) return;
 
-    // Get monthly targets - take first match ordered by most recent
+    // Get monthly targets
     const { data: rows } = await sb.from('monthly_targets')
       .select('cv_target, voice_target')
       .eq('store_id', storeData.id)
@@ -282,12 +287,39 @@
       .limit(1);
 
     const targets = rows && rows.length > 0 ? rows[0] : null;
+    if (!targets) return;
 
-    if (targets) {
-      const cvEl = document.getElementById('f_cv_target');
-      const voiceEl = document.getElementById('f_voice_target');
-      if (targets.cv_target)    { cvEl.value = targets.cv_target; cvEl.style.borderColor = 'rgba(247,195,79,0.4)'; }
-      if (targets.voice_target) { voiceEl.value = targets.voice_target; voiceEl.style.borderColor = 'rgba(247,195,79,0.4)'; }
+    // Get cumulative sales for this store from start of month to yesterday
+    let cvDone = 0, voiceDone = 0;
+    if (day > 1) {
+      const yesterday = new Date(year, mon-1, day-1);
+      const yStr = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-${pad(yesterday.getDate())}`;
+      const { data: reports } = await sb.from('daily_sales_reports')
+        .select('cv_sales, voice_sales')
+        .eq('store_name', storeName)
+        .eq('shift', 'final_day')
+        .gte('date', startDate)
+        .lte('date', yStr);
+      if (reports) reports.forEach(r => {
+        cvDone    += parseFloat(r.cv_sales)    || 0;
+        voiceDone += parseFloat(r.voice_sales) || 0;
+      });
+    }
+
+    // Calculate daily required
+    const cvRequired    = Math.max(1, Math.ceil((targets.cv_target    - cvDone)    / daysLeft));
+    const voiceRequired = Math.max(1, Math.ceil((targets.voice_target - voiceDone) / daysLeft));
+
+    const cvEl    = document.getElementById('f_cv_target');
+    const voiceEl = document.getElementById('f_voice_target');
+
+    if (targets.cv_target > 0) {
+      cvEl.value = cvDone >= targets.cv_target ? 0 : cvRequired;
+      cvEl.style.borderColor = 'rgba(247,195,79,0.4)';
+    }
+    if (targets.voice_target > 0) {
+      voiceEl.value = voiceDone >= targets.voice_target ? 0 : voiceRequired;
+      voiceEl.style.borderColor = 'rgba(247,195,79,0.4)';
     }
   }
 
