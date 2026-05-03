@@ -130,9 +130,30 @@
   <div class="controls">
     <span class="ctrl-label">Date:</span>
     <input type="date" id="ctrlDate">
+    <span class="ctrl-label">Store:</span>
+    <select id="ctrlStore" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 10px;appearance:none;cursor:pointer;">
+      <option value="">All Stores</option>
+      <option value="El-Menya">El-Menya</option>
+      <option value="El Fayoum">El Fayoum</option>
+      <option value="Bany Sweif">Bany Sweif</option>
+      <option value="Senores">Senores</option>
+      <option value="ElShawashna">ElShawashna</option>
+      <option value="El Fayoum Atsa">El Fayoum Atsa</option>
+      <option value="Bany Sweef Nasser">Bany Sweef Nasser</option>
+      <option value="Bany Sweef Sharq">Bany Sweef Sharq</option>
+      <option value="Abo Qurqas">Abo Qurqas</option>
+      <option value="Beny Sweif Kornesh">Beny Sweif Kornesh</option>
+    </select>
+    <span class="ctrl-label">Shift:</span>
+    <select id="ctrlShift" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 10px;appearance:none;cursor:pointer;">
+      <option value="">All Shifts</option>
+      <option value="am_shift">AM Shift</option>
+      <option value="final_day">Final Day</option>
+    </select>
+    <input type="text" id="ctrlSearch" placeholder="🔍 Search..." style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 12px;width:160px;">
     <button class="btn btn-primary" onclick="loadSubmissions()">Show</button>
     <button class="btn btn-secondary" onclick="loadSubmissions()">↻ Refresh</button>
-    <button class="btn btn-secondary" onclick="clearDate()">All Dates</button>
+    <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
   </div>
 
   <div class="page">
@@ -216,10 +237,23 @@
     loadSubmissions();
   }
 
+  function clearFilters() {
+    document.getElementById('ctrlDate').value = '';
+    document.getElementById('ctrlStore').value = '';
+    document.getElementById('ctrlShift').value = '';
+    document.getElementById('ctrlSearch').value = '';
+    loadSubmissions();
+  }
+
   async function loadSubmissions() {
-    const date = document.getElementById('ctrlDate').value;
-    let query = sb.from('daily_sales_reports').select('*').order('created_at', { ascending: false });
-    if (date) query = query.eq('date', date);
+    const date   = document.getElementById('ctrlDate').value;
+    const store  = document.getElementById('ctrlStore').value;
+    const shift  = document.getElementById('ctrlShift').value;
+    const search = document.getElementById('ctrlSearch').value.toLowerCase();
+    let query = sb.from('daily_sales_reports').select('*').order('date', { ascending: false }).order('created_at', { ascending: false });
+    if (date)  query = query.eq('date', date);
+    if (store) query = query.eq('store_name', store);
+    if (shift) query = query.eq('shift', shift);
 
     const { data, error } = await query;
     const list = document.getElementById('subsList');
@@ -231,14 +265,26 @@
       return;
     }
 
-    // Stats
     statsRow.style.display = 'grid';
-    document.getElementById('statTotal').textContent  = data.length;
-    document.getElementById('statAM').textContent     = data.filter(r => r.shift === 'am_shift').length;
-    document.getElementById('statFinal').textContent  = data.filter(r => r.shift === 'final_day').length;
-    document.getElementById('statStores').textContent = new Set(data.map(r => r.store_name)).size;
 
-    list.innerHTML = data.map(r => {
+    // Client-side search
+    const filtered = search ? data.filter(r =>
+      r.store_name?.toLowerCase().includes(search) ||
+      r.date?.includes(search)
+    ) : data;
+
+    // Update stats with filtered data
+    document.getElementById('statTotal').textContent  = filtered.length;
+    document.getElementById('statAM').textContent     = filtered.filter(r => r.shift === 'am_shift').length;
+    document.getElementById('statFinal').textContent  = filtered.filter(r => r.shift === 'final_day').length;
+    document.getElementById('statStores').textContent = new Set(filtered.map(r => r.store_name)).size;
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>No submissions found</p></div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(r => {
       const shiftLabel = r.shift === 'am_shift' ? 'AM Shift' : 'Final Day';
       const shiftCls   = r.shift === 'am_shift' ? 'shift-am' : 'shift-final';
       const submittedAt = new Date(r.created_at).toLocaleString('en-GB', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
@@ -292,6 +338,7 @@
         </div>
       </div>`;
     }).join('');
+  }
   }
 
   function toggleEdit(id) {

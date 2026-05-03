@@ -192,15 +192,15 @@ function buildUI(role) {
   const isManager = role === 'manager' || role === 'admin' || role === 'leader';
   document.getElementById('tabsNav').innerHTML = `
     ${!isManager ? '<button class="tab-nav-btn active" onclick="switchTab(\'entry\',this)">📝 Daily Entry</button>' : ''}
-    ${isManager ? '<button class="tab-nav-btn active" onclick="switchTab(\'store\',this)">🏪 Store Overview</button>' : ''}
-    ${isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'storedata\',this)">📋 Store Data</button>' : ''}
+    ${isManager ? '<button class="tab-nav-btn active" onclick="switchTab(\'storedata\',this)">📋 Store Data</button>' : ''}
+
     ${isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)">⚖️ Adjustment</button>' : ''}
     <button class="tab-nav-btn ${!isManager ? '' : ''}" onclick="switchTab('analytics',this)">📊 Analytics</button>
     ${!isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'history\',this)">📅 History</button>' : ''}
     <button class="tab-nav-btn" onclick="switchTab('targets',this)">🎯 Targets</button>
     <button class="tab-nav-btn" onclick="switchTab('calc',this)">⚡ Calculator</button>
   `;
-  document.getElementById('mainPage').innerHTML = (!isManager ? buildEntryTab() : '') + (isManager ? buildStoreTab() : '') + (isManager ? buildStoreDataTab() : '') + (isManager ? buildAdjustmentTab() : '') + buildAnalyticsTab() + (!isManager ? buildHistoryTab() : '') + buildTargetsTab() + buildCalcTab();
+  document.getElementById('mainPage').innerHTML = (!isManager ? buildEntryTab() : '') + (isManager ? buildStoreDataTab() : '') + (isManager ? buildAdjustmentTab() : '') + buildAnalyticsTab() + (!isManager ? buildHistoryTab() : '') + buildTargetsTab() + buildCalcTab();
   populateMonthSelectors();
   const today = new Date(), pad = n => String(n).padStart(2,'0');
   document.getElementById('entryDate').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
@@ -210,7 +210,7 @@ function buildUI(role) {
     loadStoreOverview(); loadStoreData(); loadAdjustment();
     // Set store overview as first active tab for manager
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-    const storeTab = document.getElementById('tab-store');
+    const storeTab = document.getElementById('tab-storedata');
     if (storeTab) storeTab.classList.add('active');
   } else {
     loadEntryForDate();
@@ -439,6 +439,7 @@ async function loadAdjustment() {
     .eq('store_id', userProfile.store_id).eq('month', month).single();
 
   const v = (key) => adj?.[key] || 0;
+  // epln_adj and epgt_adj might not exist yet
 
   document.getElementById('adjContent').innerHTML = `
     <div class="category">
@@ -464,27 +465,24 @@ async function loadAdjustment() {
       </div>
     </div>
     <div class="category">
-      <div class="category-header">⭐ EP & 📱 Terminal</div>
-      <div class="category-body" style="grid-template-columns:1fr 1fr;">
-        <div class="product"><div class="product-label">EP Adjustment</div>
+      <div class="category-header">⭐ EP</div>
+      <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="product"><div class="product-label">EP Points Adjustment</div>
           <div class="field"><label>+/- Value</label><input type="number" id="adj_ep" value="${v('ep_adj')}" placeholder="0"></div>
         </div>
-        <div class="product"><div class="product-label">Terminal Adjustment</div>
-          <div class="field"><label>+/- Value</label><input type="number" id="adj_term" value="${v('terminal_adj')}" placeholder="0"></div>
+        <div class="product"><div class="product-label">EP GAs Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_epln" value="${v('epln_adj')}" placeholder="0"></div>
+        </div>
+        <div class="product"><div class="product-label">EP Account Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_epgt" value="${v('epgt_adj')}" placeholder="0"></div>
         </div>
       </div>
     </div>
     <div class="category">
-      <div class="category-header">📊 VMT & 🔴 RED & 📲 MNP</div>
-      <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
-        <div class="product"><div class="product-label">VMT Adjustment</div>
-          <div class="field"><label>+/- Value</label><input type="number" id="adj_vmt" value="${v('vmt_adj')}" placeholder="0"></div>
-        </div>
-        <div class="product"><div class="product-label">RED Adjustment</div>
-          <div class="field"><label>+/- Value</label><input type="number" id="adj_red" value="${v('red_adj')}" placeholder="0"></div>
-        </div>
-        <div class="product"><div class="product-label">MNP Adjustment</div>
-          <div class="field"><label>+/- Value</label><input type="number" id="adj_mnp" value="${v('mnp_adj')}" placeholder="0"></div>
+      <div class="category-header">📱 Terminal</div>
+      <div class="category-body" style="grid-template-columns:1fr;">
+        <div class="product"><div class="product-label">Terminal Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_term" value="${v('terminal_adj')}" placeholder="0"></div>
         </div>
       </div>
     </div>
@@ -507,10 +505,9 @@ async function saveAdjustment(month) {
     adsl_adj:         g('adj_adsl'),
     connectivity_adj: g('adj_conn'),
     ep_adj:           g('adj_ep'),
+    epln_adj:         g('adj_epln'),
+    epgt_adj:         g('adj_epgt'),
     terminal_adj:     g('adj_term'),
-    vmt_adj:          g('adj_vmt'),
-    red_adj:          g('adj_red'),
-    mnp_adj:          g('adj_mnp'),
     notes:            document.getElementById('adj_notes')?.value || '',
     updated_at:       new Date().toISOString(),
   };
@@ -790,7 +787,7 @@ function switchTab(name, btn) {
   if (name === 'history') loadHistory();
   if (name === 'analytics') loadAnalytics();
   if (name === 'targets') loadTargets();
-  if (name === 'store') loadStoreOverview();
+
   if (name === 'storedata') loadStoreData();
   if (name === 'adjustment') loadAdjustment();
   if (name === 'calc') loadCalcData();
