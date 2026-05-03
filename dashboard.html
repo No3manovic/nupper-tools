@@ -149,6 +149,9 @@
     </div>
     <div class="nav-right">
       <span class="nav-name" id="navName">—</span>
+      <a href="form.html" class="btn-nav" id="formBtn" style="display:none">📊 Form</a>
+      <a href="reports.html" class="btn-nav" id="reportsBtn" style="display:none">📋 Reports</a>
+      <a href="submissions.html" class="btn-nav" id="submissionsBtn" style="display:none">🗂 Submissions</a>
       <a href="admin.html" class="btn-nav btn-admin" id="adminBtn" style="display:none">⚙️ Admin</a>
       <button class="btn-nav" onclick="handleLogout()">Logout</button>
     </div>
@@ -176,6 +179,11 @@ async function init() {
   const roleEl = document.getElementById('navRole');
   roleEl.textContent = (role==='employee'?'Agent':role.charAt(0).toUpperCase()+role.slice(1));
   if (role === 'admin') document.getElementById('adminBtn').style.display = 'inline-flex';
+  if (role === 'admin' || role === 'manager' || role === 'leader') {
+    document.getElementById('formBtn').style.display = 'inline-flex';
+    document.getElementById('reportsBtn').style.display = 'inline-flex';
+    document.getElementById('submissionsBtn').style.display = 'inline-flex';
+  }
   if (profile?.stores?.name) document.getElementById('navStoreName').textContent = '· ' + profile.stores.name;
   buildUI(role);
 }
@@ -185,18 +193,20 @@ function buildUI(role) {
   document.getElementById('tabsNav').innerHTML = `
     <button class="tab-nav-btn active" onclick="switchTab('entry',this)">📝 Daily Entry</button>
     ${isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'store\',this)">🏪 Store Overview</button>' : ''}
+    ${isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'storedata\',this)">📋 Store Data</button>' : ''}
+    ${isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)">⚖️ Adjustment</button>' : ''}
     <button class="tab-nav-btn" onclick="switchTab('analytics',this)">📊 Analytics</button>
     <button class="tab-nav-btn" onclick="switchTab('history',this)">📅 History</button>
     <button class="tab-nav-btn" onclick="switchTab('targets',this)">🎯 Targets</button>
     <button class="tab-nav-btn" onclick="switchTab('calc',this)">⚡ Calculator</button>
   `;
-  document.getElementById('mainPage').innerHTML = buildEntryTab() + (isManager ? buildStoreTab() : '') + buildAnalyticsTab() + buildHistoryTab() + buildTargetsTab() + buildCalcTab();
+  document.getElementById('mainPage').innerHTML = buildEntryTab() + (isManager ? buildStoreTab() : '') + (isManager ? buildStoreDataTab() : '') + (isManager ? buildAdjustmentTab() : '') + buildAnalyticsTab() + buildHistoryTab() + buildTargetsTab() + buildCalcTab();
   populateMonthSelectors();
   const today = new Date(), pad = n => String(n).padStart(2,'0');
   document.getElementById('entryDate').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
   const calcDateEl = document.getElementById('calc_date'); if(calcDateEl) calcDateEl.value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
   loadTargets(); loadEntryForDate(); loadHistory(); loadAnalytics();
-  if (isManager) loadStoreOverview();
+  if (isManager) { loadStoreOverview(); loadStoreData(); loadAdjustment(); }
 }
 
 function buildEntryTab() { return `<div class="tab-content active" id="tab-entry">
@@ -314,6 +324,192 @@ function buildTargetsTab() { return `<div class="tab-content" id="tab-targets">
   <button class="btn-calc" style="width:100%" onclick="saveTargets()">💾 Save Targets</button>
 </div>`; }
 
+
+function buildStoreDataTab() { return `<div class="tab-content" id="tab-storedata">
+  <div class="month-selector"><select id="storeDataMonth" onchange="loadStoreData()"></select></div>
+  <div id="storeDataContent"><div class="loading">Loading...</div></div>
+</div>`; }
+
+function buildAdjustmentTab() { return `<div class="tab-content" id="tab-adjustment">
+  <div class="month-selector"><select id="adjMonth" onchange="loadAdjustment()"></select></div>
+  <div class="target-info" style="margin-bottom:14px">
+    <strong>⚖️ Adjustment</strong> — اضيف أو اطرح فرق على الأرقام الجاية من الفورم عشان تصحح أي غلطة.
+    الرقم الفعلي = رقم الفورم + التظبيط
+  </div>
+  <div id="adjContent"><div class="loading">Loading...</div></div>
+</div>`; }
+
+async function loadStoreData() {
+  const sel = document.getElementById('storeDataMonth'); if(!sel) return;
+  const month = sel.value, [year,mon] = month.split('-');
+  const startDate = `${year}-${mon.padStart(2,'0')}-01`;
+  const endDate   = `${year}-${mon.padStart(2,'0')}-31`;
+
+  if(!userProfile?.store_id){ document.getElementById('storeDataContent').innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>No store assigned.</p></div>`; return; }
+
+  // Get store name
+  const { data: storeData } = await sb.from('stores').select('name').eq('id', userProfile.store_id).single();
+  const storeName = storeData?.name || '—';
+
+  // Get Final Day reports for this store in this month
+  const { data: reports } = await sb.from('daily_sales_reports')
+    .select('*')
+    .eq('store_name', storeName)
+    .eq('shift', 'final_day')
+    .gte('date', startDate)
+    .lte('date', endDate)
+    .order('date', { ascending: true });
+
+  const container = document.getElementById('storeDataContent');
+  if(!reports || reports.length === 0){
+    container.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>No Final Day reports for this month yet.</p></div>`;
+    return;
+  }
+
+  // Cumulative totals
+  let totals = {cv_sales:0,cv_target:0,voice_sales:0,voice_target:0,adsl:0,connectivity:0,ep_gas:0,terminal:0,vmt:0,red:0,mnp:0,cr_sum:0,cr_count:0};
+  reports.forEach(r => {
+    totals.cv_sales     += r.cv_sales     ||0;
+    totals.cv_target    += r.cv_target    ||0;
+    totals.voice_sales  += r.voice_sales  ||0;
+    totals.voice_target += r.voice_target ||0;
+    totals.adsl         += r.adsl         ||0;
+    totals.connectivity += r.connectivity ||0;
+    totals.ep_gas       += r.ep_gas       ||0;
+    totals.terminal     += r.terminal     ||0;
+    totals.vmt          += r.vmt          ||0;
+    totals.red          += r.red          ||0;
+    totals.mnp          += r.mnp          ||0;
+    if(r.cr_pct){ totals.cr_sum += r.cr_pct; totals.cr_count++; }
+  });
+  const avg_cr = totals.cr_count > 0 ? (totals.cr_sum/totals.cr_count).toFixed(1)+'%' : '—';
+
+  container.innerHTML = `
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-label" style="margin-bottom:12px">📋 ${storeName} — Final Day Reports (${reports.length} days)</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Date</th><th>CV Sales</th><th>Voice Sales</th>
+            <th>ADSL</th><th>Connectivity</th><th>EP</th>
+            <th>Terminal</th><th>VMT</th><th>RED</th><th>MNP</th><th>CR%</th>
+          </tr></thead>
+          <tbody>
+            ${reports.map(r=>`<tr>
+              <td style="font-weight:600">${r.date}</td>
+              <td>${r.cv_sales||0}</td><td>${r.voice_sales||0}</td>
+              <td>${r.adsl||0}</td><td>${r.connectivity||0}</td><td>${r.ep_gas||0}</td>
+              <td>${r.terminal||0}</td><td>${r.vmt||0}</td><td>${r.red||0}</td>
+              <td>${r.mnp||0}</td><td>${r.cr_pct?r.cr_pct+'%':'—'}</td>
+            </tr>`).join('')}
+          </tbody>
+          <tfoot><tr>
+            <td style="font-family:'Syne',sans-serif;font-weight:700">Total</td>
+            <td style="font-weight:700;color:var(--accent)">${totals.cv_sales}</td>
+            <td style="font-weight:700;color:var(--accent)">${totals.voice_sales}</td>
+            <td style="font-weight:700">${totals.adsl}</td>
+            <td style="font-weight:700">${totals.connectivity}</td>
+            <td style="font-weight:700">${totals.ep_gas}</td>
+            <td style="font-weight:700">${totals.terminal}</td>
+            <td style="font-weight:700">${totals.vmt}</td>
+            <td style="font-weight:700">${totals.red}</td>
+            <td style="font-weight:700">${totals.mnp}</td>
+            <td style="font-weight:700">${avg_cr}</td>
+          </tr></tfoot>
+        </table>
+      </div>
+    </div>`;
+}
+
+async function loadAdjustment() {
+  const sel = document.getElementById('adjMonth'); if(!sel) return;
+  const month = sel.value;
+  if(!userProfile?.store_id){ document.getElementById('adjContent').innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>No store assigned.</p></div>`; return; }
+
+  // Get existing adjustment
+  const { data: adj } = await sb.from('store_adjustments').select('*')
+    .eq('store_id', userProfile.store_id).eq('month', month).single();
+
+  const v = (key) => adj?.[key] || 0;
+
+  document.getElementById('adjContent').innerHTML = `
+    <div class="category">
+      <div class="category-header">🗣️ Consumer Voice & 📞 Voice Points</div>
+      <div class="category-body" style="grid-template-columns:1fr 1fr;">
+        <div class="product"><div class="product-label">CV Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_cv" value="${v('cv_adj')}" placeholder="0"></div>
+        </div>
+        <div class="product"><div class="product-label">Voice Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_voice" value="${v('voice_adj')}" placeholder="0"></div>
+        </div>
+      </div>
+    </div>
+    <div class="category">
+      <div class="category-header">🌐 ADSL & 🔗 Connectivity</div>
+      <div class="category-body" style="grid-template-columns:1fr 1fr;">
+        <div class="product"><div class="product-label">ADSL Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_adsl" value="${v('adsl_adj')}" placeholder="0"></div>
+        </div>
+        <div class="product"><div class="product-label">Connectivity Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_conn" value="${v('connectivity_adj')}" placeholder="0"></div>
+        </div>
+      </div>
+    </div>
+    <div class="category">
+      <div class="category-header">⭐ EP & 📱 Terminal</div>
+      <div class="category-body" style="grid-template-columns:1fr 1fr;">
+        <div class="product"><div class="product-label">EP Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_ep" value="${v('ep_adj')}" placeholder="0"></div>
+        </div>
+        <div class="product"><div class="product-label">Terminal Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_term" value="${v('terminal_adj')}" placeholder="0"></div>
+        </div>
+      </div>
+    </div>
+    <div class="category">
+      <div class="category-header">📊 VMT & 🔴 RED & 📲 MNP</div>
+      <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="product"><div class="product-label">VMT Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_vmt" value="${v('vmt_adj')}" placeholder="0"></div>
+        </div>
+        <div class="product"><div class="product-label">RED Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_red" value="${v('red_adj')}" placeholder="0"></div>
+        </div>
+        <div class="product"><div class="product-label">MNP Adjustment</div>
+          <div class="field"><label>+/- Value</label><input type="number" id="adj_mnp" value="${v('mnp_adj')}" placeholder="0"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-label" style="margin-bottom:10px">📝 Notes</div>
+      <textarea id="adj_notes" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%;min-height:80px;resize:vertical" placeholder="Optional notes...">${adj?.notes||''}</textarea>
+    </div>
+    <button class="btn-calc" style="width:100%" onclick="saveAdjustment('${month}')">💾 Save Adjustment</button>
+  `;
+}
+
+async function saveAdjustment(month) {
+  const g = id => parseFloat(document.getElementById(id)?.value) || 0;
+  const adj = {
+    store_id: userProfile.store_id,
+    user_id: currentUser.id,
+    month,
+    cv_adj:           g('adj_cv'),
+    voice_adj:        g('adj_voice'),
+    adsl_adj:         g('adj_adsl'),
+    connectivity_adj: g('adj_conn'),
+    ep_adj:           g('adj_ep'),
+    terminal_adj:     g('adj_term'),
+    vmt_adj:          g('adj_vmt'),
+    red_adj:          g('adj_red'),
+    mnp_adj:          g('adj_mnp'),
+    notes:            document.getElementById('adj_notes')?.value || '',
+    updated_at:       new Date().toISOString(),
+  };
+  const { error } = await sb.from('store_adjustments').upsert(adj, { onConflict: 'store_id,month' });
+  if(error) return showToast('❌ ' + error.message);
+  showToast('✓ Adjustment saved!');
+}
 
 function buildCalcTab() { return `<div class="tab-content" id="tab-calc">
   <div class="card" style="margin-bottom:14px">
@@ -572,7 +768,7 @@ function populateMonthSelectors() {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     months.push({ val: `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`, label: d.toLocaleString('en', { month: 'long', year: 'numeric' }) });
   }
-  ['analyticsMonth','historyMonth','targetMonth','storeMonth'].forEach(id => {
+  ['analyticsMonth','historyMonth','targetMonth','storeMonth','storeDataMonth','adjMonth'].forEach(id => {
     const sel = document.getElementById(id);
     if (sel) sel.innerHTML = months.map(m => `<option value="${m.val}">${m.label}</option>`).join('');
   });
@@ -587,6 +783,8 @@ function switchTab(name, btn) {
   if (name === 'analytics') loadAnalytics();
   if (name === 'targets') loadTargets();
   if (name === 'store') loadStoreOverview();
+  if (name === 'storedata') loadStoreData();
+  if (name === 'adjustment') loadAdjustment();
   if (name === 'calc') loadCalcData();
 }
 
