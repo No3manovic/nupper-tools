@@ -816,7 +816,18 @@ async function handleLogout() { await sb.auth.signOut(); window.location.href = 
 
 async function loadTargets() {
   const sel = document.getElementById('targetMonth'); if (!sel) return;
-  const { data } = await sb.from('monthly_targets').select('*').eq('user_id', currentUser.id).eq('month', sel.value).single();
+  const month = sel.value;
+
+  // Try by user_id first, then by store_id
+  let data = null;
+  const { data: byUser } = await sb.from('monthly_targets').select('*').eq('user_id', currentUser.id).eq('month', month).maybeSingle();
+  if (byUser) {
+    data = byUser;
+  } else if (userProfile?.store_id) {
+    const { data: byStore } = await sb.from('monthly_targets').select('*').eq('store_id', userProfile.store_id).eq('month', month).order('created_at', {ascending: false}).limit(1);
+    data = byStore?.[0] || null;
+  }
+
   monthlyTargets = data || {};
   const map = { t_voice:'voice_target', t_cv:'cv_target', t_eppts:'eppts_target', t_epln:'epln_target', t_epgt:'epgt_target', t_term:'term_target', t_adsl:'adsl_target', t_conn:'conn_target' };
   Object.entries(map).forEach(([id, key]) => { const el = document.getElementById(id); if (el) el.value = data?.[key] || ''; });
