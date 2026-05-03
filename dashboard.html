@@ -617,55 +617,86 @@ function clearCalc() {
 }
 
 async function loadCalcData() {
-  // Set calcType based on user role
   const role = userProfile?.role || 'employee';
   calcType = (role === 'employee') ? 'agent' : 'store';
-  // Show/hide EP Gate based on type
   const gate = document.getElementById('calcEpGate');
   const body = document.getElementById('calcEpBody');
   if(gate) gate.style.display = calcType==='agent'?'none':'';
   if(body) body.style.gridTemplateColumns = calcType==='agent'?'1fr 1fr':'1fr 1fr 1fr';
-  // Set yesterday as default date
+
   const today = new Date();
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
   const pad = n => String(n).padStart(2,'0');
   const yStr = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-${pad(yesterday.getDate())}`;
+  const month = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}`;
+  const startDate = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-01`;
   const calcDateEl = document.getElementById('calc_date');
   if (calcDateEl) calcDateEl.value = yStr;
 
-  // Load monthly targets
-  const month = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}`;
-  const { data: tgt } = await sb.from('monthly_targets').select('*').eq('user_id', currentUser.id).eq('month', month).single();
+  // Load targets - try user_id first, then store_id
+  let tgt = null;
+  const { data: byUser } = await sb.from('monthly_targets').select('*').eq('user_id', currentUser.id).eq('month', month).maybeSingle();
+  if (byUser) {
+    tgt = byUser;
+  } else if (userProfile?.store_id) {
+    const { data: byStore } = await sb.from('monthly_targets').select('*').eq('store_id', userProfile.store_id).eq('month', month).order('created_at', {ascending:false}).limit(1);
+    tgt = byStore?.[0] || null;
+  }
 
-  // Get cumulative sales from start of month to yesterday
-  const startDate = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-01`;
-  const { data: entries } = await sb.from('daily_entries')
-    .select('voice_sales,cv_sales,eppts_sales,epln_sales,epgt_sales,term_sales,adsl_sales,conn_sales')
-    .eq('user_id', currentUser.id).gte('date', startDate).lte('date', yStr);
+  let totals = {voice:0, cv:0, eppts:0, epln:0, epgt:0, term:0, adsl:0, conn:0};
 
-  let totals = {voice:0,cv:0,eppts:0,epln:0,epgt:0,term:0,adsl:0,conn:0};
-  if (entries) entries.forEach(e => {
-    totals.voice  += parseFloat(e.voice_sales)  || 0;
-    totals.cv     += parseFloat(e.cv_sales)     || 0;
-    totals.eppts  += parseFloat(e.eppts_sales)  || 0;
-    totals.epln   += parseFloat(e.epln_sales)   || 0;
-    totals.epgt   += parseFloat(e.epgt_sales)   || 0;
-    totals.term   += parseFloat(e.term_sales)   || 0;
-    totals.adsl   += parseFloat(e.adsl_sales)   || 0;
-    totals.conn   += parseFloat(e.conn_sales)   || 0;
-  });
+  if (role === 'employee') {
+    // Agent: get from daily_entries
+    const { data: entries } = await sb.from('daily_entries')
+      .select('voice_sales,cv_sales,eppts_sales,epln_sales,epgt_sales,term_sales,adsl_sales,conn_sales')
+      .eq('user_id', currentUser.id).gte('date', startDate).lte('date', yStr);
+    if (entries) entries.forEach(e => {
+      totals.voice += parseFloat(e.voice_sales)  || 0;
+      totals.cv    += parseFloat(e.cv_sales)     || 0;
+      totals.eppts += parseFloat(e.eppts_sales)  || 0;
+      totals.epln  += parseFloat(e.epln_sales)   || 0;
+      totals.epgt  += parseFloat(e.epgt_sales)   || 0;
+      totals.term  += parseFloat(e.term_sales)   || 0;
+      totals.adsl  += parseFloat(e.adsl_sales)   || 0;
+      totals.conn  += parseFloat(e.conn_sales)   || 0;
+    });
+  } else {
+    // Manager/Leader: get from daily_sales_reports (Final Day) + adjustment
+    const { data: storeInfo } = await sb.from('stores').select('name').eq('id', userProfile.store_id).single();
+    const storeName = storeInfo?.name;
+    if (storeName) {
+      const [reports, adj] = await Promise.all([
+        sb.from('daily_sales_reports').select('*').eq('store_name', storeName).eq('shift','final_day').gte('date', startDate).lte('date', yStr).then(r => r.data || []),
+        getAdjustment(userProfile.store_id, month)
+      ]);
+      reports.forEach(r => {
+        totals.cv    += parseFloat(r.cv_sales)     || 0;
+        totals.voice += parseFloat(r.voice_sales)  || 0;
+        totals.adsl  += parseFloat(r.adsl)         || 0;
+        totals.conn  += parseFloat(r.connectivity) || 0;
+        totals.eppts += parseFloat(r.ep_gas)       || 0;
+        totals.term  += parseFloat(r.terminal)     || 0;
+      });
+      // Apply adjustments
+      totals.cv    += adj.cv_adj            || 0;
+      totals.voice += adj.voice_adj         || 0;
+      totals.adsl  += adj.adsl_adj          || 0;
+      totals.conn  += adj.connectivity_adj  || 0;
+      totals.eppts += adj.ep_adj            || 0;
+      totals.term  += adj.terminal_adj      || 0;
+    }
+  }
 
-  // Fill sales inputs with cumulative totals
-  const salesMap = {voice:'calc_voice_s',cv:'calc_cv_s',eppts:'calc_eppts_s',epln:'calc_epln_s',epgt:'calc_epgt_s',term:'calc_term_s',adsl:'calc_adsl_s',conn:'calc_conn_s'};
+  // Fill sales inputs
+  const salesMap = {voice:'calc_voice_s', cv:'calc_cv_s', eppts:'calc_eppts_s', epln:'calc_epln_s', epgt:'calc_epgt_s', term:'calc_term_s', adsl:'calc_adsl_s', conn:'calc_conn_s'};
   Object.entries(salesMap).forEach(([k,id]) => { const el=document.getElementById(id); if(el) el.value = totals[k] || ''; });
 
-  // Fill target inputs from monthly targets
+  // Fill targets
   if (tgt) {
-    const tgtMap = {voice_target:'calc_voice_t',cv_target:'calc_cv_t',eppts_target:'calc_eppts_t',epln_target:'calc_epln_t',epgt_target:'calc_epgt_t',term_target:'calc_term_t',adsl_target:'calc_adsl_t',conn_target:'calc_conn_t'};
+    const tgtMap = {voice_target:'calc_voice_t', cv_target:'calc_cv_t', eppts_target:'calc_eppts_t', epln_target:'calc_epln_t', epgt_target:'calc_epgt_t', term_target:'calc_term_t', adsl_target:'calc_adsl_t', conn_target:'calc_conn_t'};
     Object.entries(tgtMap).forEach(([key,id]) => { const el=document.getElementById(id); if(el && tgt[key]) el.value = tgt[key]; });
   }
 
-  // Auto calculate
   runCalc();
 }
 
