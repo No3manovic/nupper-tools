@@ -346,6 +346,13 @@ function buildAdjustmentTab() { return `<div class="tab-content" id="tab-adjustm
   <div id="adjContent"><div class="loading">Loading...</div></div>
 </div>`; }
 
+// Helper: fetch adjustment for store+month
+async function getAdjustment(storeId, month) {
+  const { data } = await sb.from('store_adjustments')
+    .select('*').eq('store_id', storeId).eq('month', month).maybeSingle();
+  return data || {};
+}
+
 async function loadStoreData() {
   const sel = document.getElementById('storeDataMonth'); if(!sel) return;
   const month = sel.value, [year,mon] = month.split('-');
@@ -354,18 +361,13 @@ async function loadStoreData() {
 
   if(!userProfile?.store_id){ document.getElementById('storeDataContent').innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>No store assigned.</p></div>`; return; }
 
-  // Get store name
   const { data: storeData } = await sb.from('stores').select('name').eq('id', userProfile.store_id).single();
   const storeName = storeData?.name || '—';
 
-  // Get Final Day reports for this store in this month
-  const { data: reports } = await sb.from('daily_sales_reports')
-    .select('*')
-    .eq('store_name', storeName)
-    .eq('shift', 'final_day')
-    .gte('date', startDate)
-    .lte('date', endDate)
-    .order('date', { ascending: true });
+  const [reports, adj] = await Promise.all([
+    sb.from('daily_sales_reports').select('*').eq('store_name', storeName).eq('shift', 'final_day').gte('date', startDate).lte('date', endDate).order('date', {ascending:true}).then(r => r.data),
+    getAdjustment(userProfile.store_id, month)
+  ]);
 
   const container = document.getElementById('storeDataContent');
   if(!reports || reports.length === 0){
@@ -373,31 +375,49 @@ async function loadStoreData() {
     return;
   }
 
-  // Cumulative totals
-  let totals = {cv_sales:0,cv_target:0,voice_sales:0,voice_target:0,adsl:0,connectivity:0,ep_gas:0,terminal:0,vmt:0,red:0,mnp:0,cr_sum:0,cr_count:0};
+  // Cumulative totals from form
+  let t = {cv_sales:0,cv_target:0,voice_sales:0,voice_target:0,adsl:0,connectivity:0,ep_gas:0,terminal:0,vmt:0,red:0,mnp:0,cr_sum:0,cr_count:0};
   reports.forEach(r => {
-    totals.cv_sales     += r.cv_sales     ||0;
-    totals.cv_target    += r.cv_target    ||0;
-    totals.voice_sales  += r.voice_sales  ||0;
-    totals.voice_target += r.voice_target ||0;
-    totals.adsl         += r.adsl         ||0;
-    totals.connectivity += r.connectivity ||0;
-    totals.ep_gas       += r.ep_gas       ||0;
-    totals.terminal     += r.terminal     ||0;
-    totals.vmt          += r.vmt          ||0;
-    totals.red          += r.red          ||0;
-    totals.mnp          += r.mnp          ||0;
-    if(r.cr_pct){ totals.cr_sum += r.cr_pct; totals.cr_count++; }
+    t.cv_sales     += r.cv_sales     ||0; t.cv_target    += r.cv_target    ||0;
+    t.voice_sales  += r.voice_sales  ||0; t.voice_target += r.voice_target ||0;
+    t.adsl         += r.adsl         ||0; t.connectivity += r.connectivity ||0;
+    t.ep_gas       += r.ep_gas       ||0; t.terminal     += r.terminal     ||0;
+    t.vmt          += r.vmt          ||0; t.red          += r.red          ||0;
+    t.mnp          += r.mnp          ||0;
+    if(r.cr_pct){ t.cr_sum += r.cr_pct; t.cr_count++; }
   });
-  const avg_cr = totals.cr_count > 0 ? (totals.cr_sum/totals.cr_count).toFixed(1)+'%' : '—';
+
+  // Apply adjustments
+  const actual = {
+    cv_sales:     t.cv_sales     + (adj.cv_adj    ||0),
+    voice_sales:  t.voice_sales  + (adj.voice_adj ||0),
+    adsl:         t.adsl         + (adj.adsl_adj  ||0),
+    connectivity: t.connectivity + (adj.connectivity_adj||0),
+    ep_gas:       t.ep_gas       + (adj.ep_adj    ||0),
+    terminal:     t.terminal     + (adj.terminal_adj||0),
+    vmt:          t.vmt          + (adj.vmt_adj   ||0),
+    red:          t.red          + (adj.red_adj   ||0),
+    mnp:          t.mnp          + (adj.mnp_adj   ||0),
+  };
+  const avg_cr = t.cr_count > 0 ? (t.cr_sum/t.cr_count).toFixed(1)+'%' : '—';
+  const hasAdj = Object.values(adj).some(v => typeof v === 'number' && v !== 0);
+
+  const adjBadge = (orig, adjVal) => {
+    if(!adjVal) return '';
+    const sign = adjVal > 0 ? '+' : '';
+    return `<span style="font-size:10px;color:${adjVal>0?'var(--green)':'var(--red)'};margin-left:4px">(${sign}${adjVal})</span>`;
+  };
 
   container.innerHTML = `
     <div class="card" style="margin-bottom:14px">
-      <div class="card-label" style="margin-bottom:12px">📋 ${storeName} — Final Day Reports (${reports.length} days)</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <div class="card-label" style="margin-bottom:0">📋 ${storeName} — ${reports.length} days</div>
+        ${hasAdj ? `<span style="font-size:11px;padding:3px 10px;background:rgba(247,195,79,0.1);border:1px solid rgba(247,195,79,0.2);border-radius:20px;color:var(--accent)">⚖️ Adjustment applied</span>` : ''}
+      </div>
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th>Date</th><th>CV Sales</th><th>Voice Sales</th>
+            <th>Date</th><th>CV</th><th>Voice</th>
             <th>ADSL</th><th>Connectivity</th><th>EP</th>
             <th>Terminal</th><th>VMT</th><th>RED</th><th>MNP</th><th>CR%</th>
           </tr></thead>
@@ -411,16 +431,16 @@ async function loadStoreData() {
             </tr>`).join('')}
           </tbody>
           <tfoot><tr>
-            <td style="font-family:'Syne',sans-serif;font-weight:700">Total</td>
-            <td style="font-weight:700;color:var(--accent)">${totals.cv_sales}</td>
-            <td style="font-weight:700;color:var(--accent)">${totals.voice_sales}</td>
-            <td style="font-weight:700">${totals.adsl}</td>
-            <td style="font-weight:700">${totals.connectivity}</td>
-            <td style="font-weight:700">${totals.ep_gas}</td>
-            <td style="font-weight:700">${totals.terminal}</td>
-            <td style="font-weight:700">${totals.vmt}</td>
-            <td style="font-weight:700">${totals.red}</td>
-            <td style="font-weight:700">${totals.mnp}</td>
+            <td style="font-weight:700">Actual Total</td>
+            <td style="font-weight:700;color:var(--accent)">${actual.cv_sales}${adjBadge(t.cv_sales, adj.cv_adj||0)}</td>
+            <td style="font-weight:700;color:var(--accent)">${actual.voice_sales}${adjBadge(t.voice_sales, adj.voice_adj||0)}</td>
+            <td style="font-weight:700">${actual.adsl}${adjBadge(t.adsl, adj.adsl_adj||0)}</td>
+            <td style="font-weight:700">${actual.connectivity}${adjBadge(t.connectivity, adj.connectivity_adj||0)}</td>
+            <td style="font-weight:700">${actual.ep_gas}${adjBadge(t.ep_gas, adj.ep_adj||0)}</td>
+            <td style="font-weight:700">${actual.terminal}${adjBadge(t.terminal, adj.terminal_adj||0)}</td>
+            <td style="font-weight:700">${actual.vmt}${adjBadge(t.vmt, adj.vmt_adj||0)}</td>
+            <td style="font-weight:700">${actual.red}${adjBadge(t.red, adj.red_adj||0)}</td>
+            <td style="font-weight:700">${actual.mnp}${adjBadge(t.mnp, adj.mnp_adj||0)}</td>
             <td style="font-weight:700">${avg_cr}</td>
           </tr></tfoot>
         </table>

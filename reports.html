@@ -248,6 +248,14 @@
     const { data, error } = await sb.from('daily_sales_reports')
       .select('*').eq('date', date).eq('shift', shift);
 
+    // Get all adjustments for this month
+    const month = date.slice(0,7);
+    const { data: allAdj } = await sb.from('store_adjustments')
+      .select('*, stores(name)').eq('month', month);
+    // Map by store name
+    const adjByStore = {};
+    (allAdj||[]).forEach(a => { if(a.stores?.name) adjByStore[a.stores.name] = a; });
+
     const container = document.getElementById('reportContent');
 
     if (error || !data || data.length === 0) {
@@ -268,38 +276,52 @@
       const r = byStore[store];
       if (!r) return `<tr><td>${store}</td><td colspan="14" style="color:var(--muted);font-size:12px;text-align:center">—</td></tr>`;
 
-      const cv_pct  = r.cv_target  > 0 ? (r.cv_sales    / r.cv_target)    * 100 : 0;
-      const v_pct   = r.voice_target > 0 ? (r.voice_sales / r.voice_target) * 100 : 0;
+      const cv_pct  = r.cv_target  > 0 ? ((r._cv_s !== undefined ? r._cv_s : r.cv_sales||0) / r.cv_target) * 100 : 0;
+      const v_pct   = r.voice_target > 0 ? ((r._v_s !== undefined ? r._v_s : r.voice_sales||0) / r.voice_target) * 100 : 0;
+
+      const a = adjByStore[r.store_name] || {};
+      const cv_s   = (r.cv_sales     || 0) + (a.cv_adj            || 0);
+      const v_s    = (r.voice_sales  || 0) + (a.voice_adj         || 0);
+      const adslV  = (r.adsl         || 0) + (a.adsl_adj          || 0);
+      const connV  = (r.connectivity || 0) + (a.connectivity_adj  || 0);
+      const epV    = (r.ep_gas       || 0) + (a.ep_adj            || 0);
+      const termV  = (r.terminal     || 0) + (a.terminal_adj      || 0);
+      const vmtV   = (r.vmt          || 0) + (a.vmt_adj           || 0);
+      const redV   = (r.red          || 0) + (a.red_adj           || 0);
+      const mnpV   = (r.mnp          || 0) + (a.mnp_adj           || 0);
 
       tot.cv_t  += r.cv_target    || 0;
-      tot.cv_s  += r.cv_sales     || 0;
+      tot.cv_s  += cv_s;
       tot.v_t   += r.voice_target || 0;
-      tot.v_s   += r.voice_sales  || 0;
-      tot.adsl  += r.adsl         || 0;
-      tot.conn  += r.connectivity || 0;
-      tot.ep    += r.ep_gas       || 0;
-      tot.term  += r.terminal     || 0;
-      tot.vmt   += r.vmt          || 0;
-      tot.red   += r.red          || 0;
-      tot.mnp   += r.mnp          || 0;
+      tot.v_s   += v_s;
+      tot.adsl  += adslV;
+      tot.conn  += connV;
+      tot.ep    += epV;
+      tot.term  += termV;
+      tot.vmt   += vmtV;
+      tot.red   += redV;
+      tot.mnp   += mnpV;
       tot.cr    += r.cr_pct       || 0;
       tot.cr_count++;
+      // Store adjusted values back for row rendering
+      r._cv_s = cv_s; r._v_s = v_s; r._adsl = adslV; r._conn = connV;
+      r._ep = epV; r._term = termV; r._vmt = vmtV; r._red = redV; r._mnp = mnpV;
 
       return `<tr>
         <td>${store}</td>
         <td class="num">${r.cv_target || 0}</td>
-        <td class="num">${r.cv_sales || 0}</td>
+        <td class="num">${r._cv_s !== undefined ? r._cv_s : (r.cv_sales||0)}</td>
         <td>${r.cv_target > 0 ? pctCell(cv_pct) : '<span class="num-muted">—</span>'}</td>
         <td class="num">${r.voice_target || 0}</td>
-        <td class="num">${r.voice_sales || 0}</td>
+        <td class="num">${r._v_s !== undefined ? r._v_s : (r.voice_sales||0)}</td>
         <td>${r.voice_target > 0 ? pctCell(v_pct) : '<span class="num-muted">—</span>'}</td>
-        <td class="num">${r.adsl || 0}</td>
-        <td class="num">${r.connectivity || 0}</td>
-        <td class="num">${r.ep_gas || 0}</td>
-        <td class="num">${r.terminal || 0}</td>
-        <td class="num">${r.vmt || 0}</td>
-        <td class="num">${r.red || 0}</td>
-        <td class="num">${r.mnp || 0}</td>
+        <td class="num">${r._adsl !== undefined ? r._adsl : (r.adsl||0)}</td>
+        <td class="num">${r._conn !== undefined ? r._conn : (r.connectivity||0)}</td>
+        <td class="num">${r._ep !== undefined ? r._ep : (r.ep_gas||0)}</td>
+        <td class="num">${r._term !== undefined ? r._term : (r.terminal||0)}</td>
+        <td class="num">${r._vmt !== undefined ? r._vmt : (r.vmt||0)}</td>
+        <td class="num">${r._red !== undefined ? r._red : (r.red||0)}</td>
+        <td class="num">${r._mnp !== undefined ? r._mnp : (r.mnp||0)}</td>
         <td class="num">${r.cr_pct ? r.cr_pct + '%' : '—'}</td>
       </tr>`;
     }).join('');
