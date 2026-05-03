@@ -356,9 +356,7 @@
     showToast('📸 Capturing...');
     const el = document.getElementById('reportTable');
     if (!el) return;
-
-    const FIXED_WIDTH = 1100;
-
+    const FIXED_WIDTH = 1200;
     try {
       const canvas = await html2canvas(el, {
         backgroundColor: '#ffffff',
@@ -368,66 +366,109 @@
         width: FIXED_WIDTH,
         windowWidth: FIXED_WIDTH,
         onclone: (doc, clone) => {
-          clone.style.width       = FIXED_WIDTH + 'px';
-          clone.style.minWidth    = FIXED_WIDTH + 'px';
-          clone.style.padding     = '16px';
-          clone.style.background  = '#ffffff';
-          clone.style.borderRadius = '8px';
-          clone.style.overflow    = 'visible';
+          clone.style.width = FIXED_WIDTH + 'px';
+          clone.style.minWidth = FIXED_WIDTH + 'px';
+          clone.style.padding = '0';
+          clone.style.background = '#ffffff';
+          clone.style.overflow = 'visible';
+          clone.style.borderRadius = '0';
 
-          // Table title & date row - keep dark blue bg, white text
+          // Title bar - dark blue
           const titleEl = clone.querySelector('.table-title');
-          if (titleEl) { titleEl.style.background = '#1a3a6e'; titleEl.style.color = '#ffffff'; }
+          if (titleEl) {
+            titleEl.style.background = '#1565C0';
+            titleEl.style.color = '#ffffff';
+            titleEl.style.fontFamily = 'Arial, sans-serif';
+            titleEl.style.fontSize = '16px';
+            titleEl.style.fontWeight = '700';
+            titleEl.style.padding = '12px';
+            titleEl.style.borderRadius = '0';
+            titleEl.style.border = '2px solid #1565C0';
+          }
+
+          // Date row - medium blue
           const dateEl = clone.querySelector('.date-row');
-          if (dateEl) { dateEl.style.background = '#1e3a5f'; dateEl.style.color = '#7bb3ff'; }
+          if (dateEl) {
+            dateEl.style.background = '#1976D2';
+            dateEl.style.color = '#ffffff';
+            dateEl.style.fontFamily = 'Arial, sans-serif';
+            dateEl.style.fontSize = '14px';
+            dateEl.style.fontWeight = '700';
+            dateEl.style.padding = '8px 12px';
+            dateEl.style.border = '2px solid #1565C0';
+            dateEl.style.borderTop = 'none';
+          }
 
-          // thead - dark blue bg, white text
-          clone.querySelectorAll('thead th').forEach(th => {
-            th.style.background = '#1a3a6e';
-            th.style.color = '#ffffff';
-            th.style.borderColor = 'rgba(255,255,255,0.15)';
+          // thead rows - blue header
+          clone.querySelectorAll('thead tr').forEach(tr => {
+            tr.querySelectorAll('th').forEach(th => {
+              th.style.background = '#1976D2';
+              th.style.color = '#ffffff';
+              th.style.border = '2px solid #1565C0';
+              th.style.fontFamily = 'Arial, sans-serif';
+              th.style.fontSize = '12px';
+              th.style.fontWeight = '700';
+              th.style.padding = '8px 6px';
+              th.style.textAlign = 'center';
+            });
           });
 
-          // tbody - white bg, dark text
-          clone.querySelectorAll('tbody td').forEach(td => {
-            td.style.background = '#ffffff';
-            td.style.color = '#111827';
-            td.style.borderColor = '#e5e7eb';
+          // tbody rows - white bg alternating
+          clone.querySelectorAll('tbody tr').forEach((tr, i) => {
+            tr.querySelectorAll('td').forEach((td, j) => {
+              td.style.background = '#ffffff';
+              td.style.color = '#212121';
+              td.style.border = '1px solid #bbdefb';
+              td.style.fontFamily = 'Arial, sans-serif';
+              td.style.fontSize = '13px';
+              td.style.padding = '7px 8px';
+              td.style.textAlign = j === 0 ? 'center' : 'center';
+            });
+            // First cell store name
+            const firstTd = tr.querySelector('td:first-child');
+            if (firstTd) {
+              firstTd.style.background = '#ffffff';
+              firstTd.style.fontWeight = '600';
+              firstTd.style.textAlign = 'center';
+              firstTd.style.color = '#212121';
+            }
           });
 
-          // First column bold
-          clone.querySelectorAll('tbody tr td:first-child').forEach(td => {
-            td.style.background = '#f8fafc';
-            td.style.color = '#111827';
-            td.style.fontWeight = '700';
-          });
-
-          // tfoot - dark blue bg, white text
-          clone.querySelectorAll('tfoot td').forEach(td => {
-            td.style.background = '#1a3a6e';
+          // tfoot - dark blue like header
+          clone.querySelectorAll('tfoot tr td').forEach(td => {
+            td.style.background = '#1565C0';
             td.style.color = '#ffffff';
-            td.style.borderColor = 'rgba(255,255,255,0.15)';
+            td.style.border = '2px solid #1565C0';
+            td.style.fontFamily = 'Arial, sans-serif';
+            td.style.fontSize = '13px';
+            td.style.fontWeight = '700';
+            td.style.padding = '8px 6px';
+            td.style.textAlign = 'center';
           });
 
-          // pct badges keep their colors
+          // pct badges - solid colors like image
+          clone.querySelectorAll('.pct-cell').forEach(el => {
+            el.style.borderRadius = '4px';
+            el.style.padding = '3px 8px';
+            el.style.fontWeight = '700';
+            el.style.fontSize = '12px';
+            el.style.display = 'inline-block';
+            el.style.minWidth = '48px';
+            el.style.textAlign = 'center';
+          });
           clone.querySelectorAll('.pct-cell.pct-green').forEach(el => {
-            el.style.background = '#166534'; el.style.color = '#4ade80';
+            el.style.background = '#2e7d32'; el.style.color = '#ffffff';
           });
           clone.querySelectorAll('.pct-cell.pct-yellow').forEach(el => {
-            el.style.background = '#713f12'; el.style.color = '#fbbf24';
+            el.style.background = '#f9a825'; el.style.color = '#212121';
           });
           clone.querySelectorAll('.pct-cell.pct-red').forEach(el => {
-            el.style.background = '#7f1d1d'; el.style.color = '#f87171';
+            el.style.background = '#c62828'; el.style.color = '#ffffff';
           });
 
-          // Empty cells
-          clone.querySelectorAll('tbody td').forEach(td => {
-            if (td.style.color === 'var(--muted)') td.style.color = '#9ca3af';
-          });
-
-          // Make table full width, no scroll
+          // table full width
           const tbl = clone.querySelector('table');
-          if (tbl) { tbl.style.minWidth = 'unset'; tbl.style.width = '100%'; }
+          if (tbl) { tbl.style.minWidth = 'unset'; tbl.style.width = '100%'; tbl.style.borderCollapse = 'collapse'; }
           const tw = clone.querySelector('.report-wrap');
           if (tw) { tw.style.minWidth = 'unset'; tw.style.width = '100%'; tw.style.overflow = 'visible'; }
         }
