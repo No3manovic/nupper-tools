@@ -6,6 +6,7 @@
   <title>NU Admin · Submissions</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -97,26 +98,11 @@
 </head>
 <body>
 
-<div class="forbidden" id="forbidden">
-  <h2>🚫 Access Denied</h2>
-  <p>This page is restricted to admin only.</p>
-  <button class="btn btn-secondary" onclick="handleLogout()">← Back to Login</button>
-</div>
 
-<div class="login-screen" id="loginScreen">
-  <div class="login-box">
-    <div class="login-logo">
-      <h2>⚡ NU Admin</h2>
-      <p>Submissions Manager</p>
-    </div>
-    <div class="lfield"><label>Email</label><input type="email" id="loginEmail" placeholder="your@email.com"></div>
-    <div class="lfield"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••"></div>
-    <button class="lbtn" onclick="handleLogin()">Login →</button>
-    <div class="lerr" id="loginErr"></div>
-  </div>
-</div>
 
-<div class="main" id="mainApp">
+
+
+<div class="main" id="mainApp" style="display:block">
   <div class="topbar">
     <div class="topbar-title">⚡ Submissions Manager</div>
     <div style="display:flex;align-items:center;gap:8px">
@@ -172,65 +158,22 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
-  const ADMIN_EMAIL  = 'no3manovic@gmail.com';
-  const { createClient } = supabase;
-  const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+  let sb = null;
 
   const today = new Date();
   const pad = n => String(n).padStart(2,'0');
   document.getElementById('ctrlDate').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
 
   async function init() {
-    const { data: { session } } = await sb.auth.getSession();
-    if (session?.user) checkAccess(session.user);
+    const auth = await RPMAuth.init('submissions');
+    if (!auth) return;
+    sb = auth.sb;
+    document.getElementById('userName').textContent = auth.profile?.name || auth.user.email;
+    loadSubmissions();
   }
   init();
 
-  sb.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_OUT' || !session) {
-      document.getElementById('loginScreen').style.display = 'flex';
-      document.getElementById('mainApp').style.display = 'none';
-      document.getElementById('forbidden').style.display = 'none';
-    }
-  });
-
-  function checkAccess(user) {
-    if (user.email !== ADMIN_EMAIL) {
-      document.getElementById('loginScreen').style.display = 'none';
-      document.getElementById('mainApp').style.display = 'none';
-      document.getElementById('forbidden').style.display = 'flex';
-      return;
-    }
-    document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('forbidden').style.display = 'none';
-    document.getElementById('mainApp').style.display = 'block';
-    document.getElementById('userName').textContent = user.email;
-    loadSubmissions();
-  }
-
-  async function handleLogin() {
-    const email = document.getElementById('loginEmail').value.trim();
-    const pass  = document.getElementById('loginPass').value;
-    const err   = document.getElementById('loginErr');
-    err.classList.remove('show');
-    if (!email || !pass) { err.textContent = 'Please fill in all fields'; err.classList.add('show'); return; }
-    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
-    if (error) { err.textContent = error.message; err.classList.add('show'); return; }
-    checkAccess(data.user);
-  }
-
-  async function handleLogout() {
-    await sb.auth.signOut();
-    document.getElementById('loginScreen').style.display = 'flex';
-    document.getElementById('mainApp').style.display = 'none';
-    document.getElementById('forbidden').style.display = 'none';
-  }
-
-  document.querySelectorAll('#loginEmail,#loginPass').forEach(el => {
-    el.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
-  });
+  async function handleLogout() { RPMAuth.logout(); }
 
   function clearDate() {
     document.getElementById('ctrlDate').value = '';

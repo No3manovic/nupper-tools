@@ -7,6 +7,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="auth.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -162,45 +163,45 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
-const { createClient } = supabase;
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUser = null, userProfile = null, monthlyTargets = {}, analyticsChart = null;
+let sb = null;
 
 async function init() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) { window.location.href = 'index.html'; return; }
-  currentUser = session.user;
-  const { data: profile } = await sb.from('profiles').select('*, stores(name)').eq('id', currentUser.id).single();
-  userProfile = profile;
-  const role = profile?.role || 'employee';
-  document.getElementById('navName').textContent = profile?.name || '—';
+  const auth = await RPMAuth.init('dashboard');
+  if (!auth) return;
+  sb = auth.sb;
+  currentUser = auth.user;
+  userProfile = auth.profile;
+  const role = auth.role;
+  const perms = auth.perms;
+
+  document.getElementById('navName').textContent = userProfile?.name || '—';
   const roleEl = document.getElementById('navRole');
-  roleEl.textContent = (role==='employee'?'Agent':role.charAt(0).toUpperCase()+role.slice(1));
-  if (role === 'admin') document.getElementById('adminBtn').style.display = 'inline-flex';
-if (role === 'admin' || role === 'manager' || role === 'leader') {
-  document.getElementById('formBtn').style.display = 'inline-flex';
-  document.getElementById('reportsBtn').style.display = 'inline-flex';
-}
-if (role === 'admin') {
-  document.getElementById('submissionsBtn').style.display = 'inline-flex';
-}
-  if (profile?.stores?.name) document.getElementById('navStoreName').textContent = '· ' + profile.stores.name;
-  buildUI(role);
+  roleEl.textContent = (role==='employee'?'Agent':role==='branch'?'Branch':role.charAt(0).toUpperCase()+role.slice(1));
+
+  if (perms.pages?.admin !== false)       document.getElementById('adminBtn').style.display = 'inline-flex';
+  if (perms.pages?.form !== false)        document.getElementById('formBtn').style.display = 'inline-flex';
+  if (perms.pages?.reports !== false)     document.getElementById('reportsBtn').style.display = 'inline-flex';
+  if (perms.pages?.submissions !== false) document.getElementById('submissionsBtn').style.display = 'inline-flex';
+
+  if (userProfile?.stores?.name) document.getElementById('navStoreName').textContent = '· ' + userProfile.stores.name;
+  buildUI(role, perms);
 }
 
-function buildUI(role) {
+function buildUI(role, perms) {
   const isManager = role === 'manager' || role === 'admin' || role === 'leader';
+  const canStoreData = perms?.features?.view_store_data !== false;
+  const canAdjust    = perms?.features?.manage_adjustments !== false;
+  const canAnalytics = perms?.features?.view_analytics !== false;
+  const canTargets   = perms?.features?.manage_targets !== false;
   document.getElementById('tabsNav').innerHTML = `
     ${!isManager ? '<button class="tab-nav-btn active" onclick="switchTab(\'entry\',this)">📝 Daily Entry</button>' : ''}
-    ${isManager ? '<button class="tab-nav-btn active" onclick="switchTab(\'storedata\',this)">📋 Store Data</button>' : ''}
-
-    ${isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)">⚖️ Adjustment</button>' : ''}
-    <button class="tab-nav-btn ${!isManager ? '' : ''}" onclick="switchTab('analytics',this)">📊 Analytics</button>
+    ${isManager && canStoreData ? '<button class="tab-nav-btn active" onclick="switchTab(\'storedata\',this)">📋 Store Data</button>' : ''}
+    ${isManager && canAdjust ? '<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)">⚖️ Adjustment</button>' : ''}
+    ${canAnalytics ? '<button class="tab-nav-btn" onclick="switchTab(\'analytics\',this)">📊 Analytics</button>' : ''}
     ${!isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'history\',this)">📅 History</button>' : ''}
-    <button class="tab-nav-btn" onclick="switchTab('targets',this)">🎯 Targets</button>
-    <button class="tab-nav-btn" onclick="switchTab('calc',this)">⚡ Calculator</button>
+    ${canTargets ? '<button class="tab-nav-btn" onclick="switchTab(\'targets\',this)">🎯 Targets</button>' : ''}
+    <button class="tab-nav-btn" onclick="switchTab(\'calc\',this)">⚡ Calculator</button>
   `;
   document.getElementById('mainPage').innerHTML = (!isManager ? buildEntryTab() : '') + (isManager ? buildStoreDataTab() : '') + (isManager ? buildAdjustmentTab() : '') + buildAnalyticsTab() + (!isManager ? buildHistoryTab() : '') + buildTargetsTab() + buildCalcTab();
   populateMonthSelectors();
@@ -845,7 +846,7 @@ function switchTab(name, btn) {
   if (name === 'calc') loadCalcData();
 }
 
-async function handleLogout() { await sb.auth.signOut(); window.location.href = 'index.html'; }
+async function handleLogout() { RPMAuth.logout(); }
 
 async function loadTargets() {
   const sel = document.getElementById('targetMonth'); if (!sel) return;

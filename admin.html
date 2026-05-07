@@ -6,6 +6,7 @@
   <title>Realtime RPM · Admin</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -192,23 +193,16 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
-  const { createClient } = supabase;
-  const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
-
+  let sb = null;
   let allUsers = [];
   let allStores = [];
   let currentUser = null;
 
   async function init() {
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) { window.location.href = 'index.html'; return; }
-    currentUser = session.user;
-
-    const { data: profile } = await sb.from('profiles').select('role').eq('id', currentUser.id).single();
-    if (!profile || profile.role !== 'admin') { window.location.href = 'dashboard.html'; return; }
-
+    const auth = await RPMAuth.init('admin');
+    if (!auth) return;
+    sb = auth.sb;
+    currentUser = auth.user;
     await loadStores();
     await loadUsers();
   }
