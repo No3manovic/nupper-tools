@@ -267,7 +267,13 @@
   async function loadUsers() {
     const { data, error } = await sb.from('profiles').select('*, stores(name)').order('created_at', { ascending: false });
     if (error) { document.getElementById('usersTable').innerHTML = `<tr><td colspan="5" class="empty">Error loading users</td></tr>`; return; }
-    allUsers = data || [];
+
+    // Fetch emails from auth.users via admin RPC
+    const { data: emailData } = await sb.rpc('get_users_emails');
+    const emailMap = {};
+    (emailData || []).forEach(u => { emailMap[u.id] = u.email; });
+
+    allUsers = (data || []).map(u => ({ ...u, email: emailMap[u.id] || '' }));
 
     document.getElementById('statTotal').textContent = allUsers.length;
     document.getElementById('statManagers').textContent = allUsers.filter(u => u.role === 'manager').length;
@@ -289,7 +295,7 @@
             <div class="avatar">${initials}</div>
             <div>
               <div class="user-name">${u.name || '—'}</div>
-              <div class="user-email">${u.id.slice(0,8)}...</div>
+              <div class="user-email">${u.email || u.id.slice(0,8)+'...'}</div>
             </div>
           </div>
         </td>
