@@ -336,10 +336,22 @@ function buildTargetsTab() { return `<div class="tab-content" id="tab-targets">
 </div>`; }
 
 
-function buildStoreDataTab() { return `<div class="tab-content" id="tab-storedata">
-  <div class="month-selector"><select id="storeDataMonth" onchange="loadStoreData()"></select></div>
+function buildStoreDataTab() {
+  const isAdmin = userProfile?.role === 'admin';
+  const storeSelector = isAdmin ? `
+    <div class="month-selector" style="margin-bottom:0">
+      <select id="storeSelector" onchange="loadStoreData()" style="min-width:160px">
+        <option value="">All Stores</option>
+      </select>
+    </div>` : '';
+  return `<div class="tab-content" id="tab-storedata">
+  <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <select id="storeDataMonth" onchange="loadStoreData()"></select>
+    ${storeSelector}
+  </div>
   <div id="storeDataContent"><div class="loading">Loading...</div></div>
-</div>`; }
+</div>`;
+}
 
 function buildAdjustmentTab() { return `<div class="tab-content" id="tab-adjustment">
   <div class="month-selector"><select id="adjMonth" onchange="loadAdjustment()"></select></div>
@@ -361,18 +373,43 @@ async function loadStoreData() {
   const month = sel.value, [year,mon] = month.split('-');
   const startDate = `${year}-${mon.padStart(2,'0')}-01`;
   const endDate   = `${year}-${mon.padStart(2,'0')}-31`;
+  const container = document.getElementById('storeDataContent');
 
-  if(!userProfile?.store_id){ document.getElementById('storeDataContent').innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>No store assigned.</p></div>`; return; }
+  const isAdmin = userProfile?.role === 'admin';
+  let storeName = '', storeId = null;
 
-  const { data: storeData } = await sb.from('stores').select('name').eq('id', userProfile.store_id).single();
-  const storeName = storeData?.name || '—';
+  // Load stores for admin selector
+  if (isAdmin) {
+    const storeSel = document.getElementById('storeSelector');
+    if (storeSel && storeSel.options.length === 1) {
+      const { data: stores } = await sb.from('stores').select('id, name').order('name');
+      (stores || []).forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.name; opt.textContent = s.name;
+        storeSel.appendChild(opt);
+      });
+    }
+    const selectedStore = storeSel?.value || '';
+    if (!selectedStore) {
+      container.innerHTML = `<div class="empty"><div class="empty-icon">🏪</div><p>Select a store to view data.</p></div>`;
+      return;
+    }
+    storeName = selectedStore;
+    const { data: sd } = await sb.from('stores').select('id').eq('name', selectedStore).single();
+    storeId = sd?.id;
+  } else {
+    if(!userProfile?.store_id){ container.innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>No store assigned.</p></div>`; return; }
+    const { data: storeData } = await sb.from('stores').select('name').eq('id', userProfile.store_id).single();
+    storeName = storeData?.name || '—';
+    storeId = userProfile.store_id;
+  }
 
   const [reports, adj] = await Promise.all([
     sb.from('daily_sales_reports').select('*').eq('store_name', storeName).eq('shift', 'final_day').gte('date', startDate).lte('date', endDate).order('date', {ascending:true}).then(r => r.data),
-    getAdjustment(userProfile.store_id, month)
+    getAdjustment(storeId, month)
   ]);
 
-  const container = document.getElementById('storeDataContent');
+
   if(!reports || reports.length === 0){
     container.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>No Final Day reports for this month yet.</p></div>`;
     return;
