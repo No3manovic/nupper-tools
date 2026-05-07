@@ -294,8 +294,7 @@
           <div class="user-info">
             <div class="avatar">${initials}</div>
             <div>
-              <div class="user-name">${u.name || '—'}</div>
-              <div class="user-email">${u.email || u.id.slice(0,8)+'...'}</div>
+              <div class="user-name">${u.email || u.name || '—'}</div>
             </div>
           </div>
         </td>
