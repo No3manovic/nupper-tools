@@ -637,50 +637,34 @@ async function loadAllStoresAchievement(month, startDate, endDate, container) {
     const totCls = total_proj>=1?'pct-good':total_proj>=0.9?'pct-mid':'pct-bad';
     const bCls = v => v>=0.9?'pct-good':v>=0.6?'pct-mid':'pct-bad';
 
-    // Color helpers
-    const cc = v => v>=1?'g':v>=0.9?'y':'r';
-    const sp = (v,t) => t>0 ? `<span class="${cc(v/t)}">${pct(v/t,0)}</span>` : '<span style="color:var(--muted)">—</span>';
-    const re_sp = v => `<span class="${cc(v)}">${pct(v,0)}</span>`;
-    const box_sp = (box, w) => `<span class="${cc(box/w)}" style="font-size:13px">${pct(box,1)}</span>`;
-
-    // RE% for CV projection (based on re_voice factor)
-    const cv_re_proj = re_cv * re_cv_f; // adjusted CV RE
-    const ep_re_proj = re_ep * re_ep_f; // adjusted EP RE
+    const cc  = v => v>=1?'g':v>=0.9?'y':'r';
+    const sp  = (s,t) => t>0 ? `<span class="${cc(s/t)}">${pct(s/t,0)}</span>` : '<span style="color:var(--muted)">—</span>';
+    const rsp = v => `<span class="${cc(v)}">${pct(v,0)}</span>`;
+    const bsp = (box,w) => `<span class="${cc(box/w)}" style="font-size:13px">${pct(box,1)}</span>`;
+    const cv_re_adj = re_cv * re_cv_f;
+    const ep_re_adj = re_ep * re_ep_f;
 
     return `<tr data-store="${store.id}">
-      <td class="store-col" onclick="selectStoreFromTable('${store.id}')" title="Click to view details">${store.name}</td>
-      <!-- Voice -->
-      <td>${T.voice||'—'}</td><td>${s.voice}</td><td>${sp(s.voice,T.voice)}</td><td>${re_sp(re_voice)}</td><td>${dr(T.voice,s.voice)}</td>
-      <!-- CV -->
-      <td>${T.cv||'—'}</td><td>${s.cv}</td><td>${sp(s.cv,T.cv)}</td><td>${re_sp(cv_re_proj)}</td><td>${re_sp(re_cv)}</td><td>${dr(T.cv,s.cv)}</td>
-      <!-- Consumer Box -->
-      <td class="box-td">${box_sp(consumer_box,0.6)}</td>
-      <!-- EP Points -->
-      <td>${T.ep||'—'}</td><td>${s.ep}</td><td>${sp(s.ep,T.ep)}</td><td>${re_sp(ep_re_proj)}</td><td>${dr(T.ep,s.ep)}</td>
-      <!-- EP GAs -->
-      <td>${T.epln||'—'}</td><td>${s.epln}</td><td>${sp(s.epln,T.epln)}</td><td>${dr(T.epln,s.epln)}</td>
-      <!-- EP Box -->
-      <td class="box-td">${box_sp(ep_box,0.1)}</td>
-      <!-- Terminal -->
-      <td>${T.term||'—'}</td><td>${s.term}</td><td>${sp(s.term,T.term)}</td><td>${re_sp(re_term)}</td><td>${dr(T.term,s.term)}</td>
-      <!-- Terminal Box -->
-      <td class="box-td">${box_sp(term_box,0.1)}</td>
-      <!-- ADSL -->
-      <td>${T.adsl||'—'}</td><td>${s.adsl}</td><td>${sp(s.adsl,T.adsl)}</td><td>${re_sp(re_adsl)}</td><td>${dr(T.adsl,s.adsl)}</td>
-      <!-- ADSL Box -->
-      <td class="box-td">${box_sp(adsl_box,0.16)}</td>
-      <!-- Connectivity -->
-      <td>${T.conn||'—'}</td><td>${s.conn}</td><td>${sp(s.conn,T.conn)}</td><td>${re_sp(re_conn)}</td><td>${dr(T.conn,s.conn)}</td>
-      <!-- Conn Box -->
-      <td class="box-td">${box_sp(conn_box,0.04)}</td>
-      <!-- Overall Commission -->
+      <td class="store-col" onclick="selectStoreFromTable('${store.id}')" title="Click for details">${store.name}</td>
+      <td>${T.voice||'—'}</td><td>${s.voice}</td><td>${sp(s.voice,T.voice)}</td><td>${rsp(re_voice)}</td><td>${dr(T.voice,s.voice)}</td>
+      <td>${T.cv||'—'}</td><td>${s.cv}</td><td>${sp(s.cv,T.cv)}</td><td>${rsp(cv_re_adj)}</td><td>${dr(T.cv,s.cv)}</td>
+      <td class="box-td">${bsp(consumer_box,0.6)}</td>
+      <td>${T.ep||'—'}</td><td>${s.ep}</td><td>${sp(s.ep,T.ep)}</td><td>${rsp(ep_re_adj)}</td><td>${dr(T.ep,s.ep)}</td>
+      <td>${T.epln||'—'}</td><td>${s.epln}</td><td>${sp(s.epln,T.epln)}</td><td>${rsp(re_epln)}</td><td>${dr(T.epln,s.epln)}</td>
+      <td class="box-td">${bsp(ep_box,0.1)}</td>
+      <td>${T.term||'—'}</td><td>${s.term}</td><td>${sp(s.term,T.term)}</td><td>${rsp(re_term)}</td><td>${dr(T.term,s.term)}</td>
+      <td class="box-td">${bsp(term_box,0.1)}</td>
+      <td>${T.adsl||'—'}</td><td>${s.adsl}</td><td>${sp(s.adsl,T.adsl)}</td><td>${rsp(re_adsl)}</td><td>${dr(T.adsl,s.adsl)}</td>
+      <td class="box-td">${bsp(adsl_box,0.16)}</td>
+      <td>${T.conn||'—'}</td><td>${s.conn}</td><td>${sp(s.conn,T.conn)}</td><td>${rsp(re_conn)}</td><td>${dr(T.conn,s.conn)}</td>
+      <td class="box-td">${bsp(conn_box,0.04)}</td>
       <td class="total-td"><span class="${totCls}" style="font-weight:800;font-size:14px">${pct(total_proj,1)}</span></td>
     </tr>`;
   });
 
   container.innerHTML = `
     <style>
-      .ach-wrap { overflow-x: auto; margin: 0 -20px; }
+      .ach-wrap { overflow-x: auto; margin: 0 -16px; }
       .ach-table { width: 100%; border-collapse: collapse; font-size: 12px; }
       .ach-table th { background: #1a3a6e; color: #fff; padding: 7px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.1); font-size: 10px; font-weight: 700; white-space: nowrap; }
       .ach-table th.gh { background: #0f2a5e; font-size: 11px; }
@@ -698,38 +682,38 @@ async function loadAllStoresAchievement(month, startDate, endDate, container) {
       .box-td { background: rgba(247,195,79,0.06) !important; border-left: 2px solid rgba(247,195,79,0.2) !important; font-weight: 800 !important; }
       .total-td { background: rgba(61,214,140,0.08) !important; border-left: 2px solid rgba(61,214,140,0.3) !important; font-size: 13px !important; }
     </style>
-    <div class="card" style="padding:16px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px">
+      <div style="padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--border)">
         <div class="card-label" style="margin-bottom:0">📈 All Stores Achievement — ${month}</div>
         <span style="font-size:11px;color:var(--muted)">Day ${dayOfMonth}/${monthDays} · ${daysLeft} days left</span>
       </div>
-      <div class="ach-wrap">
+      <div class="ach-wrap" style="margin:0">
         <table class="ach-table" id="allStoresTable">
           <thead>
             <tr>
               <th class="store-th" rowspan="2">Store</th>
               <th class="gh" colspan="5">📞 Voice / MI Point</th>
-              <th class="gh" colspan="6">🗣️ Consumer Voice (CV)</th>
-              <th class="gh-box" rowspan="2">Final<br>Consumer<br>Box%</th>
+              <th class="gh" colspan="5">🗣️ Consumer Voice (CV)</th>
+              <th class="gh-box" rowspan="2">Consumer<br>Box%</th>
               <th class="gh" colspan="5">⭐ EP Points</th>
-              <th class="gh" colspan="4">📋 EP GAs</th>
-              <th class="gh-box" rowspan="2">Final<br>EP<br>Box%</th>
+              <th class="gh" colspan="5">📋 EP GAs</th>
+              <th class="gh-box" rowspan="2">EP<br>Box%</th>
               <th class="gh" colspan="5">📱 Terminal</th>
               <th class="gh-box" rowspan="2">Terminal<br>%</th>
-              <th class="gh" colspan="5">🌐 ADSL GAs</th>
-              <th class="gh-box" rowspan="2">ADSL<br>Proj%</th>
-              <th class="gh" colspan="5">🔗 Connectivity Points</th>
-              <th class="gh-box" rowspan="2">Connectivity<br>Points%</th>
+              <th class="gh" colspan="5">🌐 ADSL</th>
+              <th class="gh-box" rowspan="2">ADSL<br>%</th>
+              <th class="gh" colspan="5">🔗 Connectivity</th>
+              <th class="gh-box" rowspan="2">Connectivity<br>%</th>
               <th class="gh-total" rowspan="2">📊 Overall<br>Commission</th>
             </tr>
             <tr>
               <th>Target</th><th>Sales</th><th>MTD%</th><th>RE%</th><th>Daily Req</th>
-              <th>GAs Target</th><th>GAs MTD</th><th>GAs MTD%</th><th>GAs Proj</th><th>RE%</th><th>GAs Daily Req</th>
-              <th>Points Target</th><th>Points MTD</th><th>MTD%</th><th>Proj%</th><th>Daily Req</th>
-              <th>GAs Target</th><th>GAs MTD</th><th>GAs MTD%</th><th>Daily Req</th>
-              <th>Amount Target</th><th>Amount MTD</th><th>MTD%</th><th>Proj%</th><th>Daily Req</th>
-              <th>GA Target</th><th>GA MTD</th><th>GA MTD%</th><th>Proj%</th><th>Daily Req</th>
-              <th>Points Target</th><th>Points MTD</th><th>MTD%</th><th>Proj%</th><th>Daily Req</th>
+              <th>Target</th><th>Sales</th><th>MTD%</th><th>RE%</th><th>Daily Req</th>
+              <th>Target</th><th>Sales</th><th>MTD%</th><th>RE%</th><th>Daily Req</th>
+              <th>Target</th><th>Sales</th><th>MTD%</th><th>RE%</th><th>Daily Req</th>
+              <th>Target</th><th>Sales</th><th>MTD%</th><th>RE%</th><th>Daily Req</th>
+              <th>Target</th><th>Sales</th><th>MTD%</th><th>RE%</th><th>Daily Req</th>
+              <th>Target</th><th>Sales</th><th>MTD%</th><th>RE%</th><th>Daily Req</th>
             </tr>
           </thead>
           <tbody id="allStoresTbody">${rows.join('')}</tbody>
@@ -1002,7 +986,7 @@ function renderAdjustmentTable(editMode) {
     <div class="card" style="margin-bottom:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
         <div class="card-label" style="margin-bottom:0">📈 Achievement — ${month}</div>
-        <span style="font-size:11px;color:var(--muted)">Day ${dayOfMonth}/${monthDays} · ${daysLeft} days left</span>
+        <span style="font-size:11px;color:var(--muted)">Day ${dayOfMonth}/${monthDays} · ${daysLeft} days left</span></div>
       </div>
       ${boxes}
     </div>
