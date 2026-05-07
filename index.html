@@ -87,8 +87,8 @@
     <!-- Login -->
     <div class="form-section active" id="loginForm">
       <div class="field">
-        <label>Email</label>
-        <input type="email" id="loginEmail" placeholder="your@email.com">
+        <label>Email or Username</label>
+        <input type="text" id="loginEmail" placeholder="your@email.com or username" autocapitalize="off">
       </div>
       <div class="field">
         <label>Password</label>
@@ -109,6 +109,11 @@
       <div class="field">
         <label>Your Name</label>
         <input type="text" id="signupName" placeholder="Mohamed Ali">
+      </div>
+      <div class="field">
+        <label>Username <span style="color:var(--accent)">*</span></label>
+        <input type="text" id="signupUsername" placeholder="mohamed_ali" autocapitalize="off" oninput="checkUsername()">
+        <div class="rule" id="rule-username" style="margin-top:4px"><div class="rule-dot"></div>Letters, numbers, underscores only</div>
       </div>
       <div class="field">
         <label>Email</label>
@@ -242,37 +247,64 @@
 
   async function handleLogin() {
     hideMsg('loginError');
-    const email = document.getElementById('loginEmail').value.trim();
+    const raw  = document.getElementById('loginEmail').value.trim();
     const pass = document.getElementById('loginPass').value;
-    if (!email || !pass) return showError('loginError', 'Please fill in all fields');
+    if (!raw || !pass) return showError('loginError', 'Please fill in all fields');
     const btn = document.querySelector('#loginForm .btn');
     btn.disabled = true; btn.textContent = 'Logging in...';
+
+    let email = raw;
+
+    // If no @ → treat as username, look up email
+    if (!raw.includes('@')) {
+      const { data: emailData, error: fnErr } = await sb.rpc('get_email_by_username', { p_username: raw });
+      if (fnErr || !emailData) {
+        btn.disabled = false; btn.textContent = 'Login →';
+        return showError('loginError', 'Username not found');
+      }
+      email = emailData;
+    }
+
     const { error } = await sb.auth.signInWithPassword({ email, password: pass });
     btn.disabled = false; btn.textContent = 'Login →';
-    if (error) return showError('loginError', error.message);
+    if (error) return showError('loginError', 'Invalid email/username or password');
     window.location.href = 'dashboard.html';
+  }
+
+  function checkUsername() {
+    const val = document.getElementById('signupUsername').value;
+    const ok = /^[a-zA-Z0-9_]+$/.test(val) && val.length >= 3;
+    document.getElementById('rule-username').classList.toggle('ok', ok);
   }
 
   async function handleSignup() {
     hideMsg('signupError'); hideMsg('signupSuccess');
-    const name  = document.getElementById('signupName').value.trim();
-    const email = document.getElementById('signupEmail').value.trim();
-    const store = document.getElementById('signupStore').value;
-    const pass  = document.getElementById('signupPass').value;
-    const pass2 = document.getElementById('signupPassConfirm').value;
-    if (!name || !email || !pass) return showError('signupError', 'Please fill in all fields');
+    const name     = document.getElementById('signupName').value.trim();
+    const username = document.getElementById('signupUsername').value.trim();
+    const email    = document.getElementById('signupEmail').value.trim();
+    const store    = document.getElementById('signupStore').value;
+    const pass     = document.getElementById('signupPass').value;
+    const pass2    = document.getElementById('signupPassConfirm').value;
+    if (!name || !username || !email || !pass) return showError('signupError', 'Please fill in all fields');
     if (!store) return showError('signupError', 'Please select your store');
-    if (pass.length < 8) return showError('signupError', 'Password must be at least 8 characters');
+    if (!/^[a-zA-Z0-9_]+$/.test(username)) return showError('signupError', 'Username can only contain letters, numbers, and underscores');
+    if (username.length < 3) return showError('signupError', 'Username must be at least 3 characters');
+    if (pass.length < 8)   return showError('signupError', 'Password must be at least 8 characters');
     if (!/[A-Z]/.test(pass)) return showError('signupError', 'Password must contain an uppercase letter');
     if (!/[a-z]/.test(pass)) return showError('signupError', 'Password must contain a lowercase letter');
     if (!/[0-9]/.test(pass)) return showError('signupError', 'Password must contain a number');
     if (!/[^A-Za-z0-9]/.test(pass)) return showError('signupError', 'Password must contain a symbol');
     if (pass !== pass2) return showError('signupError', 'Passwords do not match');
+
+    // Check username not taken
+    const { data: existingUser } = await sb.from('profiles').select('id').eq('username', username).maybeSingle();
+    if (existingUser) return showError('signupError', 'Username already taken');
+
     const btn = document.querySelector('#signupForm .btn');
     btn.disabled = true; btn.textContent = 'Creating account...';
     const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { name, store_id: store } } });
     if (!error && data?.user) {
-      await sb.from('profiles').update({ store_id: store }).eq('id', data.user.id);
+      await sb.from('profiles').update({ store_id: store, username }).eq('id', data.user.id);
     }
     btn.disabled = false; btn.textContent = 'Create Account →';
     if (error) return showError('signupError', error.message);
