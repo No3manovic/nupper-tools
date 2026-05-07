@@ -206,7 +206,8 @@ function buildUI(role, perms) {
   document.getElementById('mainPage').innerHTML = (!isManager ? buildEntryTab() : '') + (isManager ? buildStoreDataTab() : '') + (isManager ? buildAdjustmentTab() : '') + buildAnalyticsTab() + (!isManager ? buildHistoryTab() : '') + buildTargetsTab() + buildCalcTab();
   populateMonthSelectors();
   const today = new Date(), pad = n => String(n).padStart(2,'0');
-  document.getElementById('entryDate').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+  const entryDateEl = document.getElementById('entryDate');
+  if (entryDateEl) entryDateEl.value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
   const calcDateEl = document.getElementById('calc_date'); if(calcDateEl) calcDateEl.value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
   loadTargets(); if(!isManager) { loadHistory(); } loadAnalytics();
   if (isManager) {
@@ -607,12 +608,14 @@ async function loadAllStoresAchievement(month, startDate, endDate, container) {
     const vs_conn = achF(s.conn, T.conn);
 
     // Projections (RE)
-    const re_cv  = cap(achF(s.cv, T.cv)   / (dayRatio || 1));
-    const re_voice = cap(vs_voice          / (dayRatio || 1));
-    const re_ep  = cap(achF(s.ep, T.ep)   / (dayRatio || 1));
-    const re_term= cap(vs_term             / (dayRatio || 1));
-    const re_adsl= cap(vs_adsl             / (dayRatio || 1));
-    const re_conn= cap(vs_conn             / (dayRatio || 1));
+    const re_cv   = cap(achF(s.cv,   T.cv)   / (dayRatio || 1));
+    const re_voice= cap(vs_voice             / (dayRatio || 1));
+    const re_ep   = cap(achF(s.ep,   T.ep)   / (dayRatio || 1));
+    const re_epln = cap(achF(s.epln, T.epln) / (dayRatio || 1));
+    const re_epgt = cap(achF(s.epgt, T.epgt) / (dayRatio || 1));
+    const re_term = cap(vs_term              / (dayRatio || 1));
+    const re_adsl = cap(vs_adsl              / (dayRatio || 1));
+    const re_conn = cap(vs_conn              / (dayRatio || 1));
 
     // Commission
     const W = {cv:0.60, ep:0.10, term:0.10, adsl:0.16, conn:0.04};
