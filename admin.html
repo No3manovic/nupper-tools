@@ -117,6 +117,24 @@
     .perm-save-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; margin-top: 8px; }
     .perm-save-btn:hover { opacity: 0.9; }
 
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 500; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; width: 100%; max-width: 420px; }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; margin-bottom: 20px; }
+    .modal-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .modal-field label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .modal-field input, .modal-field select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 12px; width: 100%; appearance: none; }
+    .modal-field input:focus, .modal-field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .btn-modal-save { flex: 1; padding: 12px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 10px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn-modal-cancel { padding: 12px 20px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; }
+    .btn-modal-cancel:hover { border-color: var(--border-hover); color: var(--text); }
+    .btn-delete { padding: 5px 10px; background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.2); border-radius: 8px; color: var(--red); font-size: 11px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+    .btn-delete:hover { background: rgba(255,68,68,0.15); }
+    .btn-edit { padding: 5px 10px; background: rgba(247,195,79,0.08); border: 1px solid rgba(247,195,79,0.2); border-radius: 8px; color: var(--accent); font-size: 11px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; font-weight: 600; }
+    .btn-edit:hover { background: rgba(247,195,79,0.15); }
+
     .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
     .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
@@ -231,6 +249,37 @@
   </div>
 </div>
 
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit User</div>
+    <div class="modal-field">
+      <label>Name</label>
+      <input type="text" id="editName" placeholder="User name">
+    </div>
+    <div class="modal-field">
+      <label>Role</label>
+      <select id="editRole">
+        <option value="employee">Agent</option>
+        <option value="leader">Leader</option>
+        <option value="manager">Manager</option>
+        <option value="admin">Admin</option>
+        <option value="store">Store</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label>Store</label>
+      <select id="editStore">
+        <option value="">No Store</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-modal-save" onclick="saveEditUser()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -299,23 +348,17 @@
           </div>
         </td>
         <td>
-          <select class="inline-select" id="role-${u.id}" onchange="updateRoleBadge('${u.id}')">
-            <option value="employee" ${u.role === 'employee' ? 'selected' : ''}>Agent</option>
-            <option value="leader"   ${u.role === 'leader'   ? 'selected' : ''}>Leader</option>
-            <option value="manager"  ${u.role === 'manager'  ? 'selected' : ''}>Manager</option>
-            <option value="admin"    ${u.role === 'admin'    ? 'selected' : ''}>Admin</option>
-            <option value="store"    ${u.role === 'store'    ? 'selected' : ''}>Store</option>
-          </select>
+          <span class="role-badge ${u.role}">${u.role==='employee'?'Agent':u.role==='store'?'Store':u.role.charAt(0).toUpperCase()+u.role.slice(1)}</span>
         </td>
-        <td>
-          <select class="inline-select" id="store-${u.id}">
-            <option value="">No Store</option>
-            ${storeOptions}
-          </select>
+        <td style="font-size:13px;color:var(--muted)">
+          ${u.stores?.name || '—'}
         </td>
         <td style="color:var(--muted);font-size:12px">${joined}</td>
         <td>
-          <button class="btn-save" onclick="saveUser('${u.id}')">Save</button>
+          <div style="display:flex;gap:6px">
+            <button class="btn-edit" onclick="openEditModal('${u.id}')">✏️ Edit</button>
+            <button class="btn-delete" onclick="deleteUser('${u.id}', '${u.email||u.name}')">🗑 Delete</button>
+          </div>
         </td>
       </tr>`;
     }).join('');
@@ -475,6 +518,55 @@
     if (error) return showToast('❌ ' + error.message);
     showToast('✓ Permissions saved!');
   }
+
+  // ── EDIT MODAL ──
+  let editUserId = null;
+
+  function openEditModal(userId) {
+    const u = allUsers.find(u => u.id === userId);
+    if (!u) return;
+    editUserId = userId;
+
+    document.getElementById('editName').value  = u.name || '';
+    document.getElementById('editRole').value  = u.role || 'employee';
+
+    // Fill store options
+    const sel = document.getElementById('editStore');
+    sel.innerHTML = '<option value="">No Store</option>' +
+      allStores.map(s => `<option value="${s.id}" ${u.store_id === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
+
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('editModal').classList.remove('open');
+    editUserId = null;
+  }
+
+  async function saveEditUser() {
+    if (!editUserId) return;
+    const name    = document.getElementById('editName').value.trim();
+    const role    = document.getElementById('editRole').value;
+    const storeId = document.getElementById('editStore').value || null;
+    const { error } = await sb.from('profiles').update({ name, role, store_id: storeId }).eq('id', editUserId);
+    if (error) return showToast('❌ ' + error.message);
+    showToast('✓ User updated!');
+    closeModal();
+    await loadUsers();
+  }
+
+  async function deleteUser(userId, label) {
+    if (!confirm(`Delete user "${label}"?\nThis cannot be undone.`)) return;
+    const { error } = await sb.from('profiles').delete().eq('id', userId);
+    if (error) return showToast('❌ ' + error.message);
+    showToast('✓ User deleted');
+    await loadUsers();
+  }
+
+  // Close modal on overlay click
+  document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
 
   init();
 </script>
