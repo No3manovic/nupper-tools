@@ -299,10 +299,25 @@ function buildStoreTab() { return `<div class="tab-content" id="tab-store">
   <div id="storeOverviewContent"><div class="loading">Loading store data...</div></div>
 </div>`; }
 
-function buildAnalyticsTab() { return `<div class="tab-content" id="tab-analytics">
+function buildAnalyticsTab() {
+  const isManager = userProfile?.role === 'admin' || userProfile?.role === 'manager' || userProfile?.role === 'leader';
+  const viewSelector = isManager ? `
+    <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
+      <button class="type-btn active" id="ana-btn-all"      onclick="setAnalyticsView('all',this)">🏢 All Stores</button>
+      <button class="type-btn"        id="ana-btn-store"    onclick="setAnalyticsView('store',this)">🏪 By Store</button>
+      <button class="type-btn"        id="ana-btn-employee" onclick="setAnalyticsView('employee',this)">👤 By Employee</button>
+    </div>
+    <div id="anaSubSelector" style="margin-bottom:14px;display:none">
+      <select id="anaSubSelect" onchange="loadAnalytics()" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 14px;width:100%;appearance:none">
+        <option value="">Select...</option>
+      </select>
+    </div>` : '';
+  return `<div class="tab-content" id="tab-analytics">
   <div class="month-selector"><select id="analyticsMonth" onchange="loadAnalytics()"></select></div>
+  ${viewSelector}
   <div id="analyticsContent"><div class="loading">Loading...</div></div>
-</div>`; }
+</div>`;
+}
 
 function buildHistoryTab() { return `<div class="tab-content" id="tab-history">
   <div class="month-selector"><select id="historyMonth" onchange="loadHistory()"></select></div>
@@ -1105,19 +1120,93 @@ function loadEntryToForm(date) {
   loadEntryForDate();
 }
 
+let analyticsView = 'personal'; // personal | all | store | employee
+
+function setAnalyticsView(view, btn) {
+  analyticsView = view;
+  document.querySelectorAll('[id^="ana-btn-"]').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+
+  const subSel = document.getElementById('anaSubSelector');
+  const subSelect = document.getElementById('anaSubSelect');
+  if(!subSel || !subSelect) { loadAnalytics(); return; }
+
+  if(view === 'store') {
+    subSel.style.display = 'block';
+    subSelect.innerHTML = '<option value="">Select store...</option>';
+    sb.from('stores').select('id,name').order('name').then(({data}) => {
+      (data||[]).forEach(s => {
+        const o = document.createElement('option');
+        o.value = s.id; o.textContent = s.name;
+        subSelect.appendChild(o);
+      });
+    });
+  } else if(view === 'employee') {
+    subSel.style.display = 'block';
+    subSelect.innerHTML = '<option value="">Select employee...</option>';
+    sb.from('profiles').select('id,name').eq('role','employee').order('name').then(({data}) => {
+      (data||[]).forEach(u => {
+        const o = document.createElement('option');
+        o.value = u.id; o.textContent = u.name || u.id.slice(0,8);
+        subSelect.appendChild(o);
+      });
+    });
+  } else {
+    subSel.style.display = 'none';
+    loadAnalytics();
+  }
+}
+
 async function loadAnalytics() {
   const sel=document.getElementById('analyticsMonth'); if(!sel)return;
   const month=sel.value, [year,mon]=month.split('-');
-  const {data}=await sb.from('daily_entries').select('*').eq('user_id',currentUser.id).gte('date',`${year}-${mon}-01`).lte('date',`${year}-${mon}-31`).order('date',{ascending:true});
   const container=document.getElementById('analyticsContent');
+  const isManager = userProfile?.role === 'admin' || userProfile?.role === 'manager' || userProfile?.role === 'leader';
+
+  let query = sb.from('daily_entries').select('*').gte('date',`${year}-${mon}-01`).lte('date',`${year}-${mon}-31`).order('date',{ascending:true});
+
+  if(!isManager) {
+    // Personal view — own entries only
+    query = query.eq('user_id', currentUser.id);
+  } else if(analyticsView === 'all') {
+    // All entries — no filter
+  } else if(analyticsView === 'store') {
+    const storeId = document.getElementById('anaSubSelect')?.value;
+    if(!storeId) { container.innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>Select a store.</p></div>`; return; }
+    // Get all users in this store
+    const {data:storeUsers} = await sb.from('profiles').select('id').eq('store_id', storeId);
+    const userIds = (storeUsers||[]).map(u=>u.id);
+    if(!userIds.length) { container.innerHTML=`<div class="empty"><div class="empty-icon">👥</div><p>No employees in this store.</p></div>`; return; }
+    query = query.in('user_id', userIds);
+  } else if(analyticsView === 'employee') {
+    const empId = document.getElementById('anaSubSelect')?.value;
+    if(!empId) { container.innerHTML=`<div class="empty"><div class="empty-icon">👤</div><p>Select an employee.</p></div>`; return; }
+    query = query.eq('user_id', empId);
+  } else {
+    // manager default — own store
+    if(userProfile?.store_id) {
+      const {data:storeUsers} = await sb.from('profiles').select('id').eq('store_id', userProfile.store_id);
+      const userIds = (storeUsers||[]).map(u=>u.id);
+      if(userIds.length) query = query.in('user_id', userIds);
+    }
+  }
+
+  const {data}=await query;
   if(!data||!data.length){container.innerHTML=`<div class="empty"><div class="empty-icon">📊</div><p>No data for this month yet.</p></div>`;return;}
 
   // Totals
   let totals={voice_sales:0,voice_target:0,cv_sales:0,cv_target:0,eppts_sales:0,eppts_target:0,epln_sales:0,epln_target:0,epgt_sales:0,epgt_target:0,term_sales:0,term_target:0,adsl_sales:0,adsl_target:0,conn_sales:0,conn_target:0};
   data.forEach(e=>{Object.keys(totals).forEach(k=>{totals[k]+=parseFloat(e[k])||0;});});
 
-  // Load monthly targets for target reference
-  const {data:tgt}=await sb.from('monthly_targets').select('*').eq('user_id',currentUser.id).eq('month',month).single();
+  // Load monthly targets
+  let tgt = null;
+  if(!isManager || analyticsView === 'personal') {
+    const {data:t}=await sb.from('monthly_targets').select('*').eq('user_id',currentUser.id).eq('month',month).maybeSingle();
+    tgt = t;
+  } else if(userProfile?.store_id) {
+    const {data:t}=await sb.from('monthly_targets').select('*').eq('store_id',userProfile.store_id).eq('month',month).order('created_at',{ascending:false}).limit(1);
+    tgt = t?.[0] || null;
+  }
 
   // Use targets from monthly_targets if available, else from entries
   const T={
