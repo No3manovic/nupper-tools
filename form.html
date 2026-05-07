@@ -437,8 +437,8 @@
     err.classList.remove('show');
     if (!raw || !pass) { err.textContent = 'Please fill in all fields'; err.classList.add('show'); return; }
 
-    // If user typed a full email keep it, otherwise append domain
-    const email = raw.includes('@') ? raw : `${raw}@vodafone-nu.com`;
+    // If user typed a full email keep it, otherwise append domain (lowercase)
+    const email = raw.includes('@') ? raw.toLowerCase() : `${raw.toLowerCase()}@vodafone-nu.com`;
 
     btn.disabled = true; btn.textContent = 'Logging in...';
     const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
