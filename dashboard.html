@@ -197,7 +197,7 @@ function buildUI(role, perms) {
   document.getElementById('tabsNav').innerHTML = `
     ${!isManager ? '<button class="tab-nav-btn active" onclick="switchTab(\'entry\',this)">📝 Daily Entry</button>' : ''}
     ${isManager && canStoreData ? '<button class="tab-nav-btn active" onclick="switchTab(\'storedata\',this)">📋 Store Data</button>' : ''}
-    ${isManager && canAdjust ? '<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)">⚖️ Adjustment</button>' : ''}
+    ${isManager && canAdjust ? '<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)">📈 Achievement</button>' : ''}
     ${canAnalytics ? '<button class="tab-nav-btn" onclick="switchTab(\'analytics\',this)">📊 Analytics</button>' : ''}
     ${!isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'history\',this)">📅 History</button>' : ''}
     ${canTargets ? '<button class="tab-nav-btn" onclick="switchTab(\'targets\',this)">🎯 Targets</button>' : ''}
@@ -368,10 +368,18 @@ function buildStoreDataTab() {
 </div>`;
 }
 
-function buildAdjustmentTab() { return `<div class="tab-content" id="tab-adjustment">
-  <div class="month-selector"><select id="adjMonth" onchange="loadAdjustment()"></select></div>
-  <div id="adjContent"><div class="loading">Loading...</div></div>
-</div>`; }
+function buildAdjustmentTab() {
+  return `<div class="tab-content" id="tab-adjustment">
+  <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <select id="adjMonth" onchange="loadAdjustment()"></select>
+    <select id="adjStoreSelector" onchange="loadAdjustment()" style="min-width:160px">
+      <option value="">Select store...</option>
+      <option value="__all__">🏢 All Stores</option>
+    </select>
+  </div>
+  <div id="adjContent"><div class="empty"><div class="empty-icon">🏪</div><p>Select a store to view achievements.</p></div></div>
+</div>`;
+}
 
 // Helper: fetch adjustment for store+month
 async function getAdjustment(storeId, month) {
@@ -500,6 +508,170 @@ async function loadStoreData() {
     </div>`;
 }
 
+async function loadAllStoresAchievement(month, startDate, endDate, container) {
+  container.innerHTML = '<div class="loading">Loading all stores...</div>';
+
+  const today = new Date();
+  const [year, mon] = month.split('-');
+  const monthDays = new Date(parseInt(year), parseInt(mon), 0).getDate();
+  const isCurrentMonth = today.getFullYear() == parseInt(year) && today.getMonth()+1 == parseInt(mon);
+  const dayOfMonth = isCurrentMonth ? today.getDate() : monthDays;
+  const daysLeft = Math.max(1, monthDays - dayOfMonth);
+  const dayRatio = dayOfMonth / monthDays;
+
+  // Fetch all stores, reports, adjustments, targets
+  const [storesRes, reportsRes, adjsRes, tgtsRes] = await Promise.all([
+    sb.from('stores').select('id, name').order('name').then(r => r.data || []),
+    sb.from('daily_sales_reports').select('*').eq('shift','final_day').gte('date',startDate).lte('date',endDate).then(r => r.data || []),
+    sb.from('store_adjustments').select('*').eq('month',month).then(r => r.data || []),
+    sb.from('monthly_targets').select('*').eq('month',month).then(r => r.data || []),
+  ]);
+
+  const cap = v => Math.min(v, 9.999);
+  const achF = (s,t) => t === 0 ? 0 : s / t;
+  const pct = (n, d=1) => (n*100).toFixed(d) + '%';
+  const gcls = n => n >= 1 ? 'pct-good' : n >= 0.9 ? 'pct-mid' : 'pct-bad';
+
+  const rows = storesRes.map(store => {
+    // Aggregate reports for this store
+    const rpts = reportsRes.filter(r => r.store_name === store.name);
+    let s = {cv:0, voice:0, ep:0, epln:0, epgt:0, term:0, adsl:0, conn:0};
+    rpts.forEach(r => {
+      s.cv    += r.cv_sales     || 0;
+      s.voice += r.voice_sales  || 0;
+      s.ep    += r.ep_gas       || 0;
+      s.epln  += r.ep_lines     || 0;
+      s.epgt  += r.ep_accounts  || 0;
+      s.term  += r.terminal     || 0;
+      s.adsl  += r.adsl         || 0;
+      s.conn  += r.connectivity || 0;
+    });
+
+    // Apply adjustments
+    const adj = adjsRes.find(a => a.store_id === store.id) || {};
+    s.cv    += adj.cv_adj            || 0;
+    s.voice += adj.voice_adj         || 0;
+    s.ep    += adj.ep_adj            || 0;
+    s.epln  += adj.epln_adj          || 0;
+    s.epgt  += adj.epgt_adj          || 0;
+    s.term  += adj.terminal_adj      || 0;
+    s.adsl  += adj.adsl_adj          || 0;
+    s.conn  += adj.connectivity_adj  || 0;
+
+    // Get targets
+    const tgt = tgtsRes.find(t => t.store_id === store.id) || {};
+    const T = {
+      cv:   tgt.cv_target    || 0,
+      voice:tgt.voice_target || 0,
+      ep:   tgt.eppts_target || 0,
+      epln: tgt.epln_target  || 0,
+      epgt: tgt.epgt_target  || 0,
+      term: tgt.term_target  || 0,
+      adsl: tgt.adsl_target  || 0,
+      conn: tgt.conn_target  || 0,
+    };
+
+    // Daily required
+    const dr = (t, sold) => t > 0 ? Math.max(0, Math.ceil((t - sold) / daysLeft)) : '—';
+
+    // Achievement ratios
+    const vs_voice = achF(s.voice, T.voice);
+    const vs_cv_raw = achF(s.cv, T.cv);
+    const cv_factor = vs_voice >= 0.9 ? 1 : vs_voice >= 0.5 ? 0.75 : 0;
+    const vs_cv_adj = vs_cv_raw * cv_factor;
+
+    const vs_epln = achF(s.epln, T.epln);
+    const vs_epgt = achF(s.epgt, T.epgt);
+    const epln_factor = vs_epln >= 0.9 ? 1 : vs_epln >= 0.5 ? 0.75 : 0;
+    const ep_factor = T.epgt > 0 && vs_epgt < 1 ? epln_factor * vs_epgt : epln_factor;
+    const vs_ep_adj = achF(s.ep, T.ep) * ep_factor;
+
+    const vs_term = achF(s.term, T.term);
+    const vs_adsl = achF(s.adsl, T.adsl);
+    const vs_conn = achF(s.conn, T.conn);
+
+    // Projections (RE)
+    const re_cv  = cap(achF(s.cv, T.cv)   / (dayRatio || 1));
+    const re_voice = cap(vs_voice          / (dayRatio || 1));
+    const re_ep  = cap(achF(s.ep, T.ep)   / (dayRatio || 1));
+    const re_term= cap(vs_term             / (dayRatio || 1));
+    const re_adsl= cap(vs_adsl             / (dayRatio || 1));
+    const re_conn= cap(vs_conn             / (dayRatio || 1));
+
+    // Commission
+    const W = {cv:0.60, ep:0.10, term:0.10, adsl:0.16, conn:0.04};
+    const commission = cap(vs_cv_adj)*W.cv + cap(vs_ep_adj)*W.ep + cap(vs_term)*W.term + cap(vs_adsl)*W.adsl + cap(vs_conn)*W.conn;
+    const proj_commission = cap(re_cv*cv_factor)*W.cv + cap(re_ep*ep_factor)*W.ep + cap(re_term)*W.term + cap(re_adsl)*W.adsl + cap(re_conn)*W.conn;
+
+    const c = (v,t) => `<span class="${gcls(achF(v,t))}">${t>0?pct(achF(v,t)):'—'}</span>`;
+    const commCls = commission >= 1 ? 'pct-good' : commission >= 0.9 ? 'pct-mid' : 'pct-bad';
+    const projCls = proj_commission >= 1 ? 'pct-good' : proj_commission >= 0.9 ? 'pct-mid' : 'pct-bad';
+
+    return `<tr>
+      <td class="store-col">${store.name}</td>
+      <td>${T.voice||'—'}</td><td>${s.voice}</td><td>${c(s.voice,T.voice)}</td><td>${dr(T.voice,s.voice)}</td>
+      <td>${T.cv||'—'}</td><td>${s.cv}</td><td>${c(s.cv,T.cv)}</td><td>${dr(T.cv,s.cv)}</td>
+      <td>${T.ep||'—'}</td><td>${s.ep}</td><td>${c(s.ep,T.ep)}</td><td>${dr(T.ep,s.ep)}</td>
+      <td>${T.epln||'—'}</td><td>${s.epln}</td><td>${c(s.epln,T.epln)}</td>
+      <td>${T.term||'—'}</td><td>${s.term}</td><td>${c(s.term,T.term)}</td><td>${dr(T.term,s.term)}</td>
+      <td>${T.adsl||'—'}</td><td>${s.adsl}</td><td>${c(s.adsl,T.adsl)}</td><td>${dr(T.adsl,s.adsl)}</td>
+      <td>${T.conn||'—'}</td><td>${s.conn}</td><td>${c(s.conn,T.conn)}</td>
+      <td><span class="${commCls}">${pct(commission,1)}</span></td>
+      <td><span class="${projCls}">${pct(proj_commission,1)}</span></td>
+    </tr>`;
+  });
+
+  container.innerHTML = `
+    <style>
+      .ach-wrap { overflow-x: auto; }
+      .ach-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1400px; }
+      .ach-table th { background: #1a3a6e; color: #fff; padding: 7px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.1); font-size: 10px; font-weight: 700; white-space: nowrap; }
+      .ach-table th.group-header { background: #0f2a5e; font-size: 11px; }
+      .ach-table th.store-th { text-align: left; min-width: 130px; }
+      .ach-table td { padding: 7px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.06); background: var(--surface2); font-size: 12px; }
+      .ach-table td.store-col { text-align: left; font-weight: 600; background: var(--surface); white-space: nowrap; }
+      .ach-table tr:hover td { background: rgba(255,255,255,0.03); }
+      .ach-table tr:hover td.store-col { background: rgba(255,255,255,0.04); }
+      .pct-good { color: var(--green); font-weight: 700; }
+      .pct-mid  { color: var(--yellow); font-weight: 700; }
+      .pct-bad  { color: var(--red); font-weight: 700; }
+    </style>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <div class="card-label" style="margin-bottom:0">📈 All Stores Achievement — ${month}</div>
+        <span style="font-size:11px;color:var(--muted)">Day ${dayOfMonth}/${monthDays} · ${daysLeft} days left</span>
+      </div>
+      <div class="ach-wrap">
+        <table class="ach-table">
+          <thead>
+            <tr>
+              <th class="store-th" rowspan="2">Store</th>
+              <th class="group-header" colspan="4">📞 Voice Points</th>
+              <th class="group-header" colspan="4">🗣️ Consumer Voice</th>
+              <th class="group-header" colspan="4">⭐ EP Points</th>
+              <th class="group-header" colspan="3">📋 EP GAs</th>
+              <th class="group-header" colspan="4">📱 Terminal</th>
+              <th class="group-header" colspan="4">🌐 ADSL</th>
+              <th class="group-header" colspan="3">🔗 Connectivity</th>
+              <th class="group-header" rowspan="2">💰 VS%</th>
+              <th class="group-header" rowspan="2">📊 RE%</th>
+            </tr>
+            <tr>
+              <th>Target</th><th>MTD</th><th>%</th><th>Req/Day</th>
+              <th>Target</th><th>MTD</th><th>%</th><th>Req/Day</th>
+              <th>Target</th><th>MTD</th><th>%</th><th>Req/Day</th>
+              <th>Target</th><th>MTD</th><th>%</th>
+              <th>Target</th><th>MTD</th><th>%</th><th>Req/Day</th>
+              <th>Target</th><th>MTD</th><th>%</th><th>Req/Day</th>
+              <th>Target</th><th>MTD</th><th>%</th>
+            </tr>
+          </thead>
+          <tbody>${rows.join('')}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
 let adjEditMode = false;
 let adjCurrentData = {};
 
@@ -509,8 +681,22 @@ async function loadAdjustment() {
   const container = document.getElementById('adjContent');
   adjEditMode = false;
 
-  if(!userProfile?.store_id){
-    container.innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>No store assigned.</p></div>`;
+  // Populate store selector if empty
+  const storeSel = document.getElementById('adjStoreSelector');
+  if (storeSel && storeSel.options.length === 1) {
+    const { data: stores } = await sb.from('stores').select('id, name').order('name');
+    (stores || []).forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id; opt.textContent = s.name;
+      // Pre-select user's store
+      if (s.id === userProfile?.store_id) opt.selected = true;
+      storeSel.appendChild(opt);
+    });
+  }
+
+  const storeId = storeSel?.value || userProfile?.store_id;
+  if (!storeId) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">🏪</div><p>Select a store to view achievements.</p></div>`;
     return;
   }
 
@@ -518,10 +704,20 @@ async function loadAdjustment() {
   const startDate = `${year}-${mon.padStart(2,'0')}-01`;
   const endDate   = `${year}-${mon.padStart(2,'0')}-31`;
 
+  // All Stores view
+  if (storeId === '__all__') {
+    await loadAllStoresAchievement(month, startDate, endDate, container);
+    return;
+  }
+
+  // Get store name
+  const { data: storeInfo } = await sb.from('stores').select('name').eq('id', storeId).single();
+  const storeName = storeInfo?.name || '';
+
   const [reportsRes, adjRes, tgtRes] = await Promise.all([
-    sb.from('daily_sales_reports').select('*').eq('store_name', userProfile?.stores?.name || '').eq('shift','final_day').gte('date',startDate).lte('date',endDate).then(r=>r.data||[]),
-    sb.from('store_adjustments').select('*').eq('store_id',userProfile.store_id).eq('month',month).maybeSingle().then(r=>r.data||{}),
-    sb.from('monthly_targets').select('*').eq('store_id',userProfile.store_id).eq('month',month).order('created_at',{ascending:false}).limit(1).then(r=>r.data?.[0]||{})
+    sb.from('daily_sales_reports').select('*').eq('store_name', storeName).eq('shift','final_day').gte('date',startDate).lte('date',endDate).then(r=>r.data||[]),
+    sb.from('store_adjustments').select('*').eq('store_id',storeId).eq('month',month).maybeSingle().then(r=>r.data||{}),
+    sb.from('monthly_targets').select('*').eq('store_id',storeId).eq('month',month).order('created_at',{ascending:false}).limit(1).then(r=>r.data?.[0]||{})
   ]);
 
   // Aggregate sales from reports
@@ -616,7 +812,7 @@ async function saveAdjustment() {
   const { month } = adjCurrentData;
   const g = id => parseFloat(document.getElementById(id)?.value) || 0;
   const adj = {
-    store_id:         userProfile.store_id,
+    store_id:         document.getElementById('adjStoreSelector')?.value || userProfile.store_id,
     user_id:          currentUser.id,
     month,
     cv_adj:           g('adjinp_cv_adj'),
