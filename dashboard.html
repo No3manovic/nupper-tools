@@ -721,13 +721,15 @@ async function loadAdjustment() {
   ]);
 
   // Aggregate sales from reports
-  let sales = {cv:0, voice:0, adsl:0, conn:0, ep:0, term:0};
+  let sales = {cv:0, voice:0, adsl:0, conn:0, ep:0, epln:0, epgt:0, term:0};
   reportsRes.forEach(r => {
     sales.cv    += r.cv_sales     || 0;
     sales.voice += r.voice_sales  || 0;
     sales.adsl  += r.adsl         || 0;
     sales.conn  += r.connectivity || 0;
     sales.ep    += r.ep_gas       || 0;
+    sales.epln  += r.ep_lines     || 0;
+    sales.epgt  += r.ep_accounts  || 0;
     sales.term  += r.terminal     || 0;
   });
 
@@ -742,37 +744,171 @@ function renderAdjustmentTable(editMode) {
   const { month, adj, sales, tgt } = adjCurrentData;
   const container = document.getElementById('adjContent');
 
-  const KPIs = [
-    { key:'cv',   adjKey:'cv_adj',           tgtKey:'cv_target',   icon:'🗣️', label:'Consumer Voice', w:0.60 },
-    { key:'voice',adjKey:'voice_adj',         tgtKey:'voice_target',icon:'📞', label:'Voice Points',   w:null },
-    { key:'ep',   adjKey:'ep_adj',            tgtKey:'eppts_target',icon:'⭐', label:'EP Points',      w:0.10 },
-    { key:'term', adjKey:'terminal_adj',      tgtKey:'term_target', icon:'📱', label:'Terminal',       w:0.10 },
-    { key:'adsl', adjKey:'adsl_adj',          tgtKey:'adsl_target', icon:'🌐', label:'ADSL',           w:0.16 },
-    { key:'conn', adjKey:'connectivity_adj',  tgtKey:'conn_target', icon:'🔗', label:'Connectivity',   w:0.04 },
-  ];
+  // Helper functions
+  const pctF  = (n, d=1) => (n*100).toFixed(d) + '%';
+  const achF  = (s,t) => t > 0 ? s/t : 0;
+  const gcls  = n => n >= 1 ? 'var(--green)' : n >= 0.9 ? 'var(--yellow)' : 'var(--red)';
+  const cap   = v => Math.min(v, 9.999);
 
-  const pct = (s,t) => t>0 ? ((s/t)*100).toFixed(1)+'%' : '—';
-  const cls = (s,t) => t>0 ? (s/t>=1?'var(--green)':s/t>=0.9?'var(--yellow)':'var(--red)') : 'var(--muted)';
+  // Today info
+  const today = new Date();
+  const [year, mon] = month.split('-');
+  const monthDays = new Date(parseInt(year), parseInt(mon), 0).getDate();
+  const isCurrentMonth = today.getFullYear()==parseInt(year) && today.getMonth()+1==parseInt(mon);
+  const dayOfMonth = isCurrentMonth ? today.getDate() : monthDays;
+  const daysLeft = Math.max(1, monthDays - dayOfMonth);
+  const dayRatio = dayOfMonth / monthDays;
 
-  const rows = KPIs.map(k => {
+  // Actual sales (form + adj)
+  const S = {
+    cv:   (sales.cv   || 0) + (adj.cv_adj            || 0),
+    voice:(sales.voice|| 0) + (adj.voice_adj          || 0),
+    ep:   (sales.ep   || 0) + (adj.ep_adj             || 0),
+    epln: (sales.epln || 0) + (adj.epln_adj           || 0),
+    epgt: (sales.epgt || 0) + (adj.epgt_adj           || 0),
+    term: (sales.term || 0) + (adj.terminal_adj       || 0),
+    adsl: (sales.adsl || 0) + (adj.adsl_adj           || 0),
+    conn: (sales.conn || 0) + (adj.connectivity_adj   || 0),
+  };
+
+  const T = {
+    cv:   tgt.cv_target    || 0,
+    voice:tgt.voice_target || 0,
+    ep:   tgt.eppts_target || 0,
+    epln: tgt.epln_target  || 0,
+    epgt: tgt.epgt_target  || 0,
+    term: tgt.term_target  || 0,
+    adsl: tgt.adsl_target  || 0,
+    conn: tgt.conn_target  || 0,
+  };
+
+  // VS
+  const vs_voice = achF(S.voice, T.voice);
+  const vs_cv    = achF(S.cv,    T.cv);
+  const vs_ep    = achF(S.ep,    T.ep);
+  const vs_epln  = achF(S.epln,  T.epln);
+  const vs_epgt  = achF(S.epgt,  T.epgt);
+  const vs_term  = achF(S.term,  T.term);
+  const vs_adsl  = achF(S.adsl,  T.adsl);
+  const vs_conn  = achF(S.conn,  T.conn);
+
+  // RE (projected)
+  const re_voice = cap(vs_voice / (dayRatio||1));
+  const re_cv    = cap(vs_cv    / (dayRatio||1));
+  const re_ep    = cap(vs_ep    / (dayRatio||1));
+  const re_epln  = cap(vs_epln  / (dayRatio||1));
+  const re_epgt  = cap(vs_epgt  / (dayRatio||1));
+  const re_term  = cap(vs_term  / (dayRatio||1));
+  const re_adsl  = cap(vs_adsl  / (dayRatio||1));
+  const re_conn  = cap(vs_conn  / (dayRatio||1));
+
+  // CV factor (based on Voice)
+  const cv_factor_vs = vs_voice >= 0.9 ? 1 : vs_voice >= 0.5 ? 0.75 : 0;
+  const cv_factor_re = re_voice >= 0.9 ? 1 : re_voice >= 0.5 ? 0.75 : 0;
+  const cv_factor_lbl = cv_factor_re === 1 ? '100% counted' : cv_factor_re === 0.75 ? '75% counted' : 'Not counted';
+
+  // EP factor (based on EP Lines + EP Gate)
+  const epln_f_vs = vs_epln >= 0.9 ? 1 : vs_epln >= 0.5 ? 0.75 : 0;
+  const epln_f_re = re_epln >= 0.9 ? 1 : re_epln >= 0.5 ? 0.75 : 0;
+  const ep_f_vs   = T.epgt > 0 && vs_epgt < 1 ? epln_f_vs * vs_epgt : epln_f_vs;
+  const ep_f_re   = T.epgt > 0 && re_epgt < 1 ? epln_f_re * re_epgt : epln_f_re;
+  const ep_factor_lbl = ep_f_re === 1 ? '100% counted' : ep_f_re > 0 ? (ep_f_re*100).toFixed(0)+'% counted' : 'Not counted';
+
+  // Boxes (projection × weight, no cap)
+  const consumer_box = re_cv * cv_factor_re * 0.60;
+  const ep_box       = re_ep * ep_f_re      * 0.10;
+  const term_box     = re_term              * 0.10;
+  const adsl_box     = re_adsl              * 0.16;
+  const conn_box     = re_conn              * 0.04;
+  const total_proj   = consumer_box + ep_box + term_box + adsl_box + conn_box;
+
+  // VS commission
+  const vs_cv_adj = vs_cv * cv_factor_vs;
+  const vs_ep_adj = vs_ep * ep_f_vs;
+  const vs_commission = cap(vs_cv_adj)*0.60 + cap(vs_ep_adj)*0.10 + cap(vs_term)*0.10 + cap(vs_adsl)*0.16 + cap(vs_conn)*0.04;
+
+  const dr = (t, s) => t > 0 ? Math.max(0, Math.ceil((t-s)/daysLeft)) : '—';
+
+  // Edit inputs helper
+  const adjInp = (key, val) => editMode
+    ? `<input type="number" id="adjinp_${key}" value="${val||0}" style="background:var(--bg);border:1px solid var(--accent);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:5px 8px;width:80px;text-align:center">`
+    : `<span style="color:${val>0?'var(--green)':val<0?'var(--red)':'var(--muted)'};font-weight:600">${val>0?'+':''}${val||0}</span>`;
+
+  // Boxes HTML
+  const boxCls = v => v >= 0.9 ? 'var(--green)' : v >= 0.6 ? 'var(--yellow)' : 'var(--red)';
+  const boxes = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:16px">
+      <!-- Consumer Box -->
+      <div style="background:var(--surface2);border:1px solid rgba(247,195,79,0.2);border-radius:12px;padding:14px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">🗣️ Consumer Box</div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Voice RE: <span style="color:${gcls(re_voice)};font-weight:600">${pctF(re_voice)}</span> <span style="font-size:9px">(${cv_factor_lbl})</span></div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:8px">CV RE: <span style="color:${gcls(re_cv)};font-weight:600">${pctF(re_cv)}</span></div>
+        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${boxCls(consumer_box/0.6)}">${pctF(consumer_box,1)}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">of 60%</div>
+      </div>
+      <!-- EP Box -->
+      <div style="background:var(--surface2);border:1px solid rgba(247,195,79,0.2);border-radius:12px;padding:14px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">⭐ EP Box</div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:4px">EP RE: <span style="color:${gcls(re_ep)};font-weight:600">${pctF(re_ep)}</span></div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:8px"><span style="font-size:9px">${ep_factor_lbl}</span></div>
+        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${boxCls(ep_box/0.1)}">${pctF(ep_box,1)}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">of 10%</div>
+      </div>
+      <!-- Terminal Box -->
+      <div style="background:var(--surface2);border:1px solid rgba(247,195,79,0.2);border-radius:12px;padding:14px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">📱 Terminal</div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:8px">RE: <span style="color:${gcls(re_term)};font-weight:600">${pctF(re_term)}</span></div>
+        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${boxCls(term_box/0.1)}">${pctF(term_box,1)}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">of 10%</div>
+      </div>
+      <!-- ADSL Box -->
+      <div style="background:var(--surface2);border:1px solid rgba(247,195,79,0.2);border-radius:12px;padding:14px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">🌐 ADSL</div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:8px">RE: <span style="color:${gcls(re_adsl)};font-weight:600">${pctF(re_adsl)}</span></div>
+        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${boxCls(adsl_box/0.16)}">${pctF(adsl_box,1)}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">of 16%</div>
+      </div>
+      <!-- Connectivity Box -->
+      <div style="background:var(--surface2);border:1px solid rgba(247,195,79,0.2);border-radius:12px;padding:14px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">🔗 Connectivity</div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:8px">RE: <span style="color:${gcls(re_conn)};font-weight:600">${pctF(re_conn)}</span></div>
+        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${boxCls(conn_box/0.04)}">${pctF(conn_box,1)}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">of 4%</div>
+      </div>
+      <!-- Total Projection -->
+      <div style="background:var(--surface2);border:1px solid ${total_proj>=1?'rgba(61,214,140,0.3)':total_proj>=0.9?'rgba(247,195,79,0.3)':'rgba(255,68,68,0.2)'};border-radius:12px;padding:14px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">📊 Total Projection</div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:8px">VS: <span style="color:${gcls(vs_commission)};font-weight:600">${pctF(vs_commission,1)}</span></div>
+        <div style="font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:${gcls(total_proj)}">${pctF(total_proj,1)}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">Projected Commission</div>
+      </div>
+    </div>`;
+
+  // Table rows
+  const tableRows = [
+    { icon:'📞', label:'Voice Points',   key:'voice', adjKey:'voice_adj',        tgtKey:'voice_target', vs:vs_voice, re:re_voice, w:null  },
+    { icon:'🗣️', label:'Consumer Voice', key:'cv',    adjKey:'cv_adj',            tgtKey:'cv_target',    vs:vs_cv,    re:re_cv,    w:0.60, note:cv_factor_lbl },
+    { icon:'⭐', label:'EP Points',      key:'ep',    adjKey:'ep_adj',            tgtKey:'eppts_target', vs:vs_ep,    re:re_ep,    w:0.10  },
+    { icon:'📋', label:'EP GAs',         key:'epln',  adjKey:'epln_adj',          tgtKey:'epln_target',  vs:vs_epln,  re:re_epln,  w:null, note:ep_factor_lbl },
+    { icon:'🚪', label:'EP Gate',        key:'epgt',  adjKey:'epgt_adj',          tgtKey:'epgt_target',  vs:vs_epgt,  re:re_epgt,  w:null  },
+    { icon:'📱', label:'Terminal',       key:'term',  adjKey:'terminal_adj',      tgtKey:'term_target',  vs:vs_term,  re:re_term,  w:0.10  },
+    { icon:'🌐', label:'ADSL',           key:'adsl',  adjKey:'adsl_adj',          tgtKey:'adsl_target',  vs:vs_adsl,  re:re_adsl,  w:0.16  },
+    { icon:'🔗', label:'Connectivity',   key:'conn',  adjKey:'connectivity_adj',  tgtKey:'conn_target',  vs:vs_conn,  re:re_conn,  w:0.04  },
+  ].map(k => {
     const sale   = sales[k.key] || 0;
     const adjVal = adj[k.adjKey] || 0;
     const actual = sale + adjVal;
     const target = tgt[k.tgtKey] || 0;
-    const ach    = pct(actual, target);
-    const color  = cls(actual, target);
-    const adjCell = editMode
-      ? `<input type="number" id="adjinp_${k.adjKey}" value="${adjVal}" style="background:var(--bg);border:1px solid var(--accent);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:6px 10px;width:90px;text-align:center">`
-      : `<span style="color:${adjVal>0?'var(--green)':adjVal<0?'var(--red)':'var(--muted)'};font-weight:600">${adjVal>0?'+':''}${adjVal||'—'}</span>`;
-
     return `<tr>
-      <td style="font-weight:600">${k.icon} ${k.label}</td>
+      <td style="font-weight:600">${k.icon} ${k.label}${k.note?`<div style="font-size:10px;color:var(--muted);font-weight:400">${k.note}</div>`:''}</td>
       <td style="color:var(--muted)">${target||'—'}</td>
       <td style="font-family:'Syne',sans-serif;font-weight:700">${sale}</td>
-      <td>${adjCell}</td>
+      <td>${adjInp(k.adjKey, adjVal)}</td>
       <td style="font-family:'Syne',sans-serif;font-weight:700;color:var(--accent)">${actual}</td>
-      <td><span style="font-weight:700;color:${color}">${ach}</span></td>
-      ${k.w ? `<td style="color:var(--muted);font-size:12px">${(k.w*100).toFixed(0)}%</td>` : '<td style="color:var(--muted)">—</td>'}
+      <td><span style="font-weight:700;color:${gcls(k.vs)}">${target>0?pctF(k.vs):'—'}</span></td>
+      <td><span style="font-weight:700;color:${gcls(k.re)}">${target>0?pctF(k.re):'—'}</span></td>
+      <td style="color:var(--muted);font-size:12px">${k.w?(k.w*100).toFixed(0)+'%':'—'}</td>
+      <td style="font-size:11px;color:var(--muted)">${k.w&&target>0?`<span style="color:${gcls(k.re*k.w/k.w)};font-weight:600">${pctF(k.re*(k.w||0),2)}</span>`:'—'}</td>
     </tr>`;
   }).join('');
 
@@ -790,18 +926,25 @@ function renderAdjustmentTable(editMode) {
     </div>`;
 
   container.innerHTML = `
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div class="card-label" style="margin-bottom:0">📈 Achievement — ${month}</div>
+        <span style="font-size:11px;color:var(--muted)">Day ${dayOfMonth}/${monthDays} · ${daysLeft} days left</span>
+      </div>
+      ${boxes}
+    </div>
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-        <div class="card-label" style="margin-bottom:0">⚖️ Adjustment — ${month}</div>
-        ${adj?.updated_at ? `<span style="font-size:11px;color:var(--muted)">Last updated: ${new Date(adj.updated_at).toLocaleDateString()}</span>` : ''}
+        <div class="card-label" style="margin-bottom:0">📋 KPI Breakdown</div>
+        ${adj?.updated_at ? `<span style="font-size:11px;color:var(--muted)">Adj: ${new Date(adj.updated_at).toLocaleDateString()}</span>` : ''}
       </div>
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th>KPI</th><th>Target</th><th>Sales (Form)</th>
-            <th>Adjustment</th><th>Actual</th><th>Achievement</th><th>Weight</th>
+            <th>KPI</th><th>Target</th><th>Sales</th>
+            <th>Adj</th><th>Actual</th><th>VS%</th><th>RE%</th><th>Weight</th><th>Projection</th>
           </tr></thead>
-          <tbody>${rows}</tbody>
+          <tbody>${tableRows}</tbody>
         </table>
       </div>
       ${actions}
