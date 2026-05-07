@@ -20,20 +20,90 @@
     .glow2 { position: fixed; width: 400px; height: 400px; border-radius: 50%; background: radial-gradient(circle, rgba(61,214,140,0.04) 0%, transparent 70%); bottom: -100px; left: -100px; pointer-events: none; z-index: 0; }
     input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
     input[type=number] { -moz-appearance: textfield; }
+
+    /* ── LOGIN SCREEN ── */
+    .login-screen {
+      position: fixed; inset: 0; background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200; padding: 20px;
+    }
+    .login-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 36px 32px; width: 100%; max-width: 400px;
+      position: relative; z-index: 1;
+    }
+    .login-logo { text-align: center; margin-bottom: 32px; }
+    .login-logo-icon {
+      width: 52px; height: 52px; margin: 0 auto 14px;
+      background: linear-gradient(135deg, rgba(247,195,79,0.15), rgba(247,195,79,0.05));
+      border: 1px solid rgba(247,195,79,0.25); border-radius: 14px;
+      display: flex; align-items: center; justify-content: center; font-size: 22px;
+    }
+    .login-logo h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--text); }
+    .login-logo p { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    .lfield { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .lfield label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .lfield input {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px;
+      padding: 11px 14px; width: 100%; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .lfield input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    .lfield input::placeholder { color: var(--muted); opacity: 0.5; }
+    .lbtn {
+      width: 100%; padding: 13px;
+      background: linear-gradient(135deg, var(--accent), #d4a030);
+      border: none; border-radius: 12px; color: #0a0a0a;
+      font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: opacity 0.2s, transform 0.15s; margin-top: 6px;
+    }
+    .lbtn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .lbtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .lerr {
+      background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.2);
+      border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--red);
+      margin-top: 12px; display: none;
+    }
+    .lerr.show { display: block; }
+
+    /* ── MAIN APP ── */
+    .app { display: none; }
     .page { position: relative; z-index: 1; max-width: 580px; margin: 0 auto; padding: 20px 16px 80px; }
-    .nav-links { display: flex; gap: 8px; margin-bottom: 20px; }
+
+    /* Nav */
+    .nav-links { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 20px; }
+    .nav-links-left { display: flex; gap: 8px; }
     .nav-link { font-size: 12px; color: var(--muted); text-decoration: none; padding: 6px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; transition: all 0.2s; }
     .nav-link:hover { border-color: var(--border-hover); color: var(--text); }
+    .btn-logout { font-size: 12px; color: var(--red); background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.15); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+    .btn-logout:hover { background: rgba(255,68,68,0.15); }
+
+    /* User badge */
+    .user-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(247,195,79,0.06); border: 1px solid rgba(247,195,79,0.15);
+      border-radius: 10px; padding: 8px 14px; margin-bottom: 20px;
+      font-size: 13px;
+    }
+    .user-badge-icon { font-size: 16px; }
+    .user-badge-name { font-weight: 600; color: var(--accent); font-family: 'Syne', sans-serif; }
+    .user-badge-sub { font-size: 11px; color: var(--muted); margin-left: auto; }
+
+    /* Header */
     .header { margin-bottom: 24px; display: flex; align-items: center; gap: 16px; }
     .header-icon { width: 52px; height: 52px; background: linear-gradient(135deg, rgba(247,195,79,0.15), rgba(247,195,79,0.05)); border: 1px solid rgba(247,195,79,0.25); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
     .header-text h1 { font-family: 'Syne', sans-serif; font-size: clamp(20px, 5vw, 28px); font-weight: 800; background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.5) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1.1; }
     .header-text p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Cards */
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 10px; }
     .card-header { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
     .field { display: flex; flex-direction: column; gap: 6px; }
     label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
     .req { color: var(--accent); }
     .auto-tag { font-size: 9px; color: var(--accent); letter-spacing: 0.05em; margin-left: 4px; }
+    .locked-tag { font-size: 9px; color: var(--green); letter-spacing: 0.05em; margin-left: 4px; }
+
     input[type="number"], input[type="date"], select {
       background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
       color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px;
@@ -45,211 +115,267 @@
     input::placeholder { color: var(--muted); opacity: 0.5; }
     input.error, select.error { border-color: var(--red) !important; box-shadow: 0 0 0 3px rgba(255,68,68,0.1) !important; }
     input[readonly] { opacity: 0.65; cursor: default; }
+    input[disabled], select[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+    /* Store locked display */
+    .store-locked {
+      background: var(--surface2); border: 1px solid rgba(61,214,140,0.2);
+      border-radius: 10px; padding: 11px 14px; font-size: 15px;
+      color: var(--green); font-weight: 600; display: flex; align-items: center; gap: 8px;
+    }
+    .store-locked-icon { font-size: 14px; }
+
     .select-wrap { position: relative; }
     .select-wrap::after { content: '▾'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; pointer-events: none; }
     select option { background: #1a1d27; }
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
     .error-banner { background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.2); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: var(--red); margin-bottom: 12px; display: none; }
     .error-banner.show { display: block; }
+
     .submit-btn { width: 100%; padding: 15px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; cursor: pointer; transition: opacity 0.2s, transform 0.15s; margin-top: 8px; }
     .submit-btn:hover { opacity: 0.92; transform: translateY(-2px); }
     .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
     .success-screen { display: none; text-align: center; padding: 60px 20px; }
     .success-icon { font-size: 56px; margin-bottom: 20px; animation: pop 0.4s cubic-bezier(0.175,0.885,0.32,1.275) both; }
     @keyframes pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     .success-title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--green); margin-bottom: 8px; }
     .success-sub { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 28px; }
-    .btn-again { padding: 12px 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn-again { padding: 12px 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+    .btn-again:hover { border-color: var(--border-hover); }
+
     @media (max-width: 420px) { .two-col { grid-template-columns: 1fr; } .three-col { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
 <div class="glow"></div>
 <div class="glow2"></div>
-<div class="page">
-  <div class="nav-links">
-    <a href="dashboard.html" class="nav-link">← Dashboard</a>
-    <a href="reports.html" class="nav-link">📋 Reports</a>
+
+<!-- ── LOGIN SCREEN ── -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">📊</div>
+      <h2>Daily Sales Report</h2>
+      <p>NU Area — North Upper Egypt</p>
+    </div>
+    <div class="lfield">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="storename@vodafone.com">
+    </div>
+    <div class="lfield">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="••••••••">
+    </div>
+    <button class="lbtn" id="loginBtn" onclick="handleLogin()">Login →</button>
+    <div class="lerr" id="loginErr"></div>
   </div>
+</div>
 
-  <div id="formSection">
-    <div class="header">
-      <div class="header-icon">📊</div>
-      <div class="header-text">
-        <h1>Daily Sales Report</h1>
-        <p>NU Area — North Upper Egypt</p>
+<!-- ── MAIN APP ── -->
+<div class="app" id="mainApp">
+  <div class="page">
+    <div class="nav-links">
+      <div class="nav-links-left">
+        <a href="dashboard.html" class="nav-link">← Dashboard</a>
+        <a href="reports.html" class="nav-link">📋 Reports</a>
       </div>
+      <button class="btn-logout" onclick="handleLogout()">🚪 Logout</button>
     </div>
 
-    <div class="error-banner" id="errorBanner"></div>
-
-    <!-- Date -->
-    <div class="card">
-      <div class="card-header">📅 Date</div>
-      <div class="field">
-        <label>Date <span class="req">*</span></label>
-        <input type="date" id="f_date">
-      </div>
+    <!-- User badge -->
+    <div class="user-badge" id="userBadge" style="display:none">
+      <span class="user-badge-icon">🏪</span>
+      <span class="user-badge-name" id="userBadgeName">—</span>
+      <span class="user-badge-sub" id="userBadgeSub">—</span>
     </div>
 
-    <!-- Store -->
-    <div class="card">
-      <div class="card-header">🏪 Store</div>
-      <div class="field">
-        <label>Store <span class="req">*</span></label>
-        <div class="select-wrap">
-          <select id="f_store" onchange="fetchTargets()">
-            <option value="">Select store...</option>
-            <option value="El-Menya">El-Menya</option>
-            <option value="El Fayoum">El Fayoum</option>
-            <option value="Bany Sweif">Bany Sweif</option>
-            <option value="Senores">Senores</option>
-            <option value="ElShawashna">ElShawashna</option>
-            <option value="El Fayoum Atsa">El Fayoum Atsa</option>
-            <option value="Bany Sweef Nasser">Bany Sweef Nasser</option>
-            <option value="Bany Sweef Sharq">Bany Sweef Sharq</option>
-            <option value="Abo Qurqas">Abo Qurqas</option>
-            <option value="Beny Sweif Kornesh">Beny Sweif Kornesh</option>
-          </select>
+    <div id="formSection">
+      <div class="header">
+        <div class="header-icon">📊</div>
+        <div class="header-text">
+          <h1>Daily Sales Report</h1>
+          <p>NU Area — North Upper Egypt</p>
         </div>
       </div>
-    </div>
 
-    <!-- Consumer Voice -->
-    <div class="card">
-      <div class="card-header">🗣️ Consumer Voice</div>
-      <div class="two-col">
+      <div class="error-banner" id="errorBanner"></div>
+
+      <!-- Date -->
+      <div class="card">
+        <div class="card-header">📅 Date</div>
         <div class="field">
-          <label>CV Target <span class="auto-tag">AUTO</span></label>
-          <input type="number" id="f_cv_target" placeholder="Auto from RPM" readonly>
+          <label>Date <span class="req">*</span></label>
+          <input type="date" id="f_date">
         </div>
+      </div>
+
+      <!-- Store -->
+      <div class="card">
+        <div class="card-header">🏪 Store</div>
+        <div class="field" id="storeFieldWrap">
+          <label>Store <span class="req">*</span> <span class="locked-tag" id="storeLockedTag" style="display:none">🔒 AUTO</span></label>
+          <!-- Locked display (branch account) -->
+          <div class="store-locked" id="storeLockedDisplay" style="display:none">
+            <span class="store-locked-icon">✓</span>
+            <span id="storeLockedName">—</span>
+          </div>
+          <!-- Editable select (personal account) -->
+          <div class="select-wrap" id="storeSelectWrap">
+            <select id="f_store" onchange="fetchTargets()">
+              <option value="">Select store...</option>
+              <option value="El-Menya">El-Menya</option>
+              <option value="El Fayoum">El Fayoum</option>
+              <option value="Bany Sweif">Bany Sweif</option>
+              <option value="Senores">Senores</option>
+              <option value="ElShawashna">ElShawashna</option>
+              <option value="El Fayoum Atsa">El Fayoum Atsa</option>
+              <option value="Bany Sweef Nasser">Bany Sweef Nasser</option>
+              <option value="Bany Sweef Sharq">Bany Sweef Sharq</option>
+              <option value="Abo Qurqas">Abo Qurqas</option>
+              <option value="Beny Sweif Kornesh">Beny Sweif Kornesh</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Consumer Voice -->
+      <div class="card">
+        <div class="card-header">🗣️ Consumer Voice</div>
+        <div class="two-col">
+          <div class="field">
+            <label>CV Target <span class="auto-tag">AUTO</span></label>
+            <input type="number" id="f_cv_target" placeholder="Auto from RPM" readonly>
+          </div>
+          <div class="field">
+            <label>CV Sales <span class="req">*</span></label>
+            <input type="number" id="f_cv_sales" placeholder="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- Voice Points -->
+      <div class="card">
+        <div class="card-header">📞 Voice Points</div>
+        <div class="two-col">
+          <div class="field">
+            <label>Voice Target <span class="auto-tag">AUTO</span></label>
+            <input type="number" id="f_voice_target" placeholder="Auto from RPM" readonly>
+          </div>
+          <div class="field">
+            <label>Voice Sales <span class="req">*</span></label>
+            <input type="number" id="f_voice_sales" placeholder="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- EP -->
+      <div class="card">
+        <div class="card-header">⭐ EP</div>
+        <div class="three-col">
+          <div class="field">
+            <label>Points</label>
+            <input type="number" id="f_ep" placeholder="0">
+          </div>
+          <div class="field">
+            <label>GAs</label>
+            <input type="number" id="f_ep_gas" placeholder="0">
+          </div>
+          <div class="field">
+            <label>Accounts</label>
+            <input type="number" id="f_ep_accounts" placeholder="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- Terminal -->
+      <div class="card">
+        <div class="card-header">📱 Terminal</div>
         <div class="field">
-          <label>CV Sales <span class="req">*</span></label>
-          <input type="number" id="f_cv_sales" placeholder="0">
+          <label>Terminal Amount</label>
+          <input type="number" id="f_terminal" placeholder="0">
         </div>
       </div>
-    </div>
 
-    <!-- Voice Points -->
-    <div class="card">
-      <div class="card-header">📞 Voice Points</div>
-      <div class="two-col">
+      <!-- Fixed -->
+      <div class="card">
+        <div class="card-header">🌐 Fixed</div>
+        <div class="two-col">
+          <div class="field">
+            <label>Connectivity</label>
+            <input type="number" id="f_connectivity" placeholder="0">
+          </div>
+          <div class="field">
+            <label>ADSL</label>
+            <input type="number" id="f_adsl" placeholder="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- VMT -->
+      <div class="card">
+        <div class="card-header">📊 VMT</div>
         <div class="field">
-          <label>Voice Target <span class="auto-tag">AUTO</span></label>
-          <input type="number" id="f_voice_target" placeholder="Auto from RPM" readonly>
+          <label>VMT</label>
+          <input type="number" id="f_vmt" placeholder="0">
         </div>
+      </div>
+
+      <!-- RED -->
+      <div class="card">
+        <div class="card-header">🔴 RED</div>
         <div class="field">
-          <label>Voice Sales <span class="req">*</span></label>
-          <input type="number" id="f_voice_sales" placeholder="0">
+          <label>RED</label>
+          <input type="number" id="f_red" placeholder="0">
         </div>
       </div>
-    </div>
 
-    <!-- EP -->
-    <div class="card">
-      <div class="card-header">⭐ EP</div>
-      <div class="three-col">
+      <!-- MNP -->
+      <div class="card">
+        <div class="card-header">📲 MNP</div>
         <div class="field">
-          <label>Points</label>
-          <input type="number" id="f_ep" placeholder="0">
+          <label>MNP</label>
+          <input type="number" id="f_mnp" placeholder="0">
         </div>
+      </div>
+
+      <!-- CR% -->
+      <div class="card">
+        <div class="card-header">📉 CR%</div>
         <div class="field">
-          <label>GAs</label>
-          <input type="number" id="f_ep_gas" placeholder="0">
+          <label>CR %</label>
+          <input type="number" id="f_cr" placeholder="0.00" step="0.01">
         </div>
+      </div>
+
+      <!-- Shift -->
+      <div class="card">
+        <div class="card-header">🕐 Shift</div>
         <div class="field">
-          <label>Accounts</label>
-          <input type="number" id="f_ep_accounts" placeholder="0">
+          <label>Shift <span class="req">*</span></label>
+          <div class="select-wrap">
+            <select id="f_shift">
+              <option value="">Select shift...</option>
+              <option value="am_shift">AM Shift</option>
+              <option value="final_day">Final Day</option>
+            </select>
+          </div>
         </div>
       </div>
+
+      <button class="submit-btn" id="submitBtn" onclick="submitForm()">Submit Report →</button>
+      <p style="text-align:center;font-size:11px;color:var(--muted);margin-top:12px">Fields marked with <span style="color:var(--accent)">*</span> are required</p>
     </div>
 
-    <!-- Terminal -->
-    <div class="card">
-      <div class="card-header">📱 Terminal</div>
-      <div class="field">
-        <label>Terminal Amount</label>
-        <input type="number" id="f_terminal" placeholder="0">
-      </div>
+    <!-- SUCCESS -->
+    <div class="success-screen" id="successScreen">
+      <div class="success-icon">✅</div>
+      <div class="success-title">Report Submitted!</div>
+      <div class="success-sub" id="successMsg"></div>
+      <button class="btn-again" onclick="resetForm()">Submit Another Report</button>
     </div>
-
-    <!-- Fixed -->
-    <div class="card">
-      <div class="card-header">🌐 Fixed</div>
-      <div class="two-col">
-        <div class="field">
-          <label>Connectivity</label>
-          <input type="number" id="f_connectivity" placeholder="0">
-        </div>
-        <div class="field">
-          <label>ADSL</label>
-          <input type="number" id="f_adsl" placeholder="0">
-        </div>
-      </div>
-    </div>
-
-    <!-- VMT -->
-    <div class="card">
-      <div class="card-header">📊 VMT</div>
-      <div class="field">
-        <label>VMT</label>
-        <input type="number" id="f_vmt" placeholder="0">
-      </div>
-    </div>
-
-    <!-- RED -->
-    <div class="card">
-      <div class="card-header">🔴 RED</div>
-      <div class="field">
-        <label>RED</label>
-        <input type="number" id="f_red" placeholder="0">
-      </div>
-    </div>
-
-    <!-- MNP -->
-    <div class="card">
-      <div class="card-header">📲 MNP</div>
-      <div class="field">
-        <label>MNP</label>
-        <input type="number" id="f_mnp" placeholder="0">
-      </div>
-    </div>
-
-    <!-- CR% -->
-    <div class="card">
-      <div class="card-header">📉 CR%</div>
-      <div class="field">
-        <label>CR %</label>
-        <input type="number" id="f_cr" placeholder="0.00" step="0.01">
-      </div>
-    </div>
-
-    <!-- Shift -->
-    <div class="card">
-      <div class="card-header">🕐 Shift</div>
-      <div class="field">
-        <label>Shift <span class="req">*</span></label>
-        <div class="select-wrap">
-          <select id="f_shift">
-            <option value="">Select shift...</option>
-            <option value="am_shift">AM Shift</option>
-            <option value="final_day">Final Day</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <button class="submit-btn" id="submitBtn" onclick="submitForm()">Submit Report →</button>
-    <p style="text-align:center;font-size:11px;color:var(--muted);margin-top:12px">Fields marked with <span style="color:var(--accent)">*</span> are required</p>
-  </div>
-
-  <!-- SUCCESS -->
-  <div class="success-screen" id="successScreen">
-    <div class="success-icon">✅</div>
-    <div class="success-title">Report Submitted!</div>
-    <div class="success-sub" id="successMsg"></div>
-    <button class="btn-again" onclick="resetForm()">Submit Another Report</button>
   </div>
 </div>
 
@@ -259,21 +385,139 @@
   const { createClient } = supabase;
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  const today = new Date();
-  const pad = n => String(n).padStart(2,'0');
-  document.getElementById('f_date').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
-  document.getElementById('f_date').addEventListener('change', fetchTargets);
+  // Store accounts — email prefix maps to store name
+  const STORE_ACCOUNTS = {
+    'El-Menya':           'El-Menya',
+    'El_Fayoum':          'El Fayoum',
+    'Bany_Sweif':         'Bany Sweif',
+    'Senores':            'Senores',
+    'ElShawashna':        'ElShawashna',
+    'El_Fayoum_Atsa':     'El Fayoum Atsa',
+    'Bany_Sweef_Nasser':  'Bany Sweef Nasser',
+    'Bany_Sweef_Sharq':   'Bany Sweef Sharq',
+    'Abo_Qurqas':         'Abo Qurqas',
+    'Beny_Sweif_Kornesh': 'Beny Sweif Kornesh',
+  };
 
+  let currentUser = null;
+  let lockedStore = null; // set if branch account
+
+  const pad = n => String(n).padStart(2, '0');
+
+  // ── INIT ──
+  async function init() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user) {
+      currentUser = session.user;
+      showApp();
+    } else {
+      showLogin();
+    }
+  }
+
+  function showLogin() {
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('mainApp').style.display = 'none';
+  }
+
+  function showApp() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    document.getElementById('mainApp').classList.add('app');
+    setupStoreField();
+    setTodayDate();
+  }
+
+  // ── LOGIN ──
+  async function handleLogin() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass  = document.getElementById('loginPass').value;
+    const err   = document.getElementById('loginErr');
+    const btn   = document.getElementById('loginBtn');
+    err.classList.remove('show');
+    if (!email || !pass) { err.textContent = 'Please fill in all fields'; err.classList.add('show'); return; }
+    btn.disabled = true; btn.textContent = 'Logging in...';
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+    btn.disabled = false; btn.textContent = 'Login →';
+    if (error) { err.textContent = error.message; err.classList.add('show'); return; }
+    currentUser = data.user;
+    showApp();
+  }
+
+  // ── LOGOUT ──
+  async function handleLogout() {
+    await sb.auth.signOut();
+    currentUser = null;
+    lockedStore = null;
+    showLogin();
+  }
+
+  // ── DETECT STORE FROM EMAIL ──
+  function getStoreFromEmail(email) {
+    // Email format: StoreName (no @domain) OR normal email with @
+    // Branch accounts have no @ — but Supabase requires email format
+    // So branch accounts are like: El-Menya@vodafone-nu.local or similar
+    // We detect by checking if the prefix matches a known store key
+    const prefix = email.split('@')[0];
+    return STORE_ACCOUNTS[prefix] || null;
+  }
+
+  // ── SETUP STORE FIELD ──
+  function setupStoreField() {
+    const email = currentUser?.email || '';
+    const storeName = getStoreFromEmail(email);
+
+    // Update user badge
+    const badge = document.getElementById('userBadge');
+    badge.style.display = 'flex';
+
+    if (storeName) {
+      // Branch account — lock the store
+      lockedStore = storeName;
+      document.getElementById('userBadgeName').textContent = storeName;
+      document.getElementById('userBadgeSub').textContent = 'Branch Account';
+
+      document.getElementById('storeLockedTag').style.display = 'inline';
+      document.getElementById('storeLockedDisplay').style.display = 'flex';
+      document.getElementById('storeLockedName').textContent = storeName;
+      document.getElementById('storeSelectWrap').style.display = 'none';
+
+      // Auto-fetch targets after date is set
+      fetchTargets();
+    } else {
+      // Personal account — show dropdown
+      lockedStore = null;
+      document.getElementById('userBadgeName').textContent = email;
+      document.getElementById('userBadgeSub').textContent = 'Personal Account';
+      document.getElementById('storeLockedDisplay').style.display = 'none';
+      document.getElementById('storeSelectWrap').style.display = 'block';
+    }
+  }
+
+  function setTodayDate() {
+    const today = new Date();
+    document.getElementById('f_date').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+    document.getElementById('f_date').addEventListener('change', fetchTargets);
+    if (lockedStore) fetchTargets();
+  }
+
+  // ── GET ACTIVE STORE ──
+  function getActiveStore() {
+    if (lockedStore) return lockedStore;
+    return document.getElementById('f_store').value;
+  }
+
+  // ── FETCH TARGETS ──
   async function fetchTargets() {
-    const storeName = document.getElementById('f_store').value;
-    const dateVal = document.getElementById('f_date').value;
+    const storeName = getActiveStore();
+    const dateVal   = document.getElementById('f_date').value;
     if (!storeName || !dateVal) return;
 
     const [year, mon, day] = dateVal.split('-').map(Number);
-    const month = dateVal.slice(0, 7);
-    const monthDays = new Date(year, mon, 0).getDate();
-    const daysLeft = Math.max(1, monthDays - day + 1);
-    const startDate = `${year}-${pad(mon)}-01`;
+    const month      = dateVal.slice(0, 7);
+    const monthDays  = new Date(year, mon, 0).getDate();
+    const daysLeft   = Math.max(1, monthDays - day + 1);
+    const startDate  = `${year}-${pad(mon)}-01`;
 
     const { data: storeData } = await sb.from('stores').select('id').eq('name', storeName).maybeSingle();
     if (!storeData) return;
@@ -288,24 +532,41 @@
     const targets = rows && rows.length > 0 ? rows[0] : null;
     if (!targets) return;
 
+    // Get cumulative sales from daily_sales_reports (Final Day only)
     let cvDone = 0, voiceDone = 0;
     if (day > 1) {
-      const yesterday = new Date(year, mon-1, day-1);
+      const yesterday = new Date(year, mon - 1, day - 1);
       const yStr = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-${pad(yesterday.getDate())}`;
-      const { data: reports } = await sb.from('daily_sales_reports')
-        .select('cv_sales, voice_sales')
-        .eq('store_name', storeName)
-        .eq('shift', 'final_day')
-        .gte('date', startDate)
-        .lte('date', yStr);
-      if (reports) reports.forEach(r => {
+
+      const [reportsRes, adjRes] = await Promise.all([
+        sb.from('daily_sales_reports')
+          .select('cv_sales, voice_sales')
+          .eq('store_name', storeName)
+          .eq('shift', 'final_day')
+          .gte('date', startDate)
+          .lte('date', yStr),
+        sb.from('store_adjustments')
+          .select('cv_adj, voice_adj')
+          .eq('store_id', storeData.id)
+          .eq('month', month)
+          .maybeSingle()
+      ]);
+
+      if (reportsRes.data) reportsRes.data.forEach(r => {
         cvDone    += parseFloat(r.cv_sales)    || 0;
         voiceDone += parseFloat(r.voice_sales) || 0;
       });
+
+      // Apply adjustments to done totals
+      if (adjRes.data) {
+        cvDone    += parseFloat(adjRes.data.cv_adj)    || 0;
+        voiceDone += parseFloat(adjRes.data.voice_adj) || 0;
+      }
     }
 
     const cvEl    = document.getElementById('f_cv_target');
     const voiceEl = document.getElementById('f_voice_target');
+
     if (targets.cv_target > 0) {
       cvEl.value = cvDone >= targets.cv_target ? 0 : Math.max(1, Math.ceil((targets.cv_target - cvDone) / daysLeft));
       cvEl.style.borderColor = 'rgba(247,195,79,0.4)';
@@ -316,41 +577,43 @@
     }
   }
 
+  // ── SUBMIT ──
   function showError(msg) {
     const el = document.getElementById('errorBanner');
     el.textContent = msg; el.classList.add('show');
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function hideError() { document.getElementById('errorBanner').classList.remove('show'); }
-  function g(id) { return parseFloat(document.getElementById(id)?.value) || 0; }
+  function g(id)    { return parseFloat(document.getElementById(id)?.value) || 0; }
   function gStr(id) { return document.getElementById(id)?.value?.trim() || ''; }
 
   async function submitForm() {
     hideError();
     document.querySelectorAll('input.error, select.error').forEach(el => el.classList.remove('error'));
 
-    const required = ['f_date', 'f_store', 'f_cv_sales', 'f_voice_sales', 'f_shift'];
-    let hasError = false;
-    required.forEach(id => {
-      const el = document.getElementById(id);
-      if (!el || !el.value.trim()) { el?.classList.add('error'); hasError = true; }
-    });
-    if (hasError) { showError('⚠️ Please fill in all required fields'); return; }
+    const storeName = getActiveStore();
+    const dateVal   = gStr('f_date');
+    const shiftVal  = gStr('f_shift');
+
+    // Validate required
+    if (!dateVal) { document.getElementById('f_date').classList.add('error'); showError('⚠️ Please select a date'); return; }
+    if (!storeName) { document.getElementById('f_store').classList.add('error'); showError('⚠️ Please select a store'); return; }
+    if (!gStr('f_cv_sales') && document.getElementById('f_cv_sales').value === '') { document.getElementById('f_cv_sales').classList.add('error'); }
+    if (!gStr('f_voice_sales') && document.getElementById('f_voice_sales').value === '') { document.getElementById('f_voice_sales').classList.add('error'); }
+    if (!shiftVal) { document.getElementById('f_shift').classList.add('error'); showError('⚠️ Please fill in all required fields'); return; }
 
     const btn = document.getElementById('submitBtn');
     btn.disabled = true; btn.textContent = 'Submitting...';
 
-    const { data: { session } } = await sb.auth.getSession();
-
     const report = {
-      date:         gStr('f_date'),
-      store_name:   gStr('f_store'),
+      date:         dateVal,
+      store_name:   storeName,
       cv_target:    g('f_cv_target'),
       cv_sales:     g('f_cv_sales'),
       voice_target: g('f_voice_target'),
       voice_sales:  g('f_voice_sales'),
-      ep_gas:       g('f_ep'),
-      ep_lines:     g('f_ep_gas'),
+      ep_gas:       g('f_ep'),        // EP Points
+      ep_lines:     g('f_ep_gas'),    // EP GAs (same field, different DB column name)
       ep_accounts:  g('f_ep_accounts'),
       terminal:     g('f_terminal'),
       connectivity: g('f_connectivity'),
@@ -359,38 +622,45 @@
       red:          g('f_red'),
       mnp:          g('f_mnp'),
       cr_pct:       g('f_cr'),
-      shift:        gStr('f_shift'),
-      submitted_by: session?.user?.id || null,
+      shift:        shiftVal,
+      submitted_by: currentUser?.id || null,
     };
 
     const { error } = await sb.from('daily_sales_reports').insert(report);
     btn.disabled = false; btn.textContent = 'Submit Report →';
     if (error) { showError('❌ Error: ' + error.message); return; }
 
-    const shiftLabel = gStr('f_shift') === 'am_shift' ? 'AM Shift' : 'Final Day';
-    document.getElementById('successMsg').textContent = `${shiftLabel} report for ${gStr('f_store')} on ${gStr('f_date')} saved successfully.`;
+    const shiftLabel = shiftVal === 'am_shift' ? 'AM Shift' : 'Final Day';
+    document.getElementById('successMsg').textContent = `${shiftLabel} report for ${storeName} on ${dateVal} saved successfully.`;
     document.getElementById('formSection').style.display = 'none';
     document.getElementById('successScreen').style.display = 'block';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  // ── RESET ──
   function resetForm() {
     document.getElementById('formSection').style.display = 'block';
     document.getElementById('successScreen').style.display = 'none';
     ['f_cv_target','f_cv_sales','f_voice_target','f_voice_sales',
      'f_ep','f_ep_gas','f_ep_accounts','f_terminal',
      'f_connectivity','f_adsl','f_vmt','f_red','f_mnp','f_cr'].forEach(id => {
-      const el = document.getElementById(id); if(el) el.value = '';
+      const el = document.getElementById(id); if (el) el.value = '';
     });
     document.getElementById('f_shift').value = '';
     hideError();
+    setTodayDate();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  // Enter key support
   document.querySelectorAll('input:not([readonly]), select').forEach(el => {
     el.addEventListener('input', () => el.classList.remove('error'));
-    el.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('submitBtn').click(); });
   });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && document.getElementById('loginScreen').style.display !== 'none') handleLogin();
+  });
+
+  init();
 </script>
 </body>
 </html>
