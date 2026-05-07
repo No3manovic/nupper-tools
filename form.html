@@ -162,8 +162,8 @@
       <p>NU Area — North Upper Egypt</p>
     </div>
     <div class="lfield">
-      <label>Email</label>
-      <input type="email" id="loginEmail" placeholder="storename@vodafone.com">
+      <label>Username</label>
+      <input type="text" id="loginEmail" placeholder="El-Menya" autocomplete="username" autocapitalize="off">
     </div>
     <div class="lfield">
       <label>Password</label>
@@ -430,16 +430,20 @@
 
   // ── LOGIN ──
   async function handleLogin() {
-    const email = document.getElementById('loginEmail').value.trim();
+    const raw   = document.getElementById('loginEmail').value.trim();
     const pass  = document.getElementById('loginPass').value;
     const err   = document.getElementById('loginErr');
     const btn   = document.getElementById('loginBtn');
     err.classList.remove('show');
-    if (!email || !pass) { err.textContent = 'Please fill in all fields'; err.classList.add('show'); return; }
+    if (!raw || !pass) { err.textContent = 'Please fill in all fields'; err.classList.add('show'); return; }
+
+    // If user typed a full email keep it, otherwise append domain
+    const email = raw.includes('@') ? raw : `${raw}@vodafone-nu.com`;
+
     btn.disabled = true; btn.textContent = 'Logging in...';
     const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
     btn.disabled = false; btn.textContent = 'Login →';
-    if (error) { err.textContent = error.message; err.classList.add('show'); return; }
+    if (error) { err.textContent = 'Invalid username or password'; err.classList.add('show'); return; }
     currentUser = data.user;
     showApp();
   }
@@ -452,42 +456,34 @@
     showLogin();
   }
 
-  // ── DETECT STORE FROM EMAIL ──
-  function getStoreFromEmail(email) {
-    // Email format: StoreName (no @domain) OR normal email with @
-    // Branch accounts have no @ — but Supabase requires email format
-    // So branch accounts are like: El-Menya@vodafone-nu.local or similar
-    // We detect by checking if the prefix matches a known store key
-    const prefix = email.split('@')[0];
-    return STORE_ACCOUNTS[prefix] || null;
-  }
-
   // ── SETUP STORE FIELD ──
-  function setupStoreField() {
-    const email = currentUser?.email || '';
-    const storeName = getStoreFromEmail(email);
-
-    // Update user badge
+  async function setupStoreField() {
     const badge = document.getElementById('userBadge');
     badge.style.display = 'flex';
 
-    if (storeName) {
+    // Fetch profile to check username
+    const { data: profile } = await sb.from('profiles')
+      .select('username, name, stores(name)')
+      .eq('id', currentUser.id)
+      .maybeSingle();
+
+    const username  = profile?.username || null;
+    const storeName = profile?.stores?.name || null;
+    const isBranch  = username && STORE_ACCOUNTS[username] !== undefined;
+
+    if (isBranch && storeName) {
       // Branch account — lock the store
       lockedStore = storeName;
       document.getElementById('userBadgeName').textContent = storeName;
       document.getElementById('userBadgeSub').textContent = 'Branch Account';
-
       document.getElementById('storeLockedTag').style.display = 'inline';
       document.getElementById('storeLockedDisplay').style.display = 'flex';
       document.getElementById('storeLockedName').textContent = storeName;
       document.getElementById('storeSelectWrap').style.display = 'none';
-
-      // Auto-fetch targets after date is set
-      fetchTargets();
     } else {
       // Personal account — show dropdown
       lockedStore = null;
-      document.getElementById('userBadgeName').textContent = email;
+      document.getElementById('userBadgeName').textContent = profile?.name || currentUser.email;
       document.getElementById('userBadgeSub').textContent = 'Personal Account';
       document.getElementById('storeLockedDisplay').style.display = 'none';
       document.getElementById('storeSelectWrap').style.display = 'block';
