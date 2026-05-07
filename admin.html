@@ -95,6 +95,28 @@
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
+    /* Permissions UI */
+    .perm-roles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+    .perm-role-btn { padding: 8px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+    .perm-role-btn:hover { border-color: var(--border-hover); color: var(--text); }
+    .perm-role-btn.active { background: rgba(247,195,79,0.1); border-color: rgba(247,195,79,0.4); color: var(--accent); }
+    .perm-section { margin-bottom: 20px; }
+    .perm-section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+    .perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+    .perm-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .perm-item.allowed { border-color: rgba(61,214,140,0.2); }
+    .perm-item.denied  { border-color: rgba(255,68,68,0.15); }
+    .perm-name { font-size: 13px; font-weight: 500; }
+    .perm-name small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+    .toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; background: rgba(255,255,255,0.1); border-radius: 22px; cursor: pointer; transition: 0.2s; border: 1px solid var(--border); }
+    .toggle-slider:before { content: ''; position: absolute; width: 16px; height: 16px; left: 2px; top: 50%; transform: translateY(-50%); background: var(--muted); border-radius: 50%; transition: 0.2s; }
+    .toggle input:checked + .toggle-slider { background: rgba(61,214,140,0.2); border-color: rgba(61,214,140,0.4); }
+    .toggle input:checked + .toggle-slider:before { transform: translateX(18px) translateY(-50%); background: var(--green); }
+    .perm-save-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; margin-top: 8px; }
+    .perm-save-btn:hover { opacity: 0.9; }
+
     .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
     .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
@@ -119,6 +141,7 @@
       <div class="nav-links">
         <button class="nav-link active" onclick="switchTab('users', this)">👥 Users</button>
         <button class="nav-link" onclick="switchTab('stores', this)">🏪 Stores</button>
+        <button class="nav-link" onclick="switchTab('permissions', this)">🔐 Permissions</button>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:10px">
@@ -157,6 +180,7 @@
           <option value="manager">Manager</option>
           <option value="employee">Agent</option>
           <option value="leader">Leader</option>
+          <option value="store">Store</option>
         </select>
         <select class="filter-select" id="storeFilter" onchange="filterUsers()">
           <option value="">All Stores</option>
@@ -186,6 +210,23 @@
         <div class="card-title">Stores Overview</div>
       </div>
       <div class="store-grid" id="storesGrid"><div class="loading">Loading stores...</div></div>
+    </div>
+  </div>
+
+  <!-- Permissions Tab -->
+  <div class="tab-content" id="tab-permissions">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Role Permissions</div>
+      </div>
+      <div class="perm-roles">
+        <button class="perm-role-btn active" onclick="loadPermissions('admin', this)">👑 Admin</button>
+        <button class="perm-role-btn" onclick="loadPermissions('manager', this)">📊 Manager</button>
+        <button class="perm-role-btn" onclick="loadPermissions('leader', this)">🎯 Leader</button>
+        <button class="perm-role-btn" onclick="loadPermissions('employee', this)">👤 Employee</button>
+        <button class="perm-role-btn" onclick="loadPermissions('store', this)">🏪 Store</button>
+      </div>
+      <div id="permContent"><div class="loading">Select a role to view permissions</div></div>
     </div>
   </div>
 </div>
@@ -258,6 +299,7 @@
             <option value="leader"   ${u.role === 'leader'   ? 'selected' : ''}>Leader</option>
             <option value="manager"  ${u.role === 'manager'  ? 'selected' : ''}>Manager</option>
             <option value="admin"    ${u.role === 'admin'    ? 'selected' : ''}>Admin</option>
+            <option value="store"    ${u.role === 'store'    ? 'selected' : ''}>Store</option>
           </select>
         </td>
         <td>
@@ -326,6 +368,107 @@
     const t = document.getElementById('toast');
     t.textContent = msg; t.classList.add('show');
     setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ── PERMISSIONS ──
+  const PAGE_LABELS = {
+    dashboard:   { label: 'Dashboard',   desc: 'Main dashboard page' },
+    form:        { label: 'Form',        desc: 'Daily sales report form' },
+    reports:     { label: 'Reports',     desc: 'North Upper Sales reports' },
+    submissions: { label: 'Submissions', desc: 'Submissions manager' },
+    admin:       { label: 'Admin',       desc: 'Admin panel' },
+  };
+  const FEATURE_LABELS = {
+    view_store_data:    { label: 'View Store Data',    desc: 'See store performance data' },
+    view_reports:       { label: 'View Reports',       desc: 'Access reports page' },
+    submit_form:        { label: 'Submit Form',        desc: 'Submit daily sales reports' },
+    manage_targets:     { label: 'Manage Targets',     desc: 'Set monthly targets' },
+    manage_adjustments: { label: 'Manage Adjustments', desc: 'Edit store adjustments' },
+    manage_users:       { label: 'Manage Users',       desc: 'Edit users and roles' },
+    view_analytics:     { label: 'View Analytics',     desc: 'Access analytics & charts' },
+    delete_entries:     { label: 'Delete Entries',     desc: 'Delete daily entries' },
+    export_data:        { label: 'Export Data',        desc: 'Export reports as image' },
+  };
+
+  let currentPermRole = 'admin';
+  let currentPermData = {};
+
+  async function loadPermissions(role, btn) {
+    currentPermRole = role;
+    document.querySelectorAll('.perm-role-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.getElementById('permContent').innerHTML = '<div class="loading">Loading...</div>';
+
+    const { data } = await sb.from('role_permissions').select('*').eq('role', role);
+    currentPermData = {};
+    (data || []).forEach(p => {
+      const key = p.page ? `page:${p.page}` : `feature:${p.feature}`;
+      currentPermData[key] = p.allowed;
+    });
+    renderPermissions();
+  }
+
+  function renderPermissions() {
+    const pagesHTML = Object.entries(PAGE_LABELS).map(([key, info]) => {
+      const val = currentPermData[`page:${key}`] !== false;
+      return `<div class="perm-item ${val ? 'allowed' : 'denied'}">
+        <div class="perm-name">${info.label}<small>${info.desc}</small></div>
+        <label class="toggle">
+          <input type="checkbox" id="perm_page_${key}" ${val ? 'checked' : ''} onchange="updatePermItem(this)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>`;
+    }).join('');
+
+    const featuresHTML = Object.entries(FEATURE_LABELS).map(([key, info]) => {
+      const val = currentPermData[`feature:${key}`] !== false;
+      return `<div class="perm-item ${val ? 'allowed' : 'denied'}" id="permitem_feature_${key}">
+        <div class="perm-name">${info.label}<small>${info.desc}</small></div>
+        <label class="toggle">
+          <input type="checkbox" id="perm_feature_${key}" ${val ? 'checked' : ''} onchange="updatePermItem(this)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>`;
+    }).join('');
+
+    document.getElementById('permContent').innerHTML = `
+      <div class="perm-section">
+        <div class="perm-section-title">📄 Pages Access</div>
+        <div class="perm-grid">${pagesHTML}</div>
+      </div>
+      <div class="perm-section">
+        <div class="perm-section-title">⚡ Features</div>
+        <div class="perm-grid">${featuresHTML}</div>
+      </div>
+      <button class="perm-save-btn" onclick="savePermissions()">💾 Save Permissions</button>
+    `;
+  }
+
+  function updatePermItem(checkbox) {
+    const id = checkbox.id; // perm_page_dashboard or perm_feature_view_reports
+    const parts = id.replace('perm_', '').split('_');
+    const type = parts[0]; // page or feature
+    const key = parts.slice(1).join('_');
+    const dataKey = `${type}:${key}`;
+    currentPermData[dataKey] = checkbox.checked;
+    // Update item styling
+    const item = checkbox.closest('.perm-item');
+    item.classList.toggle('allowed', checkbox.checked);
+    item.classList.toggle('denied', !checkbox.checked);
+  }
+
+  async function savePermissions() {
+    const upserts = [];
+    Object.entries(PAGE_LABELS).forEach(([key]) => {
+      upserts.push({ role: currentPermRole, page: key, feature: null, allowed: currentPermData[`page:${key}`] !== false });
+    });
+    Object.entries(FEATURE_LABELS).forEach(([key]) => {
+      upserts.push({ role: currentPermRole, page: null, feature: key, allowed: currentPermData[`feature:${key}`] !== false });
+    });
+
+    const { error } = await sb.from('role_permissions').upsert(upserts, { onConflict: 'role,page,feature' });
+    if (error) return showToast('❌ ' + error.message);
+    showToast('✓ Permissions saved!');
   }
 
   init();

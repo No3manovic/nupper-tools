@@ -47,24 +47,13 @@ const RPMAuth = (() => {
 
     _user = session.user;
 
-    // Detect role
-    if (isBranchEmail(_user.email)) {
-      _role = 'branch';
-      _profile = { name: _user.email.split('@')[0], role: 'branch', store_id: null };
-      // Load store from profiles
-      const { data: prof } = await sb.from('profiles')
-        .select('*, stores(name)')
-        .eq('id', _user.id)
-        .maybeSingle();
-      if (prof) _profile = { ..._profile, ...prof, role: 'branch' };
-    } else {
-      const { data: prof } = await sb.from('profiles')
-        .select('*, stores(name)')
-        .eq('id', _user.id)
-        .maybeSingle();
-      _profile = prof;
-      _role    = prof?.role || 'employee';
-    }
+    // Load profile
+    const { data: prof } = await sb.from('profiles')
+      .select('*, stores(name)')
+      .eq('id', _user.id)
+      .maybeSingle();
+    _profile = prof;
+    _role    = prof?.role || (isBranchEmail(_user.email) ? 'store' : 'employee');
 
     // Load permissions
     _perms = await loadPermissions(_role);
