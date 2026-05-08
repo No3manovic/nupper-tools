@@ -273,111 +273,12 @@ const RPMAuth = (() => {
     if (main) main.classList.add('rpm-main-content');
   }
 
-  // Attach responsive mobile behavior to an existing .sidebar element in the page
-  // Call this from pages that have their own hardcoded sidebar HTML
-  function initResponsiveSidebar() {
-    // Make sure the sidebar has the correct id
-    const sidebar = document.querySelector('.sidebar');
-    if (!sidebar) return;
-    if (!sidebar.id) sidebar.id = 'rpmSidebar';
-
-    // Inject mobile styles (only once)
-    if (!document.getElementById('rpm-mobile-styles')) {
-      const style = document.createElement('style');
-      style.id = 'rpm-mobile-styles';
-      style.textContent = `
-        .rpm-hamburger {
-          display: none;
-          position: fixed; top: 12px; left: 12px; z-index: 300;
-          width: 40px; height: 40px; background: #0f0f1a;
-          border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
-          align-items: center; justify-content: center; cursor: pointer;
-          flex-direction: column; gap: 5px; padding: 10px;
-          box-shadow: 0 4px 16px rgba(0,0,0,0.4);
-        }
-        .rpm-hamburger span {
-          display: block; width: 18px; height: 2px;
-          background: #f7c34f; border-radius: 2px; transition: all 0.2s;
-        }
-        .rpm-overlay {
-          display: none; position: fixed; inset: 0;
-          background: rgba(0,0,0,0.6); z-index: 199;
-          backdrop-filter: blur(2px);
-        }
-        .rpm-overlay.open { display: block; }
-        .rpm-mobile-topbar {
-          display: none; position: fixed; top: 0; left: 0; right: 0;
-          height: 56px; background: #0f0f1a;
-          border-bottom: 1px solid rgba(255,255,255,0.06);
-          align-items: center; padding: 0 16px 0 60px;
-          z-index: 150; gap: 10px;
-        }
-        .rpm-mobile-topbar-title {
-          font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; color: #f7c34f;
-        }
-        .rpm-mobile-topbar-user {
-          margin-left: auto; font-size: 12px; color: #5a5a7a;
-          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px;
-        }
-        @media (max-width: 768px) {
-          #rpmSidebar {
-            transform: translateX(-100%);
-            transition: transform 0.25s ease !important;
-            z-index: 200 !important;
-            width: 240px !important;
-            box-shadow: 4px 0 24px rgba(0,0,0,0.5);
-          }
-          #rpmSidebar.open { transform: translateX(0) !important; }
-          .rpm-hamburger { display: flex !important; }
-          .rpm-mobile-topbar { display: flex !important; }
-        }
-      `;
-      document.head.appendChild(style);
-    }
-
-    // Hamburger button
-    if (!document.querySelector('.rpm-hamburger')) {
-      const hamburger = document.createElement('button');
-      hamburger.className = 'rpm-hamburger';
-      hamburger.setAttribute('aria-label', 'Open menu');
-      hamburger.innerHTML = '<span></span><span></span><span></span>';
-      hamburger.onclick = rpmToggleSidebar;
-      document.body.appendChild(hamburger);
-    }
-
-    // Overlay
-    if (!document.getElementById('rpmOverlay')) {
-      const overlay = document.createElement('div');
-      overlay.className = 'rpm-overlay';
-      overlay.id = 'rpmOverlay';
-      overlay.onclick = rpmCloseSidebar;
-      document.body.appendChild(overlay);
-    }
-
-    // Mobile topbar
-    if (!document.querySelector('.rpm-mobile-topbar')) {
-      const name = _user?.email?.split('@')[0] || _profile?.name || '—';
-      const topbar = document.createElement('div');
-      topbar.className = 'rpm-mobile-topbar';
-      topbar.innerHTML = '<div class="rpm-mobile-topbar-title">⚡ RPM</div><div class="rpm-mobile-topbar-user">' + name + '</div>';
-      document.body.appendChild(topbar);
-    }
-
-    // Close sidebar when a nav link is clicked on mobile
-    sidebar.querySelectorAll('a').forEach(el => {
-      el.addEventListener('click', () => { if (window.innerWidth <= 768) rpmCloseSidebar(); });
-    });
-    sidebar.querySelectorAll('.tab-nav-btn').forEach(el => {
-      el.addEventListener('click', () => { if (window.innerWidth <= 768) rpmCloseSidebar(); });
-    });
-  }
-
-  return { init, can, canPage, getUser, getProfile, getRole, getSb, logout, buildSidebar, initResponsiveSidebar };
+  return { init, can, canPage, getUser, getProfile, getRole, getSb, logout, buildSidebar };
 })();
 
 // Global sidebar helpers (called from onclick in HTML)
 function rpmToggleSidebar() {
-  const s = document.getElementById('rpmSidebar') || document.querySelector('.sidebar');
+  const s = document.getElementById('rpmSidebar');
   const o = document.getElementById('rpmOverlay');
   if (!s) return;
   const isOpen = s.classList.contains('open');
@@ -385,7 +286,7 @@ function rpmToggleSidebar() {
   if (o) o.classList.toggle('open', !isOpen);
 }
 function rpmCloseSidebar() {
-  const s = document.getElementById('rpmSidebar') || document.querySelector('.sidebar');
+  const s = document.getElementById('rpmSidebar');
   const o = document.getElementById('rpmOverlay');
   if (s) s.classList.remove('open');
   if (o) o.classList.remove('open');
