@@ -491,7 +491,7 @@ async function loadStoreData() {
     const storeSel = document.getElementById('storeSelector');
     if (storeSel && storeSel.options.length === 1) {
       const allOpt = document.createElement('option');
-      allOpt.value = '__all__'; allOpt.textContent = '🏢 All Stores';
+      allOpt.value = ''; allOpt.textContent = 'Pick a store...';
       storeSel.appendChild(allOpt);
       const { data: stores } = await sb.from('stores').select('id, name').order('name');
       (stores || []).forEach(s => {
@@ -504,10 +504,6 @@ async function loadStoreData() {
     const selectedStore = storeSel?.value || '';
     if (!selectedStore) {
       container.innerHTML = `<div class="empty"><div class="empty-icon">🏪</div><p>Select a store to view data.</p></div>`;
-      return;
-    }
-    if (selectedStore === '__all__') {
-      await loadAllStoresSummary(month, startDate, endDate, container);
       return;
     }
     storeName = selectedStore;
