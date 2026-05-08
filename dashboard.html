@@ -503,9 +503,6 @@ async function loadStoreData() {
       const allStoresOpt = document.createElement('option');
       allStoresOpt.value = '__all__'; allStoresOpt.textContent = '🏢 All Stores';
       storeSel.appendChild(allStoresOpt);
-      const allOpt = document.createElement('option');
-      allOpt.value = '__all__'; allOpt.textContent = '🏢 All Stores';
-      storeSel.appendChild(allOpt);
       const { data: stores } = await sb.from('stores').select('id, name').order('name');
       (stores || []).forEach(s => {
         const opt = document.createElement('option');
