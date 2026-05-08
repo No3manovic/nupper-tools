@@ -22,28 +22,41 @@
     .glow { position: fixed; width: 700px; height: 700px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.05) 0%, transparent 70%); top: -300px; right: -200px; pointer-events: none; z-index: 0; }
     input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
     input[type=number] { -moz-appearance: textfield; }
-    .nav { position: sticky; top: 0; z-index: 100; background: rgba(8,8,16,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 0 16px; }
-    .nav-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 56px; }
-    .nav-left { display: flex; align-items: center; gap: 12px; }
-    .nav-logo { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); }
-    .nav-role { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+
+    /* ── LAYOUT ── */
+    .app-layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+    /* ── SIDEBAR ── */
+    .sidebar { width: 220px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; overflow-y: auto; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-text { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--accent); }
+    .sidebar-user { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { margin-top: 4px; display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; letter-spacing: 0.05em; }
+    .sidebar-user-store { font-size: 11px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-nav { flex: 1; padding: 10px 0; }
+    .sidebar-section { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); padding: 10px 20px 4px; }
+    .tab-nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 20px; font-size: 13px; font-weight: 500; color: var(--muted); border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; border-left: 2px solid transparent; transition: all 0.15s; text-align: left; border-radius: 0; }
+    .tab-nav-btn:hover { background: var(--surface2); color: var(--text); }
+    .tab-nav-btn.active { color: var(--accent); background: rgba(247,195,79,0.06); border-left-color: var(--accent); }
+    .tab-nav-btn .tab-icon { font-size: 15px; width: 20px; text-align: center; }
+    .sidebar-links { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+    .btn-nav { padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; text-decoration: none; display: flex; align-items: center; gap: 8px; }
+    .btn-nav:hover { border-color: var(--border-hover); color: var(--text); }
+    .btn-admin { background: rgba(247,195,79,0.08); border-color: rgba(247,195,79,0.2); color: var(--accent); }
+    .btn-admin:hover { background: rgba(247,195,79,0.15); }
+    .btn-logout { padding: 8px 12px; background: rgba(255,68,68,0.06); border: 1px solid rgba(255,68,68,0.15); border-radius: 8px; color: #ff6666; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; gap: 8px; transition: all 0.2s; margin-top: 4px; }
+    .btn-logout:hover { background: rgba(255,68,68,0.12); }
+    .nav-role { padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
     .nav-role.admin    { background: rgba(247,195,79,0.1); color: var(--accent); border: 1px solid rgba(247,195,79,0.2); }
     .nav-role.manager  { background: rgba(79,142,247,0.1); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
     .nav-role.employee { background: rgba(61,214,140,0.1); color: var(--green);  border: 1px solid rgba(61,214,140,0.2); }
     .nav-role.leader   { background: rgba(79,142,247,0.1); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
-    .nav-role.agent    { background: rgba(61,214,140,0.1); color: var(--green);  border: 1px solid rgba(61,214,140,0.2); }
-    .nav-right { display: flex; align-items: center; gap: 8px; }
-    .nav-name { font-size: 13px; color: var(--muted); }
-    .btn-nav { padding: 6px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; }
-    .btn-nav:hover { border-color: var(--border-hover); color: var(--text); }
-    .btn-admin { background: rgba(247,195,79,0.08); border-color: rgba(247,195,79,0.2); color: var(--accent); }
-    .btn-admin:hover { background: rgba(247,195,79,0.15); }
-    .tabs-nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 16px; }
-    .tabs-nav-inner { max-width: 900px; margin: 0 auto; display: flex; overflow-x: auto; }
-    .tab-nav-btn { padding: 14px 18px; font-size: 13px; font-weight: 500; color: var(--muted); border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
-    .tab-nav-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
-    .tab-nav-btn:hover { color: var(--text); }
-    .page { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 24px 16px 80px; }
+    .nav-role.store    { background: rgba(61,214,140,0.1); color: var(--green);  border: 1px solid rgba(61,214,140,0.2); }
+
+    /* ── MAIN CONTENT ── */
+    .main-content { margin-left: 220px; flex: 1; min-width: 0; }
+    .page { position: relative; z-index: 1; padding: 24px 24px 80px; max-width: 1400px; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; }
@@ -141,25 +154,36 @@
 </head>
 <body>
 <div class="glow"></div>
-<nav class="nav">
-  <div class="nav-inner">
-    <div class="nav-left">
-      <div class="nav-logo">⚡ RPM</div>
-      <span class="nav-role" id="navRole">—</span>
-      <span style="font-size:12px;color:var(--muted)" id="navStoreName"></span>
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-text">⚡ RPM</div>
     </div>
-    <div class="nav-right">
-      <span class="nav-name" id="navName">—</span>
+    <div class="sidebar-user">
+      <div class="sidebar-user-name" id="navName">—</div>
+      <span class="nav-role sidebar-user-role" id="navRole">—</span>
+      <div class="sidebar-user-store" id="navStoreName"></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Menu</div>
+      <div id="tabsNav"></div>
+    </nav>
+    <div class="sidebar-links">
+      <div class="sidebar-section" style="padding:4px 8px 8px">Pages</div>
       <a href="form.html" class="btn-nav" id="formBtn" style="display:none">📊 Form</a>
       <a href="reports.html" class="btn-nav" id="reportsBtn" style="display:none">📋 Reports</a>
       <a href="submissions.html" class="btn-nav" id="submissionsBtn" style="display:none">🗂 Submissions</a>
       <a href="admin.html" class="btn-nav btn-admin" id="adminBtn" style="display:none">⚙️ Admin</a>
-      <button class="btn-nav" onclick="handleLogout()">Logout</button>
+      <button class="btn-logout" onclick="handleLogout()">🚪 Logout</button>
     </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <div class="page" id="mainPage"><div class="loading">Loading...</div></div>
   </div>
-</nav>
-<div class="tabs-nav"><div class="tabs-nav-inner" id="tabsNav"></div></div>
-<div class="page" id="mainPage"><div class="loading">Loading...</div></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -195,13 +219,13 @@ function buildUI(role, perms) {
   const canAnalytics = perms?.features?.view_analytics !== false;
   const canTargets   = perms?.features?.manage_targets !== false;
   document.getElementById('tabsNav').innerHTML = `
-    ${!isManager ? '<button class="tab-nav-btn active" onclick="switchTab(\'entry\',this)">📝 Daily Entry</button>' : ''}
-    ${isManager && canStoreData ? '<button class="tab-nav-btn active" onclick="switchTab(\'storedata\',this)">📋 Store Data</button>' : ''}
-    ${isManager && canAdjust ? '<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)">📈 Achievement</button>' : ''}
-    ${canAnalytics ? '<button class="tab-nav-btn" onclick="switchTab(\'analytics\',this)">📊 Analytics</button>' : ''}
-    ${!isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'history\',this)">📅 History</button>' : ''}
-    ${canTargets ? '<button class="tab-nav-btn" onclick="switchTab(\'targets\',this)">🎯 Targets</button>' : ''}
-    <button class="tab-nav-btn" onclick="switchTab(\'calc\',this)">⚡ Calculator</button>
+    ${!isManager ? '<button class="tab-nav-btn active" onclick="switchTab(\'entry\',this)"><span class="tab-icon">📝</span> aily Entry</button>' : ''}
+    ${isManager && canStoreData ? '<button class="tab-nav-btn active" onclick="switchTab(\'storedata\',this)"><span class="tab-icon">📋</span> tore Data</button>' : ''}
+    ${isManager && canAdjust ? '<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)"><span class="tab-icon">📈</span> chievement</button>' : ''}
+    ${canAnalytics ? '<button class="tab-nav-btn" onclick="switchTab(\'analytics\',this)"><span class="tab-icon">📊</span> nalytics</button>' : ''}
+    ${!isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'history\',this)"><span class="tab-icon">📅</span> istory</button>' : ''}
+    ${canTargets ? '<button class="tab-nav-btn" onclick="switchTab(\'targets\',this)"><span class="tab-icon">🎯</span> argets</button>' : ''}
+    <button class="tab-nav-btn" onclick="switchTab(\'calc\',this)"><span class="tab-icon">⚡</span> alculator</button>
   `;
   document.getElementById('mainPage').innerHTML = (!isManager ? buildEntryTab() : '') + (isManager ? buildStoreDataTab() : '') + (isManager ? buildAdjustmentTab() : '') + buildAnalyticsTab() + (!isManager ? buildHistoryTab() : '') + buildTargetsTab() + buildCalcTab();
   populateMonthSelectors();
