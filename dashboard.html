@@ -316,9 +316,11 @@ function buildAnalyticsTab() {
   return `<div class="tab-content" id="tab-analytics">
   <div class="month-selector"><div class="month-picker" id="picker_analyticsMonth">
       <button class="month-picker-btn" onclick="changeMonth('analyticsMonth', -1)">&#8249;</button>
-      <span class="month-picker-label" id="label_analyticsMonth" onclick="document.getElementById('analyticsMonth').showPicker?document.getElementById('analyticsMonth').showPicker():null"></span>
+      <span class="month-picker-label" id="label_analyticsMonth" ></span>
       <button class="month-picker-btn" onclick="changeMonth('analyticsMonth', 1)">&#8250;</button>
-      <input type="month" id="analyticsMonth" onchange="loadAnalytics(); updatePickerLabel('analyticsMonth')">
+      </div>
+    <input type="month" id="analyticsMonth" style="display:none!important;position:fixed;width:0;height:0;opacity:0" onchange="loadAnalytics(); updatePickerLabel('analyticsMonth')">
+    <div style="display:none">
     </div></div>
   ${viewSelector}
   <div id="analyticsContent"><div class="loading">Loading...</div></div>
@@ -332,7 +334,12 @@ function buildHistoryTab() { return `<div class="tab-content" id="tab-history">
 
 function buildTargetsTab() { return `<div class="tab-content" id="tab-targets">
   <div class="target-info"><strong>Monthly Targets</strong> — Set once per month. Used as default in daily entries.</div>
-  <div class="month-selector"><select id="targetMonth" onchange="loadTargets()"></select></div>
+  <div class="month-selector"><div class="month-picker" id="picker_targetMonth">
+      <button class="month-picker-btn" onclick="changeMonth('targetMonth', -1)">&#8249;</button>
+      <span class="month-picker-label" id="label_targetMonth">—</span>
+      <button class="month-picker-btn" onclick="changeMonth('targetMonth', 1)">&#8250;</button>
+    </div>
+    <input type="month" id="targetMonth" style="display:none!important;position:fixed;width:0;height:0;opacity:0" onchange="loadTargets(); updatePickerLabel('targetMonth')"></div>
   <div class="category"><div class="category-header">📞 Voice & Consumer Voice</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr;">
       <div class="product"><div class="product-label">Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_voice" placeholder="0"></div></div>
@@ -369,9 +376,11 @@ function buildStoreDataTab() {
   <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <div class="month-picker" id="picker_storeDataMonth">
       <button class="month-picker-btn" onclick="changeMonth('storeDataMonth', -1)">&#8249;</button>
-      <span class="month-picker-label" id="label_storeDataMonth" onclick="document.getElementById('storeDataMonth').showPicker?document.getElementById('storeDataMonth').showPicker():null"></span>
+      <span class="month-picker-label" id="label_storeDataMonth" ></span>
       <button class="month-picker-btn" onclick="changeMonth('storeDataMonth', 1)">&#8250;</button>
-      <input type="month" id="storeDataMonth" onchange="loadStoreData(); updatePickerLabel('storeDataMonth')">
+      </div>
+    <input type="month" id="storeDataMonth" style="display:none!important;position:fixed;width:0;height:0;opacity:0" onchange="loadStoreData(); updatePickerLabel('storeDataMonth')">
+    <div style="display:none">
     </div>
     ${storeSelector}
   </div>
@@ -384,9 +393,11 @@ function buildAdjustmentTab() {
   <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <div class="month-picker" id="picker_adjMonth">
       <button class="month-picker-btn" onclick="changeMonth('adjMonth', -1)">&#8249;</button>
-      <span class="month-picker-label" id="label_adjMonth" onclick="document.getElementById('adjMonth').showPicker?document.getElementById('adjMonth').showPicker():null"></span>
+      <span class="month-picker-label" id="label_adjMonth" ></span>
       <button class="month-picker-btn" onclick="changeMonth('adjMonth', 1)">&#8250;</button>
-      <input type="month" id="adjMonth" onchange="loadAdjustment(); updatePickerLabel('adjMonth')">
+      </div>
+    <input type="month" id="adjMonth" style="display:none!important;position:fixed;width:0;height:0;opacity:0" onchange="loadAdjustment(); updatePickerLabel('adjMonth')">
+    <div style="display:none">
     </div>
     <select id="adjStoreSelector" onchange="loadAdjustment()" style="min-width:180px">
       <option value="__all__">🏢 All Stores</option>
@@ -491,8 +502,11 @@ async function loadStoreData() {
     const storeSel = document.getElementById('storeSelector');
     if (storeSel && storeSel.options.length === 1) {
       const allOpt = document.createElement('option');
-      allOpt.value = ''; allOpt.textContent = 'Pick a store...';
+      allOpt.value = ''; allOpt.textContent = 'Pick a store...'; allOpt.disabled = true; allOpt.disabled = true;
       storeSel.appendChild(allOpt);
+      const allStoresOpt = document.createElement('option');
+      allStoresOpt.value = '__all__'; allStoresOpt.textContent = '🏢 All Stores';
+      storeSel.appendChild(allStoresOpt);
       const { data: stores } = await sb.from('stores').select('id, name').order('name');
       (stores || []).forEach(s => {
         const opt = document.createElement('option');
@@ -504,6 +518,10 @@ async function loadStoreData() {
     const selectedStore = storeSel?.value || '';
     if (!selectedStore) {
       container.innerHTML = `<div class="empty"><div class="empty-icon">🏪</div><p>Select a store to view data.</p></div>`;
+      return;
+    }
+    if (selectedStore === '__all__') {
+      await loadAllStoresSummary(month, startDate, endDate, container);
       return;
     }
     storeName = selectedStore;
@@ -1430,7 +1448,7 @@ function changeMonth(id, delta) {
 function populateMonthSelectors() {
   const now = new Date();
   const val = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-  ['analyticsMonth','historyMonth','targetMonth','storeMonth','storeDataMonth','adjMonth','targetsMonth'].forEach(id => {
+  ['analyticsMonth','historyMonth','targetMonth','storeMonth','storeDataMonth','adjMonth'].forEach(id => {
     const el = document.getElementById(id);
     if (el) { el.value = val; updatePickerLabel(id); }
   });
