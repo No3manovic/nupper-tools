@@ -150,6 +150,11 @@
       .summary-grid { grid-template-columns: repeat(2, 1fr); }
       .perf-grid { grid-template-columns: repeat(2, 1fr); }
     }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); transition: transform 0.25s ease; z-index: 200; }
+      .sidebar.open { transform: translateX(0); }
+      .main-content { margin-left: 0 !important; padding-top: 56px; }
+    }
   </style>
 </head>
 <body>
@@ -199,6 +204,7 @@ async function init() {
   const role = auth.role;
   const perms = auth.perms;
 
+  RPMAuth.initResponsiveSidebar();
   document.getElementById('navName').textContent = auth.user?.email?.split('@')[0] || userProfile?.name || '—';
   const roleEl = document.getElementById('navRole');
   roleEl.textContent = (role==='employee'?'Agent':role==='branch'?'Branch':role.charAt(0).toUpperCase()+role.slice(1));
