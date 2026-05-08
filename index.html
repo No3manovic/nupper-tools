@@ -44,10 +44,19 @@
     .divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
     .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
     .divider span { font-size: 12px; color: var(--muted); }
-    #forgotLink { font-size: 12px; color: var(--muted); text-align: right; display: block; margin-top: -8px; margin-bottom: 14px; cursor: pointer; transition: color 0.2s; }
+    #forgotLink { font-size: 12px; color: var(--muted); cursor: pointer; transition: color 0.2s; white-space: nowrap; }
     #forgotLink:hover { color: var(--accent); }
     .form-section { display: none; }
     .form-section.active { display: block; }
+    /* Remember Me */
+    .remember-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .remember-check { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+    .remember-check input[type="checkbox"] { display: none; }
+    .check-box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--border); background: var(--surface2); display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+    .remember-check input:checked + .check-box { background: var(--accent); border-color: var(--accent); }
+    .remember-check input:checked + .check-box::after { content: '✓'; font-size: 11px; color: #0a0a0a; font-weight: 800; line-height: 1; }
+    .remember-label { font-size: 13px; color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
+
     /* Password eye */
     .pass-wrap { position: relative; }
     .pass-wrap input { padding-right: 44px; }
@@ -100,7 +109,14 @@
           </button>
         </div>
       </div>
-      <span id="forgotLink" onclick="switchTab('forgot')">Forgot password?</span>
+      <div class="remember-row">
+        <label class="remember-check">
+          <input type="checkbox" id="rememberMe">
+          <div class="check-box"></div>
+          <span class="remember-label">Remember me</span>
+        </label>
+        <span id="forgotLink" onclick="switchTab('forgot')">Forgot password?</span>
+      </div>
       <button class="btn" onclick="handleLogin()">Login →</button>
       <div class="error-msg" id="loginError"></div>
     </div>
@@ -108,7 +124,7 @@
     <!-- Signup -->
     <div class="form-section" id="signupForm">
       <div class="field">
-        <label>Your Name</label>
+        <label>Your Name <span style="color:var(--accent)">*</span></label>
         <input type="text" id="signupName" placeholder="Mohamed Ali">
       </div>
       <div class="field">
@@ -117,11 +133,11 @@
         <div class="rule" id="rule-username" style="margin-top:4px"><div class="rule-dot"></div>Letters, numbers, underscores only</div>
       </div>
       <div class="field">
-        <label>Email</label>
+        <label>Email <span style="color:var(--accent)">*</span></label>
         <input type="email" id="signupEmail" placeholder="your@email.com">
       </div>
       <div class="field">
-        <label>Store</label>
+        <label>Store <span style="color:var(--accent)">*</span></label>
         <div class="select-wrap">
           <select id="signupStore">
             <option value="">Select your store...</option>
@@ -129,7 +145,7 @@
         </div>
       </div>
       <div class="field">
-        <label>Password</label>
+        <label>Password <span style="color:var(--accent)">*</span></label>
         <div class="pass-wrap">
           <input type="password" id="signupPass" placeholder="Min 8 characters" oninput="checkPassStrength()">
           <button class="eye-btn" type="button" onclick="toggleEye('signupPass', this)">
@@ -146,7 +162,7 @@
         </div>
       </div>
       <div class="field">
-        <label>Confirm Password</label>
+        <label>Confirm Password <span style="color:var(--accent)">*</span></label>
         <div class="pass-wrap">
           <input type="password" id="signupPassConfirm" placeholder="Repeat password" oninput="checkPassMatch()">
           <button class="eye-btn" type="button" onclick="toggleEye('signupPassConfirm', this)">
@@ -156,6 +172,7 @@
         <div class="rule" id="rule-match" style="margin-top:6px"><div class="rule-dot"></div>Passwords match</div>
       </div>
       <button class="btn" onclick="handleSignup()">Create Account →</button>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px;text-align:center"><span style="color:var(--accent)">*</span> All fields are required</p>
       <div class="error-msg" id="signupError"></div>
       <div class="success-msg" id="signupSuccess"></div>
     </div>
@@ -192,6 +209,13 @@
       window.location.href = 'dashboard.html';
     }
   });
+
+  // Pre-fill remembered email
+  const remembered = localStorage.getItem('rpm_remember');
+  if (remembered) {
+    document.getElementById('loginEmail').value = remembered;
+    document.getElementById('rememberMe').checked = true;
+  }
 
   // Load stores
   async function loadStores() {
@@ -274,9 +298,16 @@
       email = emailData;
     }
 
+    const remember = document.getElementById('rememberMe').checked;
     const { error } = await sb.auth.signInWithPassword({ email, password: pass });
     btn.disabled = false; btn.textContent = 'Login →';
     if (error) return showError('loginError', 'Invalid email/username or password');
+    // Save remember preference
+    if (remember) {
+      localStorage.setItem('rpm_remember', email);
+    } else {
+      localStorage.removeItem('rpm_remember');
+    }
     window.location.href = 'dashboard.html';
   }
 

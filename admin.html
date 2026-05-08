@@ -20,27 +20,37 @@
     body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
     .glow { position: fixed; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.05) 0%, transparent 70%); top: -200px; right: -100px; pointer-events: none; z-index: 0; }
 
-    .nav { position: sticky; top: 0; z-index: 100; background: rgba(8,8,16,0.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 0 16px; }
-    .nav-inner { max-width: 1000px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 56px; }
-    .nav-left { display: flex; align-items: center; gap: 16px; }
-    .nav-logo { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); }
-    .nav-badge { padding: 3px 10px; background: rgba(247,195,79,0.1); border: 1px solid rgba(247,195,79,0.2); border-radius: 20px; font-size: 11px; font-weight: 600; color: var(--accent); }
-    .nav-links { display: flex; gap: 4px; }
-    .nav-link { padding: 6px 12px; border-radius: 8px; font-size: 13px; color: var(--muted); text-decoration: none; transition: all 0.2s; cursor: pointer; border: none; background: none; font-family: 'DM Sans', sans-serif; }
-    .nav-link:hover { color: var(--text); background: var(--surface2); }
-    .nav-link.active { color: var(--accent); background: rgba(247,195,79,0.08); }
-    .btn-logout { padding: 6px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
-    .btn-logout:hover { border-color: var(--border-hover); color: var(--text); }
+    /* ── SIDEBAR LAYOUT ── */
+    .app-layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+    .sidebar { width: 200px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; overflow-y: auto; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-text { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--accent); }
+    .sidebar-badge { padding: 2px 8px; background: rgba(247,195,79,0.1); border: 1px solid rgba(247,195,79,0.2); border-radius: 20px; font-size: 10px; font-weight: 700; color: var(--accent); }
+    .sidebar-user { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-nav { flex: 1; padding: 10px 0; }
+    .sidebar-section { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); padding: 10px 20px 4px; }
+    .tab-nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 20px; font-size: 13px; font-weight: 500; color: var(--muted); border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; border-left: 2px solid transparent; transition: all 0.15s; text-align: left; }
+    .tab-nav-btn:hover { background: var(--surface2); color: var(--text); }
+    .tab-nav-btn.active { color: var(--accent); background: rgba(247,195,79,0.06); border-left-color: var(--accent); }
+    .tab-nav-btn .tab-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+    .sidebar-links { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+    .btn-nav { padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; text-decoration: none; display: flex; align-items: center; gap: 8px; }
+    .btn-nav:hover { border-color: var(--border-hover); color: var(--text); }
+    .btn-logout-side { padding: 8px 12px; background: rgba(255,68,68,0.06); border: 1px solid rgba(255,68,68,0.15); border-radius: 8px; color: #ff6666; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; gap: 8px; transition: all 0.2s; margin-top: 4px; width: 100%; }
+    .btn-logout-side:hover { background: rgba(255,68,68,0.12); }
+    .main-content { margin-left: 200px; flex: 1; min-width: 0; }
+    .page { position: relative; z-index: 1; padding: 24px 24px 80px; max-width: 1100px; }
 
-    .page { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding: 28px 16px 80px; }
-
-    .page-header { margin-bottom: 24px; }
-    .eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
-    h2 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.5) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-
+    @media (max-width: 640px) {
+      .sidebar { width: 56px; }
+      .sidebar-logo-text, .sidebar-badge, .sidebar-user-name, .sidebar-section, .tab-nav-btn span:not(.tab-icon), .btn-nav span:last-child, .btn-logout-side span:last-child { display: none; }
+      .tab-nav-btn { padding: 12px; justify-content: center; }
+      .btn-nav, .btn-logout-side { padding: 10px; justify-content: center; }
+      .main-content { margin-left: 56px; }
+    }
     .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    .stat-label { font-size: 9px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
     .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; line-height: 1; }
     .stat-value.accent { color: var(--accent); }
     .stat-value.green  { color: var(--green); }
@@ -151,100 +161,108 @@
 <body>
 <div class="glow"></div>
 
-<nav class="nav">
-  <div class="nav-inner">
-    <div class="nav-left">
-      <div class="nav-logo">⚡ RPM</div>
-      <span class="nav-badge">Admin</span>
-      <div class="nav-links">
-        <button class="nav-link active" onclick="switchTab('users', this)">👥 Users</button>
-        <button class="nav-link" onclick="switchTab('stores', this)">🏪 Stores</button>
-        <button class="nav-link" onclick="switchTab('permissions', this)">🔐 Permissions</button>
-      </div>
+<div class="app-layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-text">⚡ RPM</div>
+      <span class="sidebar-badge">Admin</span>
     </div>
-    <div style="display:flex;align-items:center;gap:10px">
-      <a href="dashboard.html" class="btn-logout">← Dashboard</a>
-      <a href="reports.html" class="btn-logout">📋 Reports</a>
-      <a href="submissions.html" class="btn-logout">🗂 Submissions</a>
-      <button class="btn-logout" onclick="handleLogout()">Logout</button>
+    <div class="sidebar-user">
+      <div class="sidebar-user-name" id="adminUserName">—</div>
     </div>
-  </div>
-</nav>
-
-<div class="page">
-  <div class="page-header">
-    <div class="eyebrow">Admin Panel</div>
-    <h2>User Management</h2>
-  </div>
-
-  <div class="stats-grid" id="statsGrid">
-    <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value accent" id="statTotal">—</div></div>
-    <div class="stat-card"><div class="stat-label">Managers</div><div class="stat-value blue" id="statManagers">—</div></div>
-    <div class="stat-card"><div class="stat-label">Agents</div><div class="stat-value green" id="statEmployees">—</div></div>
-    <div class="stat-card"><div class="stat-label">Stores</div><div class="stat-value muted" id="statStores">—</div></div>
-  </div>
-
-  <!-- Users Tab -->
-  <div class="tab-content active" id="tab-users">
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">All Users</div>
-      </div>
-      <div class="search-bar">
-        <input class="search-input" id="searchInput" placeholder="Search by name or email..." oninput="filterUsers()">
-        <select class="filter-select" id="roleFilter" onchange="filterUsers()">
-          <option value="">All Roles</option>
-          <option value="admin">Admin</option>
-          <option value="manager">Manager</option>
-          <option value="employee">Agent</option>
-          <option value="leader">Leader</option>
-          <option value="store">Store</option>
-        </select>
-        <select class="filter-select" id="storeFilter" onchange="filterUsers()">
-          <option value="">All Stores</option>
-        </select>
-      </div>
-      <div style="overflow-x:auto">
-        <table>
-          <thead>
-            <tr>
-              <th>User</th>
-              <th>Role</th>
-              <th>Store</th>
-              <th>Joined</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="usersTable"><tr><td colspan="5" class="loading">Loading users...</td></tr></tbody>
-        </table>
-      </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Admin</div>
+      <button class="tab-nav-btn active" onclick="switchTab('users', this)">
+        <span class="tab-icon">👥</span><span>Users</span>
+      </button>
+      <button class="tab-nav-btn" onclick="switchTab('stores', this)">
+        <span class="tab-icon">🏪</span><span>Stores</span>
+      </button>
+      <button class="tab-nav-btn" onclick="switchTab('permissions', this)">
+        <span class="tab-icon">🔐</span><span>Permissions</span>
+      </button>
+    </nav>
+    <div class="sidebar-links">
+      <div class="sidebar-section" style="padding:4px 8px 8px">Pages</div>
+      <a href="dashboard.html" class="btn-nav"><span>📊</span><span>Dashboard</span></a>
+      <a href="reports.html"   class="btn-nav"><span>📑</span><span>Reports</span></a>
+      <a href="submissions.html" class="btn-nav"><span>🗂</span><span>Submissions</span></a>
+      <button class="btn-logout-side" onclick="handleLogout()"><span>🚪</span><span>Logout</span></button>
     </div>
-  </div>
+  </aside>
 
-  <!-- Stores Tab -->
-  <div class="tab-content" id="tab-stores">
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">Stores Overview</div>
-      </div>
-      <div class="store-grid" id="storesGrid"><div class="loading">Loading stores...</div></div>
-    </div>
-  </div>
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+    <div class="page">
 
-  <!-- Permissions Tab -->
-  <div class="tab-content" id="tab-permissions">
-    <div class="card">
-      <div class="card-header">
-        <div class="card-title">Role Permissions</div>
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value accent" id="statTotal">—</div></div>
+        <div class="stat-card"><div class="stat-label">Managers</div><div class="stat-value blue" id="statManagers">—</div></div>
+        <div class="stat-card"><div class="stat-label">Agents</div><div class="stat-value green" id="statEmployees">—</div></div>
+        <div class="stat-card"><div class="stat-label">Stores</div><div class="stat-value muted" id="statStores">—</div></div>
       </div>
-      <div class="perm-roles">
-        <button class="perm-role-btn active" onclick="loadPermissions('admin', this)">👑 Admin</button>
-        <button class="perm-role-btn" onclick="loadPermissions('manager', this)">📊 Manager</button>
-        <button class="perm-role-btn" onclick="loadPermissions('leader', this)">🎯 Leader</button>
-        <button class="perm-role-btn" onclick="loadPermissions('employee', this)">👤 Employee</button>
-        <button class="perm-role-btn" onclick="loadPermissions('store', this)">🏪 Store</button>
+
+      <!-- Users Tab -->
+      <div class="tab-content active" id="tab-users">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">👥 All Users</div>
+          </div>
+          <div class="search-bar">
+            <input class="search-input" id="searchInput" placeholder="Search by name or email..." oninput="filterUsers()">
+            <select class="filter-select" id="roleFilter" onchange="filterUsers()">
+              <option value="">All Roles</option>
+              <option value="admin">Admin</option>
+              <option value="manager">Manager</option>
+              <option value="employee">Agent</option>
+              <option value="leader">Leader</option>
+              <option value="store">Store</option>
+            </select>
+            <select class="filter-select" id="storeFilter" onchange="filterUsers()">
+              <option value="">All Stores</option>
+            </select>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th><th>Role</th><th>Store</th><th>Joined</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersTable"><tr><td colspan="5" class="loading">Loading users...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-      <div id="permContent"><div class="loading">Select a role to view permissions</div></div>
+
+      <!-- Stores Tab -->
+      <div class="tab-content" id="tab-stores">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🏪 Stores Overview</div>
+          </div>
+          <div class="store-grid" id="storesGrid"><div class="loading">Loading stores...</div></div>
+        </div>
+      </div>
+
+      <!-- Permissions Tab -->
+      <div class="tab-content" id="tab-permissions">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔐 Role Permissions</div>
+          </div>
+          <div class="perm-roles">
+            <button class="perm-role-btn active" onclick="loadPermissions('admin', this)">👑 Admin</button>
+            <button class="perm-role-btn" onclick="loadPermissions('manager', this)">📊 Manager</button>
+            <button class="perm-role-btn" onclick="loadPermissions('leader', this)">🎯 Leader</button>
+            <button class="perm-role-btn" onclick="loadPermissions('employee', this)">👤 Employee</button>
+            <button class="perm-role-btn" onclick="loadPermissions('store', this)">🏪 Store</button>
+          </div>
+          <div id="permContent"><div class="loading">Select a role to view permissions</div></div>
+        </div>
+      </div>
+
     </div>
   </div>
 </div>
@@ -291,8 +309,10 @@
   async function init() {
     const auth = await RPMAuth.init('admin');
     if (!auth) return;
+    if (auth.role !== 'admin') { window.location.href = 'dashboard.html'; return; }
     sb = auth.sb;
     currentUser = auth.user;
+    document.getElementById('adminUserName').textContent = auth.user?.email?.split('@')[0] || '—';
     await loadStores();
     await loadUsers();
   }
@@ -401,16 +421,13 @@
 
   function switchTab(name, btn) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-nav-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('tab-' + name).classList.add('active');
     if (btn) btn.classList.add('active');
     if (name === 'stores') renderStoresGrid();
   }
 
-  async function handleLogout() {
-    await sb.auth.signOut();
-    window.location.href = 'index.html';
-  }
+  async function handleLogout() { RPMAuth.logout(); }
 
   function showToast(msg) {
     const t = document.getElementById('toast');

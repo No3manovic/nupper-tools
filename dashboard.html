@@ -27,7 +27,7 @@
     .app-layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
 
     /* ── SIDEBAR ── */
-    .sidebar { width: 220px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; overflow-y: auto; }
+    .sidebar { width: 200px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; overflow-y: auto; }
     .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
     .sidebar-logo-text { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--accent); }
     .sidebar-user { padding: 14px 16px; border-bottom: 1px solid var(--border); }
@@ -56,7 +56,7 @@
 
     /* ── MAIN CONTENT ── */
     .main-content { margin-left: 220px; flex: 1; min-width: 0; }
-    .page { position: relative; z-index: 1; padding: 24px 24px 80px; max-width: 1400px; }
+    .page { position: relative; z-index: 1; padding: 24px 24px 80px; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; }
@@ -199,11 +199,11 @@ async function init() {
   const role = auth.role;
   const perms = auth.perms;
 
-  document.getElementById('navName').textContent = userProfile?.name || '—';
+  document.getElementById('navName').textContent = auth.user?.email?.split('@')[0] || userProfile?.name || '—';
   const roleEl = document.getElementById('navRole');
   roleEl.textContent = (role==='employee'?'Agent':role==='branch'?'Branch':role.charAt(0).toUpperCase()+role.slice(1));
 
-  if (perms.pages?.admin !== false)       document.getElementById('adminBtn').style.display = 'inline-flex';
+  if (role === 'admin')                      document.getElementById('adminBtn').style.display = 'inline-flex';
   if (perms.pages?.form !== false)        document.getElementById('formBtn').style.display = 'inline-flex';
   if (perms.pages?.reports !== false)     document.getElementById('reportsBtn').style.display = 'inline-flex';
   if (perms.pages?.submissions !== false) document.getElementById('submissionsBtn').style.display = 'inline-flex';
@@ -213,27 +213,28 @@ async function init() {
 }
 
 function buildUI(role, perms) {
-  const isManager = role === 'manager' || role === 'admin' || role === 'leader';
+  const isManager  = role === 'manager' || role === 'admin' || role === 'leader';
+  const isEmployee = role === 'employee';
   const canStoreData = perms?.features?.view_store_data !== false;
   const canAdjust    = perms?.features?.manage_adjustments !== false;
   const canAnalytics = perms?.features?.view_analytics !== false;
   const canTargets   = perms?.features?.manage_targets !== false;
   document.getElementById('tabsNav').innerHTML = `
-    ${!isManager ? '<button class="tab-nav-btn active" onclick="switchTab(\'entry\',this)"><span class="tab-icon">📝</span> aily Entry</button>' : ''}
-    ${isManager && canStoreData ? '<button class="tab-nav-btn active" onclick="switchTab(\'storedata\',this)"><span class="tab-icon">📋</span> tore Data</button>' : ''}
-    ${isManager && canAdjust ? '<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)"><span class="tab-icon">📈</span> chievement</button>' : ''}
-    ${canAnalytics ? '<button class="tab-nav-btn" onclick="switchTab(\'analytics\',this)"><span class="tab-icon">📊</span> nalytics</button>' : ''}
-    ${!isManager ? '<button class="tab-nav-btn" onclick="switchTab(\'history\',this)"><span class="tab-icon">📅</span> istory</button>' : ''}
-    ${canTargets ? '<button class="tab-nav-btn" onclick="switchTab(\'targets\',this)"><span class="tab-icon">🎯</span> argets</button>' : ''}
-    <button class="tab-nav-btn" onclick="switchTab(\'calc\',this)"><span class="tab-icon">⚡</span> alculator</button>
+    ${isEmployee ? '<button class="tab-nav-btn active" onclick="switchTab(\'entry\',this)"><span class="tab-icon">📝</span> Daily Entry</button>' : ''}
+    ${isManager && canStoreData ? '<button class="tab-nav-btn active" onclick="switchTab(\'storedata\',this)"><span class="tab-icon">📋</span> Store Data</button>' : ''}
+    ${isManager && canAdjust ? '<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)"><span class="tab-icon">📈</span> Achievement</button>' : ''}
+    ${canAnalytics ? '<button class="tab-nav-btn" onclick="switchTab(\'analytics\',this)"><span class="tab-icon">📊</span> Analytics</button>' : ''}
+    ${isEmployee ? '<button class="tab-nav-btn" onclick="switchTab(\'history\',this)"><span class="tab-icon">📅</span> History</button>' : ''}
+    ${canTargets ? '<button class="tab-nav-btn" onclick="switchTab(\'targets\',this)"><span class="tab-icon">🎯</span> Targets</button>' : ''}
+    <button class="tab-nav-btn" onclick="switchTab(\'calc\',this)"><span class="tab-icon">⚡</span> Calculator</button>
   `;
-  document.getElementById('mainPage').innerHTML = (!isManager ? buildEntryTab() : '') + (isManager ? buildStoreDataTab() : '') + (isManager ? buildAdjustmentTab() : '') + buildAnalyticsTab() + (!isManager ? buildHistoryTab() : '') + buildTargetsTab() + buildCalcTab();
+  document.getElementById('mainPage').innerHTML = (isEmployee ? buildEntryTab() : '') + (isManager ? buildStoreDataTab() : '') + (isManager ? buildAdjustmentTab() : '') + buildAnalyticsTab() + (isEmployee ? buildHistoryTab() : '') + buildTargetsTab() + buildCalcTab();
   populateMonthSelectors();
   const today = new Date(), pad = n => String(n).padStart(2,'0');
   const entryDateEl = document.getElementById('entryDate');
   if (entryDateEl) entryDateEl.value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
   const calcDateEl = document.getElementById('calc_date'); if(calcDateEl) calcDateEl.value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
-  loadTargets(); if(!isManager) { loadHistory(); } loadAnalytics();
+  loadTargets(); if(isEmployee) { loadHistory(); } loadAnalytics();
   if (isManager) {
     loadStoreOverview(); loadStoreData(); loadAdjustment();
     // Set store overview as first active tab for manager
@@ -356,43 +357,56 @@ function buildHistoryTab() { return `<div class="tab-content" id="tab-history">
   <div id="historyContent"><div class="loading">Loading...</div></div>
 </div>`; }
 
-function buildTargetsTab() { return `<div class="tab-content" id="tab-targets">
+function buildTargetsTab() {
+  const isAdmin = userProfile?.role === 'admin';
+  const storeSelector = isAdmin ? `
+    <select id="targetStoreSelector" onchange="loadTargets()" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:8px 14px;min-width:200px;appearance:none;cursor:pointer">
+      <option value="">— Select Store —</option>
+    </select>` : '';
+
+  return `<div class="tab-content" id="tab-targets">
   <div class="target-info"><strong>Monthly Targets</strong> — Set once per month. Used as default in daily entries.</div>
-  <div class="month-selector"><div class="month-picker" id="picker_targetMonth">
+  <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <div class="month-picker" id="picker_targetMonth">
       <button class="month-picker-btn" onclick="changeMonth('targetMonth', -1)">&#8249;</button>
       <span class="month-picker-label" id="label_targetMonth">—</span>
       <button class="month-picker-btn" onclick="changeMonth('targetMonth', 1)">&#8250;</button>
     </div>
-    <input type="month" id="targetMonth" style="display:none!important;position:fixed;width:0;height:0;opacity:0" onchange="loadTargets(); updatePickerLabel('targetMonth')"></div>
-  <div class="category"><div class="category-header">📞 Voice & Consumer Voice</div>
-    <div class="category-body" style="grid-template-columns:1fr 1fr;">
-      <div class="product"><div class="product-label">Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_voice" placeholder="0"></div></div>
-      <div class="product"><div class="product-label">Consumer Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_cv" placeholder="0"></div></div>
-    </div></div>
-  <div class="category"><div class="category-header">⭐ EP</div>
-    <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
-      <div class="product"><div class="product-label">EP Points</div><div class="field"><label>Monthly Target</label><input type="number" id="t_eppts" placeholder="0"></div></div>
-      <div class="product"><div class="product-label">EP Lines</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epln" placeholder="0"></div></div>
-      <div class="product"><div class="product-label">EP Gate</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epgt" placeholder="0"></div></div>
-    </div></div>
-  <div class="category"><div class="category-header">📱 Terminals</div>
-    <div class="category-body" style="grid-template-columns:1fr 1fr;">
-      <div class="product"><div class="product-label">Terminals</div><div class="field"><label>Monthly Target</label><input type="number" id="t_term" placeholder="0"></div></div>
-    </div></div>
-  <div class="category"><div class="category-header">🌐 ADSL & Connectivity</div>
-    <div class="category-body" style="grid-template-columns:1fr 1fr;">
-      <div class="product"><div class="product-label">ADSL</div><div class="field"><label>Monthly Target</label><input type="number" id="t_adsl" placeholder="0"></div></div>
-      <div class="product"><div class="product-label">Connectivity</div><div class="field"><label>Monthly Target</label><input type="number" id="t_conn" placeholder="0"></div></div>
-    </div></div>
-  <button class="btn-calc" style="width:100%" onclick="saveTargets()">💾 Save Targets</button>
-</div>`; }
+    <input type="month" id="targetMonth" style="display:none!important;position:fixed;width:0;height:0;opacity:0" onchange="loadTargets(); updatePickerLabel('targetMonth')">
+    ${storeSelector}
+  </div>
+  <div id="targetsFormContent">
+    <div class="category"><div class="category-header">📞 Voice & Consumer Voice</div>
+      <div class="category-body" style="grid-template-columns:1fr 1fr;">
+        <div class="product"><div class="product-label">Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_voice" placeholder="0"></div></div>
+        <div class="product"><div class="product-label">Consumer Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_cv" placeholder="0"></div></div>
+      </div></div>
+    <div class="category"><div class="category-header">⭐ EP</div>
+      <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="product"><div class="product-label">EP Points</div><div class="field"><label>Monthly Target</label><input type="number" id="t_eppts" placeholder="0"></div></div>
+        <div class="product"><div class="product-label">EP Lines</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epln" placeholder="0"></div></div>
+        <div class="product"><div class="product-label">EP Gate</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epgt" placeholder="0"></div></div>
+      </div></div>
+    <div class="category"><div class="category-header">📱 Terminals</div>
+      <div class="category-body" style="grid-template-columns:1fr 1fr;">
+        <div class="product"><div class="product-label">Terminals</div><div class="field"><label>Monthly Target</label><input type="number" id="t_term" placeholder="0"></div></div>
+      </div></div>
+    <div class="category"><div class="category-header">🌐 ADSL & Connectivity</div>
+      <div class="category-body" style="grid-template-columns:1fr 1fr;">
+        <div class="product"><div class="product-label">ADSL</div><div class="field"><label>Monthly Target</label><input type="number" id="t_adsl" placeholder="0"></div></div>
+        <div class="product"><div class="product-label">Connectivity</div><div class="field"><label>Monthly Target</label><input type="number" id="t_conn" placeholder="0"></div></div>
+      </div></div>
+    <button class="btn-calc" style="width:100%" onclick="saveTargets()">💾 Save Targets</button>
+  </div>
+</div>`;
+}
 
 
 function buildStoreDataTab() {
   const isAdmin = userProfile?.role === 'admin';
   const storeSelector = isAdmin ? `
     <select id="storeSelector" onchange="loadStoreData()" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:8px 14px;min-width:180px;appearance:none;cursor:pointer">
-      <option value="" disabled selected hidden>Pick a store...</option>
+      <option value="__all__" selected>🏢 All Stores</option>
     </select>` : '';
   return `<div class="tab-content" id="tab-storedata">
   <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -465,7 +479,7 @@ async function loadAllStoresSummary(month, startDate, endDate, container) {
       terminal:    t.terminal    + (adj.terminal_adj||0),
     };
     return `<tr>
-      <td style="font-weight:700;text-align:left;padding-left:12px">${store.name}</td>
+      <td style="font-weight:700">${store.name}</td>
       <td>${actual.cv_sales}${adjBadge(t.cv_sales, adj.cv_adj||0)}</td>
       <td>${actual.voice_sales}${adjBadge(t.voice_sales, adj.voice_adj||0)}</td>
       <td>${actual.adsl}${adjBadge(t.adsl, adj.adsl_adj||0)}</td>
@@ -492,16 +506,16 @@ async function loadAllStoresSummary(month, startDate, endDate, container) {
     <div class="card">
       <div class="card-label" style="margin-bottom:14px">🏢 All Stores Summary — ${month}</div>
       <div class="table-wrap">
-        <table>
-          <thead><tr>
-            <th style="text-align:left">Store</th>
+        <table style="width:100%">
+          <thead><tr style="text-align:center">
+            <th>Store</th>
             <th>CV Sales</th><th>Voice Sales</th><th>ADSL</th>
             <th>Connectivity</th><th>EP GAs</th><th>Terminal</th>
             <th>VMT</th><th>RED</th><th>MNP</th>
           </tr></thead>
           <tbody>${rows}</tbody>
           <tfoot><tr style="background:var(--surface)">
-            <td style="font-weight:800;text-align:left;padding-left:12px">Total</td>
+            <td style="font-weight:800">Total</td>
             ${Object.values(totals).map(v => `<td style="font-weight:800;color:var(--accent)">${v}</td>`).join('')}
           </tr></tfoot>
         </table>
@@ -523,10 +537,8 @@ async function loadStoreData() {
   if (isAdmin) {
     const storeSel = document.getElementById('storeSelector');
     if (storeSel && storeSel.options.length === 1) {
-      // Placeholder already in HTML, just add All Stores + stores
-      const allStoresOpt = document.createElement('option');
-      allStoresOpt.value = '__all__'; allStoresOpt.textContent = '🏢 All Stores';
-      storeSel.appendChild(allStoresOpt);
+      // All Stores already in HTML, just add individual stores
+
       const { data: stores } = await sb.from('stores').select('id, name').order('name');
       (stores || []).forEach(s => {
         const opt = document.createElement('option');
@@ -1021,10 +1033,10 @@ function renderAdjustmentTable(editMode) {
 
   const dr = (t, s) => t > 0 ? Math.max(0, Math.ceil((t-s)/daysLeft)) : '—';
 
-  // Edit inputs helper
-  const adjInp = (key, val) => editMode
-    ? `<input type="number" id="adjinp_${key}" value="${val||0}" style="background:var(--bg);border:1px solid var(--accent);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:5px 8px;width:80px;text-align:center">`
-    : `<span style="color:${val>0?'var(--green)':val<0?'var(--red)':'var(--muted)'};font-weight:600">${val>0?'+':''}${val||0}</span>`;
+  // Edit inputs helper — shows editable Sales input in edit mode
+  const salesInp = (key, saleVal) => editMode
+    ? `<input type="number" id="salesinp_${key}" value="${saleVal||0}" style="background:var(--bg);border:1px solid var(--accent);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:5px 8px;width:80px;text-align:center">`
+    : `<span style="font-family:'Syne',sans-serif;font-weight:700">${saleVal}</span>`;
 
   // Boxes HTML
   const boxCls = v => v >= 0.9 ? 'var(--green)' : v >= 0.6 ? 'var(--yellow)' : 'var(--red)';
@@ -1076,7 +1088,6 @@ function renderAdjustmentTable(editMode) {
       </div>
     </div>`;
 
-  // Table rows
   const tableRows = [
     { icon:'📞', label:'Voice Points',   key:'voice', adjKey:'voice_adj',        tgtKey:'voice_target', vs:vs_voice, re:re_voice, w:null  },
     { icon:'🗣️', label:'Consumer Voice', key:'cv',    adjKey:'cv_adj',            tgtKey:'cv_target',    vs:vs_cv,    re:re_cv,    w:0.60, note:cv_factor_lbl },
@@ -1094,9 +1105,8 @@ function renderAdjustmentTable(editMode) {
     return `<tr>
       <td style="font-weight:600">${k.icon} ${k.label}${k.note?`<div style="font-size:10px;color:var(--muted);font-weight:400">${k.note}</div>`:''}</td>
       <td style="color:var(--muted)">${target||'—'}</td>
-      <td style="font-family:'Syne',sans-serif;font-weight:700">${sale}</td>
-      <td>${adjInp(k.adjKey, adjVal)}</td>
-      <td style="font-family:'Syne',sans-serif;font-weight:700;color:var(--accent)">${actual}</td>
+      <td>${salesInp(k.key, actual)}</td>
+      ${!editMode ? `<td><span style="color:${adjVal>0?'var(--green)':adjVal<0?'var(--red)':'var(--muted)'};font-weight:600">${adjVal>0?'+':''}${adjVal||0}</span></td>` : ''}
       <td><span style="font-weight:700;color:${gcls(k.vs)}">${target>0?pctF(k.vs):'—'}</span></td>
       <td><span style="font-weight:700;color:${gcls(k.re)}">${target>0?pctF(k.re):'—'}</span></td>
       <td style="color:var(--muted);font-size:12px">${k.w?(k.w*100).toFixed(0)+'%':'—'}</td>
@@ -1114,7 +1124,7 @@ function renderAdjustmentTable(editMode) {
       <textarea id="adj_notes" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%;min-height:70px;resize:vertical" placeholder="Optional notes...">${adj?.notes||''}</textarea>
     </div>` : `
     <div style="margin-top:14px;text-align:right">
-      <button class="btn-calc" onclick="renderAdjustmentTable(true)">✏️ Edit Adjustments</button>
+      <button class="btn-calc" onclick="renderAdjustmentTable(true)">✏️ Edit Sales</button>
     </div>`;
 
   container.innerHTML = `
@@ -1133,8 +1143,9 @@ function renderAdjustmentTable(editMode) {
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th>KPI</th><th>Target</th><th>Sales</th>
-            <th>Adj</th><th>Actual</th><th>VS%</th><th>RE%</th><th>Weight</th><th>Projection</th>
+            <th>KPI</th><th>Target</th><th>${editMode ? '✏️ Edit Sales' : 'Sales'}</th>
+            ${!editMode ? '<th>Adj</th>' : ''}
+            <th>VS%</th><th>RE%</th><th>Weight</th><th>Projection</th>
           </tr></thead>
           <tbody>${tableRows}</tbody>
         </table>
@@ -1144,24 +1155,28 @@ function renderAdjustmentTable(editMode) {
 }
 
 async function saveAdjustment() {
-  const { month } = adjCurrentData;
+  const { month, sales } = adjCurrentData;
   const g = id => parseFloat(document.getElementById(id)?.value) || 0;
+
+  // adj = new sales value entered - original form sales
   const adj = {
     store_id:         document.getElementById('adjStoreSelector')?.value || userProfile.store_id,
     user_id:          currentUser.id,
     month,
-    cv_adj:           g('adjinp_cv_adj'),
-    voice_adj:        g('adjinp_voice_adj'),
-    adsl_adj:         g('adjinp_adsl_adj'),
-    connectivity_adj: g('adjinp_connectivity_adj'),
-    ep_adj:           g('adjinp_ep_adj'),
-    terminal_adj:     g('adjinp_terminal_adj'),
+    cv_adj:           g('salesinp_cv')   - (sales.cv   || 0),
+    voice_adj:        g('salesinp_voice') - (sales.voice || 0),
+    adsl_adj:         g('salesinp_adsl')  - (sales.adsl  || 0),
+    connectivity_adj: g('salesinp_conn')  - (sales.conn  || 0),
+    ep_adj:           g('salesinp_ep')   - (sales.ep   || 0),
+    epln_adj:         g('salesinp_epln')  - (sales.epln  || 0),
+    epgt_adj:         g('salesinp_epgt')  - (sales.epgt  || 0),
+    terminal_adj:     g('salesinp_term')  - (sales.term  || 0),
     notes:            document.getElementById('adj_notes')?.value || '',
     updated_at:       new Date().toISOString(),
   };
   const { error } = await sb.from('store_adjustments').upsert(adj, { onConflict: 'store_id,month' });
   if(error) return showToast('❌ ' + error.message);
-  showToast('✓ Adjustment saved!');
+  showToast('✓ Saved!');
   await loadAdjustment();
 }
 
@@ -1522,8 +1537,36 @@ async function handleLogout() { RPMAuth.logout(); }
 async function loadTargets() {
   const sel = document.getElementById('targetMonth'); if (!sel) return;
   const month = sel.value;
+  const isAdmin = userProfile?.role === 'admin';
 
-  // Try by user_id first, then by store_id
+  // Admin: populate store dropdown if empty, then load by selected store
+  if (isAdmin) {
+    const storeSel = document.getElementById('targetStoreSelector');
+    if (storeSel && storeSel.options.length === 1) {
+      const { data: stores } = await sb.from('stores').select('id, name').order('name');
+      (stores || []).forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id; opt.textContent = s.name;
+        storeSel.appendChild(opt);
+      });
+    }
+    const storeId = storeSel?.value;
+    if (!storeId) {
+      // Clear fields if no store selected
+      ['t_voice','t_cv','t_eppts','t_epln','t_epgt','t_term','t_adsl','t_conn'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
+      return;
+    }
+    const { data } = await sb.from('monthly_targets').select('*').eq('store_id', storeId).eq('month', month).order('created_at', {ascending: false}).limit(1);
+    const tgt = data?.[0] || null;
+    monthlyTargets = tgt || {};
+    const map = { t_voice:'voice_target', t_cv:'cv_target', t_eppts:'eppts_target', t_epln:'epln_target', t_epgt:'epgt_target', t_term:'term_target', t_adsl:'adsl_target', t_conn:'conn_target' };
+    Object.entries(map).forEach(([id, key]) => { const el = document.getElementById(id); if (el) el.value = tgt?.[key] || ''; });
+    return;
+  }
+
+  // Non-admin: try user_id first, then store_id
   let data = null;
   const { data: byUser } = await sb.from('monthly_targets').select('*').eq('user_id', currentUser.id).eq('month', month).maybeSingle();
   if (byUser) {
@@ -1542,7 +1585,33 @@ async function loadTargets() {
 async function saveTargets() {
   const month = document.getElementById('targetMonth').value;
   const g = id => parseFloat(document.getElementById(id)?.value) || 0;
-  const targets = { user_id: currentUser.id, month, store_id: userProfile?.store_id || null, voice_target: g('t_voice'), cv_target: g('t_cv'), eppts_target: g('t_eppts'), epln_target: g('t_epln'), epgt_target: g('t_epgt'), term_target: g('t_term'), adsl_target: g('t_adsl'), conn_target: g('t_conn') };
+  const isAdmin = userProfile?.role === 'admin';
+
+  let storeId = userProfile?.store_id || null;
+
+  if (isAdmin) {
+    const storeSel = document.getElementById('targetStoreSelector');
+    storeId = storeSel?.value || null;
+    if (!storeId) return showToast('⚠️ Please select a store first');
+    const targets = {
+      user_id: currentUser.id, month, store_id: storeId,
+      voice_target: g('t_voice'), cv_target: g('t_cv'),
+      eppts_target: g('t_eppts'), epln_target: g('t_epln'), epgt_target: g('t_epgt'),
+      term_target: g('t_term'), adsl_target: g('t_adsl'), conn_target: g('t_conn')
+    };
+    const { error } = await sb.from('monthly_targets').upsert(targets, { onConflict: 'store_id,month' });
+    if (error) return showToast('❌ ' + error.message);
+    monthlyTargets = targets;
+    showToast('✓ Targets saved!');
+    return;
+  }
+
+  const targets = {
+    user_id: currentUser.id, month, store_id: storeId,
+    voice_target: g('t_voice'), cv_target: g('t_cv'),
+    eppts_target: g('t_eppts'), epln_target: g('t_epln'), epgt_target: g('t_epgt'),
+    term_target: g('t_term'), adsl_target: g('t_adsl'), conn_target: g('t_conn')
+  };
   const { error } = await sb.from('monthly_targets').upsert(targets, { onConflict: 'user_id,month' });
   if (error) return showToast('❌ ' + error.message);
   monthlyTargets = targets; await fillEntryTargets(); showToast('✓ Targets saved!');

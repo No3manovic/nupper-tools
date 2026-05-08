@@ -6,6 +6,7 @@
   <title>NU Area · Daily Sales Report</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -21,62 +22,9 @@
     input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
     input[type=number] { -moz-appearance: textfield; }
 
-    /* ── LOGIN SCREEN ── */
-    .login-screen {
-      position: fixed; inset: 0; background: var(--bg);
-      display: flex; align-items: center; justify-content: center;
-      z-index: 200; padding: 20px;
-    }
-    .login-box {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 20px; padding: 36px 32px; width: 100%; max-width: 400px;
-      position: relative; z-index: 1;
-    }
-    .login-logo { text-align: center; margin-bottom: 32px; }
-    .login-logo-icon {
-      width: 52px; height: 52px; margin: 0 auto 14px;
-      background: linear-gradient(135deg, rgba(247,195,79,0.15), rgba(247,195,79,0.05));
-      border: 1px solid rgba(247,195,79,0.25); border-radius: 14px;
-      display: flex; align-items: center; justify-content: center; font-size: 22px;
-    }
-    .login-logo h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--text); }
-    .login-logo p { font-size: 12px; color: var(--muted); margin-top: 5px; }
-    .lfield { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-    .lfield label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-    .lfield input {
-      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
-      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px;
-      padding: 11px 14px; width: 100%; transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .lfield input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
-    .lfield input::placeholder { color: var(--muted); opacity: 0.5; }
-    .lbtn {
-      width: 100%; padding: 13px;
-      background: linear-gradient(135deg, var(--accent), #d4a030);
-      border: none; border-radius: 12px; color: #0a0a0a;
-      font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
-      cursor: pointer; transition: opacity 0.2s, transform 0.15s; margin-top: 6px;
-    }
-    .lbtn:hover { opacity: 0.9; transform: translateY(-1px); }
-    .lbtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-    .lerr {
-      background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.2);
-      border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--red);
-      margin-top: 12px; display: none;
-    }
-    .lerr.show { display: block; }
-
     /* ── MAIN APP ── */
     .app { display: none; }
     .page { position: relative; z-index: 1; max-width: 580px; margin: 0 auto; padding: 20px 16px 80px; }
-
-    /* Nav */
-    .nav-links { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 20px; }
-    .nav-links-left { display: flex; gap: 8px; }
-    .nav-link { font-size: 12px; color: var(--muted); text-decoration: none; padding: 6px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; transition: all 0.2s; }
-    .nav-link:hover { border-color: var(--border-hover); color: var(--text); }
-    .btn-logout { font-size: 12px; color: var(--red); background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.15); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
-    .btn-logout:hover { background: rgba(255,68,68,0.15); }
 
     /* User badge */
     .user-badge {
@@ -153,38 +101,9 @@
 <div class="glow"></div>
 <div class="glow2"></div>
 
-<!-- ── LOGIN SCREEN ── -->
-<div class="login-screen" id="loginScreen">
-  <div class="login-box">
-    <div class="login-logo">
-      <div class="login-logo-icon">📊</div>
-      <h2>Daily Sales Report</h2>
-      <p>NU Area — North Upper Egypt</p>
-    </div>
-    <div class="lfield">
-      <label>Username</label>
-      <input type="text" id="loginEmail" placeholder="El-Menya" autocomplete="username" autocapitalize="off">
-    </div>
-    <div class="lfield">
-      <label>Password</label>
-      <input type="password" id="loginPass" placeholder="••••••••">
-    </div>
-    <button class="lbtn" id="loginBtn" onclick="handleLogin()">Login →</button>
-    <div class="lerr" id="loginErr"></div>
-  </div>
-</div>
-
 <!-- ── MAIN APP ── -->
-<div class="app" id="mainApp">
+<div class="app" id="mainApp" style="display:none">
   <div class="page">
-    <div class="nav-links">
-      <div class="nav-links-left">
-        <a href="dashboard.html" class="nav-link">← Dashboard</a>
-        <a href="reports.html" class="nav-link">📋 Reports</a>
-      </div>
-      <button class="btn-logout" onclick="handleLogout()">🚪 Logout</button>
-    </div>
-
     <!-- User badge -->
     <div class="user-badge" id="userBadge" style="display:none">
       <span class="user-badge-icon">🏪</span>
@@ -380,10 +299,7 @@
 </div>
 
 <script>
-  const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
-  const { createClient } = supabase;
-  const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+  const sb = RPMAuth.getSb();
 
   // Store accounts — email prefix maps to store name
   const STORE_ACCOUNTS = {
@@ -406,54 +322,23 @@
 
   // ── INIT ──
   async function init() {
-    const { data: { session } } = await sb.auth.getSession();
-    if (session?.user) {
-      currentUser = session.user;
-      showApp();
-    } else {
-      showLogin();
-    }
-  }
-
-  function showLogin() {
-    document.getElementById('loginScreen').style.display = 'flex';
-    document.getElementById('mainApp').style.display = 'none';
+    const auth = await RPMAuth.init('form');
+    if (!auth) return;
+    currentUser = auth.user;
+    RPMAuth.buildSidebar('form');
+    showApp();
   }
 
   function showApp() {
-    document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('mainApp').style.display = 'block';
     document.getElementById('mainApp').classList.add('app');
     setupStoreField();
     setTodayDate();
   }
 
-  // ── LOGIN ──
-  async function handleLogin() {
-    const raw   = document.getElementById('loginEmail').value.trim();
-    const pass  = document.getElementById('loginPass').value;
-    const err   = document.getElementById('loginErr');
-    const btn   = document.getElementById('loginBtn');
-    err.classList.remove('show');
-    if (!raw || !pass) { err.textContent = 'Please fill in all fields'; err.classList.add('show'); return; }
-
-    // If user typed a full email keep it, otherwise append domain (lowercase)
-    const email = raw.includes('@') ? raw.toLowerCase() : `${raw.toLowerCase()}@vodafone-nu.com`;
-
-    btn.disabled = true; btn.textContent = 'Logging in...';
-    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
-    btn.disabled = false; btn.textContent = 'Login →';
-    if (error) { err.textContent = 'Invalid username or password'; err.classList.add('show'); return; }
-    currentUser = data.user;
-    showApp();
-  }
-
-  // ── LOGOUT ──
+  // ── LOGOUT ── (kept for any inline calls, delegates to RPMAuth)
   async function handleLogout() {
-    await sb.auth.signOut();
-    currentUser = null;
-    lockedStore = null;
-    showLogin();
+    RPMAuth.logout();
   }
 
   // ── SETUP STORE FIELD ──
