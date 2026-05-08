@@ -314,7 +314,7 @@ function buildAnalyticsTab() {
       </select>
     </div>` : '';
   return `<div class="tab-content" id="tab-analytics">
-  <div class="month-selector"><select id="analyticsMonth" onchange="loadAnalytics()"></select></div>
+  <div class="month-selector"><input type="month" id="analyticsMonth" onchange="loadAnalytics()"></div>
   ${viewSelector}
   <div id="analyticsContent"><div class="loading">Loading...</div></div>
 </div>`;
@@ -362,7 +362,7 @@ function buildStoreDataTab() {
     </div>` : '';
   return `<div class="tab-content" id="tab-storedata">
   <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-    <select id="storeDataMonth" onchange="loadStoreData()"></select>
+    <input type="month" id="storeDataMonth" onchange="loadStoreData()">
     ${storeSelector}
   </div>
   <div id="storeDataContent"><div class="loading">Loading...</div></div>
@@ -372,7 +372,7 @@ function buildStoreDataTab() {
 function buildAdjustmentTab() {
   return `<div class="tab-content" id="tab-adjustment">
   <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-    <select id="adjMonth" onchange="loadAdjustment()"></select>
+    <input type="month" id="adjMonth" onchange="loadAdjustment()">
     <select id="adjStoreSelector" onchange="loadAdjustment()" style="min-width:180px">
       <option value="__all__">🏢 All Stores</option>
     </select>
@@ -535,11 +535,13 @@ async function loadAllStoresAchievement(month, startDate, endDate, container) {
   const dayOfMonth = isCurrentMonth ? today.getDate() : monthDays;
   const daysLeft = Math.max(1, monthDays - dayOfMonth);
   const dayRatio = dayOfMonth / monthDays;
+  const pad = n => String(n).padStart(2,'0');
+  const realEndDate = `${year}-${pad(parseInt(mon))}-${pad(monthDays)}`;
 
   // Fetch all stores, reports, adjustments, targets
   const [storesRes, reportsRes, adjsRes, tgtsRes] = await Promise.all([
     sb.from('stores').select('id, name').order('name').then(r => r.data || []),
-    sb.from('daily_sales_reports').select('*').eq('shift','final_day').gte('date',startDate).lte('date',endDate).then(r => r.data || []),
+    sb.from('daily_sales_reports').select('*').eq('shift','final_day').gte('date',startDate).lte('date',realEndDate).then(r => r.data || []),
     sb.from('store_adjustments').select('*').eq('month',month).then(r => r.data || []),
     sb.from('monthly_targets').select('*').eq('month',month).then(r => r.data || []),
   ]);
@@ -1315,15 +1317,11 @@ function runCalc() {
 }
 
 function populateMonthSelectors() {
-  const months = [];
   const now = new Date();
-  for (let i = 0; i < 6; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push({ val: `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`, label: d.toLocaleString('en', { month: 'long', year: 'numeric' }) });
-  }
-  ['analyticsMonth','historyMonth','targetMonth','storeMonth','storeDataMonth','adjMonth'].forEach(id => {
-    const sel = document.getElementById(id);
-    if (sel) sel.innerHTML = months.map(m => `<option value="${m.val}">${m.label}</option>`).join('');
+  const val = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  ['analyticsMonth','historyMonth','targetMonth','storeMonth','storeDataMonth','adjMonth','targetsMonth'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
   });
 }
 
