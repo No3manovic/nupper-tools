@@ -276,35 +276,19 @@ const RPMAuth = (() => {
   // Attach responsive mobile behavior to an existing .sidebar element in the page
   // Call this from pages that have their own hardcoded sidebar HTML
   function initResponsiveSidebar() {
+    // Make sure the sidebar has the correct id
     const sidebar = document.querySelector('.sidebar');
     if (!sidebar) return;
+    if (!sidebar.id) sidebar.id = 'rpmSidebar';
 
-    // Inject mobile styles if not already present
+    // Inject mobile styles (only once)
     if (!document.getElementById('rpm-mobile-styles')) {
       const style = document.createElement('style');
       style.id = 'rpm-mobile-styles';
       style.textContent = `
-        @media (max-width: 768px) {
-          .sidebar {
-            transform: translateX(-100%);
-            transition: transform 0.25s ease !important;
-            z-index: 200 !important;
-            box-shadow: 4px 0 24px rgba(0,0,0,0.5);
-          }
-          .sidebar.open { transform: translateX(0) !important; }
-          .rpm-hamburger { display: flex !important; }
-          .rpm-mobile-topbar { display: flex !important; }
-          .main-content, .main-content { margin-left: 0 !important; padding-top: 56px; }
-          .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-          .summary-grid, .perf-grid, .stats-grid { grid-template-columns: repeat(2, 1fr) !important; }
-          .store-grid { grid-template-columns: 1fr 1fr !important; }
-          .rpm-nav-btn, .tab-nav-btn { padding: 14px 20px !important; }
-        }
-        @media (max-width: 420px) {
-          .summary-grid, .perf-grid, .stats-grid { grid-template-columns: 1fr 1fr !important; }
-        }
         .rpm-hamburger {
-          display: none; position: fixed; top: 12px; left: 12px; z-index: 300;
+          display: none;
+          position: fixed; top: 12px; left: 12px; z-index: 300;
           width: 40px; height: 40px; background: #0f0f1a;
           border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
           align-items: center; justify-content: center; cursor: pointer;
@@ -335,20 +319,28 @@ const RPMAuth = (() => {
           margin-left: auto; font-size: 12px; color: #5a5a7a;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px;
         }
+        @media (max-width: 768px) {
+          #rpmSidebar {
+            transform: translateX(-100%);
+            transition: transform 0.25s ease !important;
+            z-index: 200 !important;
+            width: 240px !important;
+            box-shadow: 4px 0 24px rgba(0,0,0,0.5);
+          }
+          #rpmSidebar.open { transform: translateX(0) !important; }
+          .rpm-hamburger { display: flex !important; }
+          .rpm-mobile-topbar { display: flex !important; }
+        }
       `;
       document.head.appendChild(style);
     }
-
-    // Add id if missing so rpmToggleSidebar can find it
-    if (!sidebar.id) sidebar.id = 'rpmSidebar';
-    else if (sidebar.id !== 'rpmSidebar') sidebar.id = 'rpmSidebar';
 
     // Hamburger button
     if (!document.querySelector('.rpm-hamburger')) {
       const hamburger = document.createElement('button');
       hamburger.className = 'rpm-hamburger';
       hamburger.setAttribute('aria-label', 'Open menu');
-      hamburger.innerHTML = `<span></span><span></span><span></span>`;
+      hamburger.innerHTML = '<span></span><span></span><span></span>';
       hamburger.onclick = rpmToggleSidebar;
       document.body.appendChild(hamburger);
     }
@@ -367,19 +359,16 @@ const RPMAuth = (() => {
       const name = _user?.email?.split('@')[0] || _profile?.name || '—';
       const topbar = document.createElement('div');
       topbar.className = 'rpm-mobile-topbar';
-      topbar.innerHTML = `
-        <div class="rpm-mobile-topbar-title">⚡ RPM</div>
-        <div class="rpm-mobile-topbar-user">${name}</div>
-      `;
+      topbar.innerHTML = '<div class="rpm-mobile-topbar-title">⚡ RPM</div><div class="rpm-mobile-topbar-user">' + name + '</div>';
       document.body.appendChild(topbar);
     }
 
-    // Close sidebar when any nav link inside it is clicked
-    sidebar.querySelectorAll('a, button:not(.btn-logout)').forEach(el => {
-      el.addEventListener('click', () => {
-        // Only close on mobile
-        if (window.innerWidth <= 768) rpmCloseSidebar();
-      });
+    // Close sidebar when a nav link is clicked on mobile
+    sidebar.querySelectorAll('a').forEach(el => {
+      el.addEventListener('click', () => { if (window.innerWidth <= 768) rpmCloseSidebar(); });
+    });
+    sidebar.querySelectorAll('.tab-nav-btn').forEach(el => {
+      el.addEventListener('click', () => { if (window.innerWidth <= 768) rpmCloseSidebar(); });
     });
   }
 
@@ -388,7 +377,7 @@ const RPMAuth = (() => {
 
 // Global sidebar helpers (called from onclick in HTML)
 function rpmToggleSidebar() {
-  const s = document.getElementById('rpmSidebar');
+  const s = document.getElementById('rpmSidebar') || document.querySelector('.sidebar');
   const o = document.getElementById('rpmOverlay');
   if (!s) return;
   const isOpen = s.classList.contains('open');
@@ -396,7 +385,7 @@ function rpmToggleSidebar() {
   if (o) o.classList.toggle('open', !isOpen);
 }
 function rpmCloseSidebar() {
-  const s = document.getElementById('rpmSidebar');
+  const s = document.getElementById('rpmSidebar') || document.querySelector('.sidebar');
   const o = document.getElementById('rpmOverlay');
   if (s) s.classList.remove('open');
   if (o) o.classList.remove('open');
