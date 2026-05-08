@@ -500,7 +500,7 @@ async function loadStoreData() {
   // Load stores for admin selector
   if (isAdmin) {
     const storeSel = document.getElementById('storeSelector');
-    if (storeSel && storeSel.options.length === 1) {
+    if (storeSel && storeSel.options.length === 0) {
       // Placeholder already in HTML, just add All Stores + stores
       const allStoresOpt = document.createElement('option');
       allStoresOpt.value = '__all__'; allStoresOpt.textContent = '🏢 All Stores';
