@@ -367,14 +367,9 @@ function buildTargetsTab() { return `<div class="tab-content" id="tab-targets">
 function buildStoreDataTab() {
   const isAdmin = userProfile?.role === 'admin';
   const storeSelector = isAdmin ? `
-    <div class="custom-select" id="storeSelectorWrap">
-      <div class="custom-select-trigger" onclick="toggleCustomSelect('storeSelectorWrap')">
-        <span id="storeSelectorLabel">Pick a store...</span>
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-      </div>
-      <div class="custom-select-menu" id="storeSelectorMenu"></div>
-    </div>
-    <input type="hidden" id="storeSelector">` : '';
+    <select id="storeSelector" onchange="loadStoreData()" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:8px 14px;min-width:180px;appearance:none;cursor:pointer">
+      <option value="" disabled selected hidden>Pick a store...</option>
+    </select>` : '';
   return `<div class="tab-content" id="tab-storedata">
   <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <div class="month-picker" id="picker_storeDataMonth">
@@ -503,32 +498,23 @@ async function loadStoreData() {
   // Load stores for admin selector
   if (isAdmin) {
     const storeSel = document.getElementById('storeSelector');
-    const storeMenu = document.getElementById('storeSelectorMenu');
-    if (storeMenu && storeMenu.children.length === 0) {
+    if (storeSel && storeSel.options.length === 1) {
       // Placeholder already in HTML, just add All Stores + stores
       const allStoresOpt = document.createElement('option');
       allStoresOpt.value = '__all__'; allStoresOpt.textContent = '🏢 All Stores';
       storeSel.appendChild(allStoresOpt);
-      // All Stores option
-      const allDiv = document.createElement('div');
-      allDiv.className = 'custom-select-option';
-      allDiv.textContent = '🏢 All Stores';
-      allDiv.dataset.value = '__all__';
-      allDiv.onclick = () => selectCustomOption('storeSelectorWrap', '__all__', '🏢 All Stores', 'storeSelector', loadStoreData);
-      storeMenu.appendChild(allDiv);
-      // Store options
+      const allOpt = document.createElement('option');
+      allOpt.value = '__all__'; allOpt.textContent = '🏢 All Stores';
+      storeSel.appendChild(allOpt);
       const { data: stores } = await sb.from('stores').select('id, name').order('name');
-      (stores || []).forEach((s, i) => {
-        const div = document.createElement('div');
-        div.className = 'custom-select-option' + (i === 0 ? ' divider' : '');
-        div.textContent = s.name;
-        div.dataset.value = s.name;
-        div.onclick = () => selectCustomSelect('storeSelectorWrap', s.name, s.name, 'storeSelector', loadStoreData);
-        if (s.id === userProfile?.store_id) div.classList.add('selected');
-        storeMenu.appendChild(div);
+      (stores || []).forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.name; opt.textContent = s.name;
+        if (s.id === userProfile?.store_id) opt.selected = true;
+        storeSel.appendChild(opt);
       });
     }
-    const selectedStore = document.getElementById('storeSelector')?.value || '';
+    const selectedStore = storeSel?.value || '';
     if (!selectedStore) {
       container.innerHTML = `<div class="empty"><div class="empty-icon">🏪</div><p>Select a store to view data.</p></div>`;
       return;
