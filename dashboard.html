@@ -367,11 +367,14 @@ function buildTargetsTab() { return `<div class="tab-content" id="tab-targets">
 function buildStoreDataTab() {
   const isAdmin = userProfile?.role === 'admin';
   const storeSelector = isAdmin ? `
-    <div class="month-selector" style="margin-bottom:0">
-      <select id="storeSelector" onchange="loadStoreData()" style="min-width:160px">
-        <option value="">All Stores</option>
-      </select>
-    </div>` : '';
+    <div class="custom-select" id="storeSelectorWrap">
+      <div class="custom-select-trigger" onclick="toggleCustomSelect('storeSelectorWrap')">
+        <span id="storeSelectorLabel">Pick a store...</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </div>
+      <div class="custom-select-menu" id="storeSelectorMenu"></div>
+    </div>
+    <input type="hidden" id="storeSelector">` : '';
   return `<div class="tab-content" id="tab-storedata">
   <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <div class="month-picker" id="picker_storeDataMonth">
