@@ -403,6 +403,79 @@ async function getAdjustment(storeId, month) {
   return data || {};
 }
 
+async function loadAllStoresSummary(month, startDate, endDate, container) {
+  container.innerHTML = '<div class="loading">Loading all stores...</div>';
+  const pad = n => String(n).padStart(2,'0');
+  const [year, mon] = month.split('-');
+  const monthDays = new Date(parseInt(year), parseInt(mon), 0).getDate();
+  const realEnd = `${year}-${pad(parseInt(mon))}-${pad(monthDays)}`;
+
+  const [storesRes, reportsRes, adjsRes] = await Promise.all([
+    sb.from('stores').select('id, name').order('name').then(r => r.data || []),
+    sb.from('daily_sales_reports').select('*').eq('shift','final_day').gte('date',startDate).lte('date',realEnd).then(r => r.data || []),
+    sb.from('store_adjustments').select('*').eq('month',month).then(r => r.data || []),
+  ]);
+
+  const adjBadge = (v, a) => a ? `<span style="font-size:10px;color:${a>0?'var(--green)':'var(--red)'}"> (${a>0?'+':''}${a})</span>` : '';
+
+  const rows = storesRes.map(store => {
+    const rpts = reportsRes.filter(r => r.store_name === store.name);
+    let t = {cv_sales:0,voice_sales:0,adsl:0,connectivity:0,ep_gas:0,terminal:0,vmt:0,red:0,mnp:0};
+    rpts.forEach(r => { Object.keys(t).forEach(k => { t[k] += r[k]||0; }); });
+    const adj = adjsRes.find(a => a.store_id === store.id) || {};
+    const actual = {
+      cv_sales:    t.cv_sales    + (adj.cv_adj||0),
+      voice_sales: t.voice_sales + (adj.voice_adj||0),
+      adsl:        t.adsl        + (adj.adsl_adj||0),
+      connectivity:t.connectivity+ (adj.connectivity_adj||0),
+      ep_gas:      t.ep_gas      + (adj.ep_adj||0),
+      terminal:    t.terminal    + (adj.terminal_adj||0),
+    };
+    return `<tr>
+      <td style="font-weight:700;text-align:left;padding-left:12px">${store.name}</td>
+      <td>${actual.cv_sales}${adjBadge(t.cv_sales, adj.cv_adj||0)}</td>
+      <td>${actual.voice_sales}${adjBadge(t.voice_sales, adj.voice_adj||0)}</td>
+      <td>${actual.adsl}${adjBadge(t.adsl, adj.adsl_adj||0)}</td>
+      <td>${actual.connectivity}${adjBadge(t.connectivity, adj.connectivity_adj||0)}</td>
+      <td>${actual.ep_gas}${adjBadge(t.ep_gas, adj.ep_adj||0)}</td>
+      <td>${actual.terminal}${adjBadge(t.terminal, adj.terminal_adj||0)}</td>
+      <td>${t.vmt}</td><td>${t.red}</td><td>${t.mnp}</td>
+    </tr>`;
+  }).join('');
+
+  // Totals row
+  let totals = {cv_sales:0,voice_sales:0,adsl:0,connectivity:0,ep_gas:0,terminal:0,vmt:0,red:0,mnp:0};
+  reportsRes.forEach(r => { Object.keys(totals).forEach(k => { totals[k] += r[k]||0; }); });
+  adjsRes.forEach(a => {
+    totals.cv_sales    += a.cv_adj||0;
+    totals.voice_sales += a.voice_adj||0;
+    totals.adsl        += a.adsl_adj||0;
+    totals.connectivity+= a.connectivity_adj||0;
+    totals.ep_gas      += a.ep_adj||0;
+    totals.terminal    += a.terminal_adj||0;
+  });
+
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-label" style="margin-bottom:14px">🏢 All Stores Summary — ${month}</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th style="text-align:left">Store</th>
+            <th>CV Sales</th><th>Voice Sales</th><th>ADSL</th>
+            <th>Connectivity</th><th>EP GAs</th><th>Terminal</th>
+            <th>VMT</th><th>RED</th><th>MNP</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+          <tfoot><tr style="background:var(--surface)">
+            <td style="font-weight:800;text-align:left;padding-left:12px">Total</td>
+            ${Object.values(totals).map(v => `<td style="font-weight:800;color:var(--accent)">${v}</td>`).join('')}
+          </tr></tfoot>
+        </table>
+      </div>
+    </div>`;
+}
+
 async function loadStoreData() {
   const sel = document.getElementById('storeDataMonth'); if(!sel) return;
   const month = sel.value, [year,mon] = month.split('-');
@@ -417,16 +490,24 @@ async function loadStoreData() {
   if (isAdmin) {
     const storeSel = document.getElementById('storeSelector');
     if (storeSel && storeSel.options.length === 1) {
+      const allOpt = document.createElement('option');
+      allOpt.value = '__all__'; allOpt.textContent = '🏢 All Stores';
+      storeSel.appendChild(allOpt);
       const { data: stores } = await sb.from('stores').select('id, name').order('name');
       (stores || []).forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.name; opt.textContent = s.name;
+        if (s.id === userProfile?.store_id) opt.selected = true;
         storeSel.appendChild(opt);
       });
     }
     const selectedStore = storeSel?.value || '';
     if (!selectedStore) {
       container.innerHTML = `<div class="empty"><div class="empty-icon">🏪</div><p>Select a store to view data.</p></div>`;
+      return;
+    }
+    if (selectedStore === '__all__') {
+      await loadAllStoresSummary(month, startDate, endDate, container);
       return;
     }
     storeName = selectedStore;
