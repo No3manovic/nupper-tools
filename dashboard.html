@@ -314,7 +314,12 @@ function buildAnalyticsTab() {
       </select>
     </div>` : '';
   return `<div class="tab-content" id="tab-analytics">
-  <div class="month-selector"><input type="month" id="analyticsMonth" onchange="loadAnalytics()"></div>
+  <div class="month-selector"><div class="month-picker" id="picker_analyticsMonth">
+      <button class="month-picker-btn" onclick="changeMonth('analyticsMonth', -1)">&#8249;</button>
+      <span class="month-picker-label" id="label_analyticsMonth" onclick="document.getElementById('analyticsMonth').showPicker?document.getElementById('analyticsMonth').showPicker():null"></span>
+      <button class="month-picker-btn" onclick="changeMonth('analyticsMonth', 1)">&#8250;</button>
+      <input type="month" id="analyticsMonth" onchange="loadAnalytics(); updatePickerLabel('analyticsMonth')">
+    </div></div>
   ${viewSelector}
   <div id="analyticsContent"><div class="loading">Loading...</div></div>
 </div>`;
@@ -362,7 +367,12 @@ function buildStoreDataTab() {
     </div>` : '';
   return `<div class="tab-content" id="tab-storedata">
   <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-    <input type="month" id="storeDataMonth" onchange="loadStoreData()">
+    <div class="month-picker" id="picker_storeDataMonth">
+      <button class="month-picker-btn" onclick="changeMonth('storeDataMonth', -1)">&#8249;</button>
+      <span class="month-picker-label" id="label_storeDataMonth" onclick="document.getElementById('storeDataMonth').showPicker?document.getElementById('storeDataMonth').showPicker():null"></span>
+      <button class="month-picker-btn" onclick="changeMonth('storeDataMonth', 1)">&#8250;</button>
+      <input type="month" id="storeDataMonth" onchange="loadStoreData(); updatePickerLabel('storeDataMonth')">
+    </div>
     ${storeSelector}
   </div>
   <div id="storeDataContent"><div class="loading">Loading...</div></div>
@@ -372,7 +382,12 @@ function buildStoreDataTab() {
 function buildAdjustmentTab() {
   return `<div class="tab-content" id="tab-adjustment">
   <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-    <input type="month" id="adjMonth" onchange="loadAdjustment()">
+    <div class="month-picker" id="picker_adjMonth">
+      <button class="month-picker-btn" onclick="changeMonth('adjMonth', -1)">&#8249;</button>
+      <span class="month-picker-label" id="label_adjMonth" onclick="document.getElementById('adjMonth').showPicker?document.getElementById('adjMonth').showPicker():null"></span>
+      <button class="month-picker-btn" onclick="changeMonth('adjMonth', 1)">&#8250;</button>
+      <input type="month" id="adjMonth" onchange="loadAdjustment(); updatePickerLabel('adjMonth')">
+    </div>
     <select id="adjStoreSelector" onchange="loadAdjustment()" style="min-width:180px">
       <option value="__all__">🏢 All Stores</option>
     </select>
@@ -1316,12 +1331,31 @@ function runCalc() {
   container.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
+function updatePickerLabel(id) {
+  const el = document.getElementById(id);
+  const lbl = document.getElementById('label_' + id);
+  if (!el || !lbl || !el.value) return;
+  const [y, m] = el.value.split('-');
+  const d = new Date(parseInt(y), parseInt(m)-1, 1);
+  lbl.textContent = d.toLocaleString('en', { month: 'long', year: 'numeric' });
+}
+
+function changeMonth(id, delta) {
+  const el = document.getElementById(id);
+  if (!el || !el.value) return;
+  const [y, m] = el.value.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  el.value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  updatePickerLabel(id);
+  el.dispatchEvent(new Event('change'));
+}
+
 function populateMonthSelectors() {
   const now = new Date();
   const val = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
   ['analyticsMonth','historyMonth','targetMonth','storeMonth','storeDataMonth','adjMonth','targetsMonth'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.value = val;
+    if (el) { el.value = val; updatePickerLabel(id); }
   });
 }
 
