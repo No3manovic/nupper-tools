@@ -1,6 +1,5 @@
-const CACHE_NAME = 'rpm-v1';
+const CACHE_NAME = 'rpm-v2';
 const STATIC_ASSETS = [
-  '/',
   '/index.html',
   '/dashboard.html',
   '/form.html',
@@ -8,10 +7,10 @@ const STATIC_ASSETS = [
   '/submissions.html',
   '/admin.html',
   '/auth.js',
-  '/manifest.json'
+  '/manifest.json',
+  '/icon-192.png'
 ];
 
-// Install — cache static files
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS))
@@ -19,7 +18,6 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 
-// Activate — delete old caches
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
@@ -29,16 +27,18 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Fetch — network first, fallback to cache
 self.addEventListener('fetch', e => {
-  // Skip non-GET and supabase API calls (always need fresh data)
+  const url = new URL(e.request.url);
+
+  // Only handle http/https — skip chrome-extension and others
+  if (!url.protocol.startsWith('http')) return;
   if (e.request.method !== 'GET') return;
-  if (e.request.url.includes('supabase.co')) return;
+  // Skip Supabase API calls
+  if (url.hostname.includes('supabase.co')) return;
 
   e.respondWith(
     fetch(e.request)
       .then(res => {
-        // Update cache with fresh response
         const clone = res.clone();
         caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone));
         return res;
