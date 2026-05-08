@@ -156,6 +156,11 @@
       .store-grid { grid-template-columns: 1fr 1fr; }
       .nav-links { display: none; }
     }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); transition: transform 0.25s ease; z-index: 200; }
+      .sidebar.open { transform: translateX(0); }
+      .main-content { margin-left: 0 !important; padding-top: 56px; }
+    }
   </style>
 </head>
 <body>
@@ -310,6 +315,7 @@
     const auth = await RPMAuth.init('admin');
     if (!auth) return;
     if (auth.role !== 'admin') { window.location.href = 'dashboard.html'; return; }
+    RPMAuth.initResponsiveSidebar();
     sb = auth.sb;
     currentUser = auth.user;
     document.getElementById('adminUserName').textContent = auth.user?.email?.split('@')[0] || '—';
