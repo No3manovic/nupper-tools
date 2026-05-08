@@ -78,6 +78,13 @@
     select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
     select option { background: #1a1d27; }
   </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RPM">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
 <div class="glow"></div>
@@ -368,6 +375,13 @@
       if (e.key === 'Enter') { const btn = inp.closest('.form-section').querySelector('.btn'); if(btn) btn.click(); }
     });
   });
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js');
+    });
+  }
 </script>
 </body>
 </html>
