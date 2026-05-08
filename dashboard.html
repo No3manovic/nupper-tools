@@ -500,20 +500,32 @@ async function loadStoreData() {
   // Load stores for admin selector
   if (isAdmin) {
     const storeSel = document.getElementById('storeSelector');
-    if (storeSel && storeSel.options.length === 2) {
+    const storeMenu = document.getElementById('storeSelectorMenu');
+    if (storeMenu && storeMenu.children.length === 0) {
       // Placeholder already in HTML, just add All Stores + stores
       const allStoresOpt = document.createElement('option');
       allStoresOpt.value = '__all__'; allStoresOpt.textContent = '🏢 All Stores';
       storeSel.appendChild(allStoresOpt);
+      // All Stores option
+      const allDiv = document.createElement('div');
+      allDiv.className = 'custom-select-option';
+      allDiv.textContent = '🏢 All Stores';
+      allDiv.dataset.value = '__all__';
+      allDiv.onclick = () => selectCustomOption('storeSelectorWrap', '__all__', '🏢 All Stores', 'storeSelector', loadStoreData);
+      storeMenu.appendChild(allDiv);
+      // Store options
       const { data: stores } = await sb.from('stores').select('id, name').order('name');
-      (stores || []).forEach(s => {
-        const opt = document.createElement('option');
-        opt.value = s.name; opt.textContent = s.name;
-        if (s.id === userProfile?.store_id) opt.selected = true;
-        storeSel.appendChild(opt);
+      (stores || []).forEach((s, i) => {
+        const div = document.createElement('div');
+        div.className = 'custom-select-option' + (i === 0 ? ' divider' : '');
+        div.textContent = s.name;
+        div.dataset.value = s.name;
+        div.onclick = () => selectCustomSelect('storeSelectorWrap', s.name, s.name, 'storeSelector', loadStoreData);
+        if (s.id === userProfile?.store_id) div.classList.add('selected');
+        storeMenu.appendChild(div);
       });
     }
-    const selectedStore = storeSel?.value || '';
+    const selectedStore = document.getElementById('storeSelector')?.value || '';
     if (!selectedStore) {
       container.innerHTML = `<div class="empty"><div class="empty-icon">🏪</div><p>Select a store to view data.</p></div>`;
       return;
@@ -1423,6 +1435,35 @@ function runCalc() {
   </div>`;
   container.scrollIntoView({behavior:'smooth',block:'start'});
 }
+
+function toggleCustomSelect(wrapId) {
+  const wrap = document.getElementById(wrapId);
+  if (!wrap) return;
+  const isOpen = wrap.classList.contains('open');
+  document.querySelectorAll('.custom-select.open').forEach(el => el.classList.remove('open'));
+  if (!isOpen) wrap.classList.add('open');
+}
+
+function selectCustomOption(wrapId, value, label, hiddenId, callback) {
+  const wrap = document.getElementById(wrapId);
+  const lbl  = document.getElementById(wrapId.replace('Wrap','Label'));
+  const hidden = document.getElementById(hiddenId);
+  if (wrap)   wrap.classList.remove('open');
+  if (lbl)    { lbl.textContent = label; lbl.parentElement.classList.add('has-value'); }
+  if (hidden) hidden.value = value;
+  wrap?.querySelectorAll('.custom-select-option').forEach(o => o.classList.toggle('selected', o.dataset.value === value));
+  if (callback) callback();
+}
+
+// Alias
+const selectCustomSelect = selectCustomOption;
+
+// Close on outside click
+document.addEventListener('click', e => {
+  if (!e.target.closest('.custom-select')) {
+    document.querySelectorAll('.custom-select.open').forEach(el => el.classList.remove('open'));
+  }
+});
 
 function updatePickerLabel(id) {
   const el = document.getElementById(id);
