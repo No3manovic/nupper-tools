@@ -501,9 +501,7 @@ async function loadStoreData() {
   if (isAdmin) {
     const storeSel = document.getElementById('storeSelector');
     if (storeSel && storeSel.options.length === 1) {
-      const allOpt = document.createElement('option');
-      allOpt.value = ''; allOpt.textContent = 'Pick a store...'; allOpt.disabled = true; allOpt.disabled = true;
-      storeSel.appendChild(allOpt);
+      // Placeholder already in HTML, just add All Stores + stores
       const allStoresOpt = document.createElement('option');
       allStoresOpt.value = '__all__'; allStoresOpt.textContent = '🏢 All Stores';
       storeSel.appendChild(allStoresOpt);
