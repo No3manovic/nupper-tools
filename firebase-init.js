@@ -20,7 +20,11 @@ async function initPushNotifications(userId, supabaseClient) {
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') return;
 
-    const token = await messaging.getToken({ vapidKey: VAPID_KEY });
+    const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
+  scope: '/'
+});
+await navigator.serviceWorker.ready;
+const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
     if (!token) return;
 
     // Save token to Supabase
