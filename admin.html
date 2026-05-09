@@ -23,7 +23,6 @@
     body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
     .glow { position: fixed; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.05) 0%, transparent 70%); top: -200px; right: -100px; pointer-events: none; z-index: 0; }
 
-    /* ── SIDEBAR LAYOUT ── */
     .app-layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
     .sidebar { width: 200px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; overflow-y: auto; }
     .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
@@ -105,7 +104,6 @@
     .admin-tab-btn:hover { border-color: var(--border-hover); color: var(--text); }
     .admin-tab-btn.active { background: rgba(247,195,79,0.1); border-color: rgba(247,195,79,0.4); color: var(--accent); }
 
-    /* Permissions UI */
     .perm-roles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
     .perm-role-btn { padding: 8px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
     .perm-role-btn:hover { border-color: var(--border-hover); color: var(--text); }
@@ -127,7 +125,6 @@
     .perm-save-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; margin-top: 8px; }
     .perm-save-btn:hover { opacity: 0.9; }
 
-    /* Modal */
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 500; display: none; align-items: center; justify-content: center; padding: 20px; }
     .modal-overlay.open { display: flex; }
     .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; width: 100%; max-width: 420px; }
@@ -177,9 +174,6 @@
 <div class="glow"></div>
 
 <div class="app-layout">
-  <!-- SIDEBAR -->
-
-
   <!-- MAIN CONTENT -->
   <div class="main-content rpm-main-content">
     <div class="page">
@@ -189,7 +183,7 @@
         <button class="admin-tab-btn active" onclick="switchTab('users', this)">👥 Users</button>
         <button class="admin-tab-btn" onclick="switchTab('stores', this)">🏪 Stores</button>
         <button class="admin-tab-btn" onclick="switchTab('permissions', this)">🔐 Permissions</button>
-<button class="admin-tab-btn" onclick="switchTab('notifications', this)">🔔 Notifications</button>
+        <button class="admin-tab-btn" onclick="switchTab('notifications', this)">🔔 Notifications</button>
       </div>
 
       <div class="stats-grid" id="statsGrid">
@@ -241,32 +235,34 @@
           <div class="store-grid" id="storesGrid"><div class="loading">Loading stores...</div></div>
         </div>
       </div>
-<!-- Notifications Tab -->
-<div class="tab-content" id="tab-notifications">
-  <div class="card">
-    <div class="card-header">
-      <div class="card-title">🔔 Send Push Notification</div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:14px;max-width:500px">
-      <div class="modal-field">
-        <label>To</label>
-        <select id="notifTarget" class="filter-select" style="width:100%">
-          <option value="all">📢 All Users</option>
-        </select>
+
+      <!-- Notifications Tab -->
+      <div class="tab-content" id="tab-notifications">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔔 Send Push Notification</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;max-width:500px">
+            <div class="modal-field">
+              <label>To</label>
+              <select id="notifTarget" class="filter-select" style="width:100%">
+                <option value="all">📢 All Users</option>
+              </select>
+            </div>
+            <div class="modal-field">
+              <label>Title</label>
+              <input type="text" id="notifTitle" placeholder="Notification title..." style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%">
+            </div>
+            <div class="modal-field">
+              <label>Message</label>
+              <textarea id="notifBody" placeholder="Notification message..." style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%;min-height:80px;resize:vertical"></textarea>
+            </div>
+            <button class="perm-save-btn" onclick="sendNotification()">🚀 Send Notification</button>
+            <div id="notifStatus" style="font-size:13px;color:var(--muted);display:none"></div>
+          </div>
+        </div>
       </div>
-      <div class="modal-field">
-        <label>Title</label>
-        <input type="text" id="notifTitle" placeholder="Notification title..." style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%">
-      </div>
-      <div class="modal-field">
-        <label>Message</label>
-        <textarea id="notifBody" placeholder="Notification message..." style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%;min-height:80px;resize:vertical"></textarea>
-      </div>
-      <button class="perm-save-btn" onclick="sendNotification()">🚀 Send Notification</button>
-      <div id="notifStatus" style="font-size:13px;color:var(--muted);display:none"></div>
-    </div>
-  </div>
-</div>
+
       <!-- Permissions Tab -->
       <div class="tab-content" id="tab-permissions">
         <div class="card">
@@ -341,15 +337,12 @@
   async function loadStores() {
     const { data } = await sb.from('stores').select('*').order('name');
     allStores = data || [];
-
-    // Fill store filter
     const storeFilter = document.getElementById('storeFilter');
     allStores.forEach(s => {
       const opt = document.createElement('option');
       opt.value = s.id; opt.textContent = s.name;
       storeFilter.appendChild(opt);
     });
-
     document.getElementById('statStores').textContent = allStores.length;
     renderStoresGrid();
   }
@@ -357,19 +350,13 @@
   async function loadUsers() {
     const { data, error } = await sb.from('profiles').select('*, stores(name)').order('created_at', { ascending: false });
     if (error) { document.getElementById('usersTable').innerHTML = `<tr><td colspan="5" class="empty">Error loading users</td></tr>`; return; }
-
-    // Fetch emails from auth.users via admin RPC
     const { data: emailData } = await sb.rpc('get_users_emails');
     const emailMap = {};
     (emailData || []).forEach(u => { emailMap[u.id] = u.email; });
-
     allUsers = (data || []).map(u => ({ ...u, email: emailMap[u.id] || '' }));
-
     document.getElementById('statTotal').textContent = allUsers.length;
-    document.getElementById('statManagers').textContent = allUsers.filter(u => u.role === 'manager').length;
-    document.getElementById('statEmployees').textContent = allUsers.filter(u => u.role === 'employee').length;
     document.getElementById('statManagers').textContent = allUsers.filter(u => u.role === 'manager' || u.role === 'leader').length;
-
+    document.getElementById('statEmployees').textContent = allUsers.filter(u => u.role === 'employee').length;
     renderUsers(allUsers);
     loadNotifTargets();
   }
@@ -378,23 +365,16 @@
     if (!users.length) { document.getElementById('usersTable').innerHTML = `<tr><td colspan="5" class="empty">No users found</td></tr>`; return; }
     document.getElementById('usersTable').innerHTML = users.map(u => {
       const initials = (u.name || 'U').split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase();
-      const storeOptions = allStores.map(s => `<option value="${s.id}" ${u.store_id === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
       const joined = u.created_at ? new Date(u.created_at).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
       return `<tr id="row-${u.id}">
         <td>
           <div class="user-info">
             <div class="avatar">${initials}</div>
-            <div>
-              <div class="user-name">${u.email || u.name || '—'}</div>
-            </div>
+            <div><div class="user-name">${u.email || u.name || '—'}</div></div>
           </div>
         </td>
-        <td>
-          <span class="role-badge ${u.role}">${u.role==='employee'?'Agent':u.role==='store'?'Store':u.role.charAt(0).toUpperCase()+u.role.slice(1)}</span>
-        </td>
-        <td style="font-size:13px;color:var(--muted)">
-          ${u.stores?.name || '—'}
-        </td>
+        <td><span class="role-badge ${u.role}">${u.role==='employee'?'Agent':u.role==='store'?'Store':u.role.charAt(0).toUpperCase()+u.role.slice(1)}</span></td>
+        <td style="font-size:13px;color:var(--muted)">${u.stores?.name || '—'}</td>
         <td style="color:var(--muted);font-size:12px">${joined}</td>
         <td>
           <div style="display:flex;gap:6px">
@@ -443,18 +423,70 @@
 
   function switchTab(name, btn) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.tab-nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('tab-' + name).classList.add('active');
     if (btn) btn.classList.add('active');
     if (name === 'stores') renderStoresGrid();
   }
 
-  async function handleLogout() { RPMAuth.logout(); }
-
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg; t.classList.add('show');
     setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ── NOTIFICATIONS ──
+  function loadNotifTargets() {
+    const sel = document.getElementById('notifTarget');
+    // Clear existing options except "All Users"
+    while (sel.options.length > 1) sel.remove(1);
+    allUsers.forEach(u => {
+      const opt = document.createElement('option');
+      opt.value = u.id;
+      opt.textContent = `👤 ${u.name || u.email}`;
+      sel.appendChild(opt);
+    });
+  }
+
+  async function sendNotification() {
+    const target = document.getElementById('notifTarget').value;
+    const title  = document.getElementById('notifTitle').value.trim();
+    const body   = document.getElementById('notifBody').value.trim();
+    const status = document.getElementById('notifStatus');
+
+    if (!title || !body) return showToast('⚠️ Please fill in title and message');
+
+    status.style.display = 'block';
+    status.textContent = 'Sending...';
+
+    let query = sb.from('fcm_tokens').select('token');
+    if (target !== 'all') query = query.eq('user_id', target);
+    const { data: tokens } = await query;
+
+    if (!tokens || tokens.length === 0) {
+      status.textContent = '⚠️ No tokens found for selected users';
+      return;
+    }
+
+    const tokenList = tokens.map(t => t.token);
+    const { data: { session } } = await sb.auth.getSession();
+
+    const res = await fetch('https://sipudzdeouzqjigyoazg.supabase.co/functions/v1/send-notification', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session.access_token}`
+      },
+      body: JSON.stringify({ tokens: tokenList, title, body })
+    });
+
+    const result = await res.json();
+    if (result.error) {
+      status.textContent = `❌ Error: ${result.error}`;
+      return;
+    }
+    status.textContent = `✅ Sent to ${result.sent}/${result.total} devices`;
+    showToast(`✅ Sent to ${result.sent} devices`);
   }
 
   // ── PERMISSIONS ──
@@ -485,7 +517,6 @@
     document.querySelectorAll('.perm-role-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
     document.getElementById('permContent').innerHTML = '<div class="loading">Loading...</div>';
-
     const { data } = await sb.from('role_permissions').select('*').eq('role', role);
     currentPermData = {};
     (data || []).forEach(p => {
@@ -532,13 +563,11 @@
   }
 
   function updatePermItem(checkbox) {
-    const id = checkbox.id; // perm_page_dashboard or perm_feature_view_reports
+    const id = checkbox.id;
     const parts = id.replace('perm_', '').split('_');
-    const type = parts[0]; // page or feature
+    const type = parts[0];
     const key = parts.slice(1).join('_');
-    const dataKey = `${type}:${key}`;
-    currentPermData[dataKey] = checkbox.checked;
-    // Update item styling
+    currentPermData[`${type}:${key}`] = checkbox.checked;
     const item = checkbox.closest('.perm-item');
     item.classList.toggle('allowed', checkbox.checked);
     item.classList.toggle('denied', !checkbox.checked);
@@ -552,7 +581,6 @@
     Object.entries(FEATURE_LABELS).forEach(([key]) => {
       upserts.push({ role: currentPermRole, page: null, feature: key, allowed: currentPermData[`feature:${key}`] !== false });
     });
-
     const { error } = await sb.from('role_permissions').upsert(upserts, { onConflict: 'role,page,feature' });
     if (error) return showToast('❌ ' + error.message);
     showToast('✓ Permissions saved!');
@@ -565,15 +593,11 @@
     const u = allUsers.find(u => u.id === userId);
     if (!u) return;
     editUserId = userId;
-
-    document.getElementById('editName').value  = u.name || '';
-    document.getElementById('editRole').value  = u.role || 'employee';
-
-    // Fill store options
+    document.getElementById('editName').value = u.name || '';
+    document.getElementById('editRole').value = u.role || 'employee';
     const sel = document.getElementById('editStore');
     sel.innerHTML = '<option value="">No Store</option>' +
       allStores.map(s => `<option value="${s.id}" ${u.store_id === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
-
     document.getElementById('editModal').classList.add('open');
   }
 
@@ -602,62 +626,10 @@
     await loadUsers();
   }
 
-  // Close modal on overlay click
   document.getElementById('editModal').addEventListener('click', function(e) {
     if (e.target === this) closeModal();
   });
-async function loadNotifTargets() {
-  const sel = document.getElementById('notifTarget');
-  allUsers.forEach(u => {
-    const opt = document.createElement('option');
-    opt.value = u.id;
-    opt.textContent = `👤 ${u.name || u.email}`;
-    sel.appendChild(opt);
-  });
-}
 
-async function sendNotification() {
-  const target = document.getElementById('notifTarget').value;
-  const title  = document.getElementById('notifTitle').value.trim();
-  const body   = document.getElementById('notifBody').value.trim();
-  const status = document.getElementById('notifStatus');
-
-  if (!title || !body) return showToast('⚠️ Please fill in title and message');
-
-  status.style.display = 'block';
-  status.textContent = 'Sending...';
-
-  let query = sb.from('fcm_tokens').select('token');
-  if (target !== 'all') query = query.eq('user_id', target);
-  const { data: tokens } = await query;
-
-  if (!tokens || tokens.length === 0) {
-    status.textContent = '⚠️ No tokens found for selected users';
-    return;
-  }
-
-  const SERVER_KEY = 'REPLACE_WITH_SERVER_KEY';
-  let sent = 0;
-  for (const { token } of tokens) {
-    try {
-      const res = await fetch('https://fcm.googleapis.com/fcm/send', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `key=${SERVER_KEY}`
-        },
-        body: JSON.stringify({
-          to: token,
-          notification: { title, body }
-        })
-      });
-      if (res.ok) sent++;
-    } catch(e) {}
-  }
-
-  status.textContent = `✅ Sent to ${sent}/${tokens.length} devices`;
-  showToast(`✅ Sent to ${sent} devices`);
-}
   init();
 </script>
 <script>
