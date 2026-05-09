@@ -291,3 +291,121 @@ function rpmCloseSidebar() {
   if (s) s.classList.remove('open');
   if (o) o.classList.remove('open');
 }
+
+// ── OFFLINE SCREEN ──
+(function() {
+  const style = document.createElement('style');
+  style.textContent = `
+    .rpm-offline-screen {
+      display: none;
+      position: fixed; inset: 0; z-index: 99999;
+      background: #080810;
+      align-items: center; justify-content: center;
+      flex-direction: column; gap: 0;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .rpm-offline-screen.show { display: flex; }
+    .rpm-offline-icon {
+      font-size: 64px; margin-bottom: 24px;
+      animation: rpm-float 3s ease-in-out infinite;
+    }
+    @keyframes rpm-float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+    .rpm-offline-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 26px; font-weight: 800;
+      color: #f0f0f5; margin-bottom: 10px; text-align: center;
+    }
+    .rpm-offline-sub {
+      font-size: 14px; color: #5a5a7a;
+      text-align: center; margin-bottom: 32px;
+      max-width: 260px; line-height: 1.6;
+    }
+    .rpm-offline-btn {
+      padding: 14px 32px;
+      background: linear-gradient(135deg, #f7c34f, #d4a030);
+      border: none; border-radius: 14px;
+      color: #0a0a0a; font-family: 'Syne', sans-serif;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: opacity 0.2s, transform 0.15s;
+    }
+    .rpm-offline-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+    .rpm-offline-dots {
+      display: flex; gap: 8px; margin-bottom: 32px;
+    }
+    .rpm-offline-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #f7c34f; opacity: 0.3;
+      animation: rpm-pulse 1.4s ease-in-out infinite;
+    }
+    .rpm-offline-dot:nth-child(2) { animation-delay: 0.2s; }
+    .rpm-offline-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes rpm-pulse {
+      0%, 100% { opacity: 0.3; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.3); }
+    }
+    .rpm-offline-glow {
+      position: absolute; width: 300px; height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(247,195,79,0.06) 0%, transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const screen = document.createElement('div');
+  screen.className = 'rpm-offline-screen';
+  screen.id = 'rpmOfflineScreen';
+  screen.innerHTML = `
+    <div class="rpm-offline-glow"></div>
+    <div class="rpm-offline-icon">📡</div>
+    <div class="rpm-offline-title">No Connection</div>
+    <div class="rpm-offline-sub">You need an internet connection to use Realtime RPM.</div>
+    <div class="rpm-offline-dots">
+      <div class="rpm-offline-dot"></div>
+      <div class="rpm-offline-dot"></div>
+      <div class="rpm-offline-dot"></div>
+    </div>
+    <button class="rpm-offline-btn" onclick="rpmRetryConnection()">⚡ Try Again</button>
+  `;
+
+  function show() { screen.classList.add('show'); }
+  function hide() { screen.classList.remove('show'); }
+
+  function check() {
+    if (!navigator.onLine) { show(); } else { hide(); }
+  }
+
+  window.rpmRetryConnection = function() {
+    const btn = screen.querySelector('.rpm-offline-btn');
+    btn.textContent = 'Checking...';
+    btn.disabled = true;
+    setTimeout(() => {
+      if (navigator.onLine) {
+        hide();
+        window.location.reload();
+      } else {
+        btn.textContent = '⚡ Try Again';
+        btn.disabled = false;
+        screen.querySelector('.rpm-offline-icon').style.animation = 'none';
+        setTimeout(() => { screen.querySelector('.rpm-offline-icon').style.animation = ''; }, 100);
+      }
+    }, 1500);
+  };
+
+  window.addEventListener('online',  hide);
+  window.addEventListener('offline', show);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      document.body.appendChild(screen);
+      check();
+    });
+  } else {
+    document.body.appendChild(screen);
+    check();
+  }
+})();
