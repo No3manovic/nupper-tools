@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NU Admin · Submissions</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
+      --border: rgba(255,255,255,0.07); --text: #f0f0f5; --muted: #5a5a7a;
+      --accent: #f7c34f; --green: #3dd68c; --yellow: #f7c34f; --red: #FF4444;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.015) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+
+    /* FORBIDDEN */
+    .forbidden { display: none; position: fixed; inset: 0; background: var(--bg); align-items: center; justify-content: center; flex-direction: column; gap: 16px; z-index: 200; }
+    .forbidden h2 { font-family: 'Syne', sans-serif; font-size: 24px; color: var(--red); }
+    .forbidden p { font-size: 14px; color: var(--muted); }
+
+    /* LOGIN */
+    .login-screen { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+    .login-box { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px; width: 100%; max-width: 380px; }
+    .login-logo { text-align: center; margin-bottom: 28px; }
+    .login-logo h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent); }
+    .login-logo p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .lfield { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .lfield label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .lfield input { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 11px 14px; width: 100%; }
+    .lfield input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    .lbtn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .lerr { font-size: 12px; color: var(--red); margin-top: 10px; text-align: center; display: none; }
+    .lerr.show { display: block; }
+
+    /* MAIN */
+    .main { position: relative; z-index: 1; display: none; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 50; backdrop-filter: blur(12px); }
+    .topbar-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); }
+    .btn { padding: 7px 16px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #d4a030); color: #0a0a0a; }
+    .btn-secondary { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+    .btn-secondary:hover { border-color: rgba(255,255,255,0.15); color: var(--text); }
+    .btn-danger { background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.2); color: var(--red); }
+    .btn-danger:hover { background: rgba(255,68,68,0.2); }
+    .btn-logout { background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.2); color: var(--red); }
+
+    .controls { padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ctrl-label { font-size: 12px; color: var(--muted); }
+    input[type="date"] { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 7px 12px; color-scheme: dark; }
+    input[type="date"]:focus { outline: none; border-color: var(--accent); }
+
+    .page { padding: 20px; }
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .stat-label { font-size: 9px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .stat-value { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--accent); }
+
+    .submissions-list { display: flex; flex-direction: column; gap: 10px; }
+    .sub-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; transition: border-color 0.2s; }
+    .sub-card:hover { border-color: rgba(255,255,255,0.12); }
+    .sub-header { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; cursor: pointer; background: rgba(255,255,255,0.01); }
+    .sub-header:hover { background: rgba(255,255,255,0.02); }
+    .sub-store { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+    .sub-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sub-date { font-size: 12px; color: var(--muted); }
+    .shift-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .shift-am { background: rgba(79,142,247,0.12); color: #4f8ef7; border: 1px solid rgba(79,142,247,0.2); }
+    .shift-final { background: rgba(61,214,140,0.12); color: var(--green); border: 1px solid rgba(61,214,140,0.2); }
+    .sub-actions { display: flex; gap: 8px; }
+
+    /* EDIT FORM */
+    .sub-body { display: none; padding: 16px; border-top: 1px solid var(--border); }
+    .sub-body.open { display: block; }
+    .edit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .edit-field { display: flex; flex-direction: column; gap: 5px; }
+    .edit-field label { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .edit-field input, .edit-field select { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 8px 10px; width: 100%; appearance: none; }
+    .edit-field input:focus, .edit-field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.08); }
+    .edit-actions { display: flex; gap: 8px; align-items: center; }
+    .save-status { font-size: 12px; color: var(--green); display: none; }
+    .save-status.show { display: block; }
+
+    .empty { text-align: center; padding: 60px; color: var(--muted); }
+    .empty-icon { font-size: 40px; margin-bottom: 12px; }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    @media (max-width: 600px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .edit-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RPM">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+
+
+
+
+
+<div class="main" id="mainApp" style="display:block; margin-left:200px">
+  <div class="topbar">
+    <div class="topbar-title">⚡ Submissions Manager</div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:12px;color:var(--muted)" id="userName"></span>
+      <button class="btn btn-logout" onclick="handleLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <span class="ctrl-label">Date:</span>
+    <input type="date" id="ctrlDate">
+    <span class="ctrl-label">Store:</span>
+    <select id="ctrlStore" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 10px;appearance:none;cursor:pointer;">
+      <option value="">All Stores</option>
+      <option value="El-Menya">El-Menya</option>
+      <option value="El Fayoum">El Fayoum</option>
+      <option value="Bany Sweif">Bany Sweif</option>
+      <option value="Senores">Senores</option>
+      <option value="ElShawashna">ElShawashna</option>
+      <option value="El Fayoum Atsa">El Fayoum Atsa</option>
+      <option value="Bany Sweef Nasser">Bany Sweef Nasser</option>
+      <option value="Bany Sweef Sharq">Bany Sweef Sharq</option>
+      <option value="Abo Qurqas">Abo Qurqas</option>
+      <option value="Beny Sweif Kornesh">Beny Sweif Kornesh</option>
+    </select>
+    <span class="ctrl-label">Shift:</span>
+    <select id="ctrlShift" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 10px;appearance:none;cursor:pointer;">
+      <option value="">All Shifts</option>
+      <option value="am_shift">AM Shift</option>
+      <option value="final_day">Final Day</option>
+    </select>
+    <input type="text" id="ctrlSearch" placeholder="🔍 Search..." style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 12px;width:160px;">
+    <button class="btn btn-primary" onclick="loadSubmissions()">Show</button>
+    <button class="btn btn-secondary" onclick="loadSubmissions()">↻ Refresh</button>
+    <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
+  </div>
+
+  <div class="page">
+    <div class="stats-row" id="statsRow" style="display:none">
+      <div class="stat"><div class="stat-label">Total Submissions</div><div class="stat-value" id="statTotal">0</div></div>
+      <div class="stat"><div class="stat-label">AM Shift</div><div class="stat-value" id="statAM">0</div></div>
+      <div class="stat"><div class="stat-label">Final Day</div><div class="stat-value" id="statFinal">0</div></div>
+      <div class="stat"><div class="stat-label">Stores Reported</div><div class="stat-value" id="statStores">0</div></div>
+    </div>
+    <div class="submissions-list" id="subsList">
+      <div class="empty"><div class="empty-icon">📋</div><p>Select a date or click Show to see all submissions</p></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let sb = null;
+
+  const today = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('ctrlDate').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+
+  async function init() {
+    const auth = await RPMAuth.init('submissions');
+    if (!auth) return;
+    sb = auth.sb;
+    RPMAuth.buildSidebar('submissions');
+    document.getElementById('userName').textContent = auth.profile?.name || auth.user.email;
+    loadSubmissions();
+  }
+  init();
+
+  async function handleLogout() { RPMAuth.logout(); }
+
+  function clearDate() {
+    document.getElementById('ctrlDate').value = '';
+    loadSubmissions();
+  }
+
+  function clearFilters() {
+    document.getElementById('ctrlDate').value = '';
+    document.getElementById('ctrlStore').value = '';
+    document.getElementById('ctrlShift').value = '';
+    document.getElementById('ctrlSearch').value = '';
+    loadSubmissions();
+  }
+
+  async function loadSubmissions() {
+    const date   = document.getElementById('ctrlDate').value;
+    const store  = document.getElementById('ctrlStore').value;
+    const shift  = document.getElementById('ctrlShift').value;
+    const search = document.getElementById('ctrlSearch').value.toLowerCase();
+    let query = sb.from('daily_sales_reports').select('*').order('date', { ascending: false }).order('created_at', { ascending: false });
+    if (date)  query = query.eq('date', date);
+    if (store) query = query.eq('store_name', store);
+    if (shift) query = query.eq('shift', shift);
+
+    const { data, error } = await query;
+    const list = document.getElementById('subsList');
+    const statsRow = document.getElementById('statsRow');
+
+    if (error || !data || data.length === 0) {
+      statsRow.style.display = 'none';
+      list.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>No submissions found</p></div>`;
+      return;
+    }
+
+    statsRow.style.display = 'grid';
+
+    // Client-side search
+    const filtered = search ? data.filter(r =>
+      r.store_name?.toLowerCase().includes(search) ||
+      r.date?.includes(search)
+    ) : data;
+
+    // Update stats with filtered data
+    document.getElementById('statTotal').textContent  = filtered.length;
+    document.getElementById('statAM').textContent     = filtered.filter(r => r.shift === 'am_shift').length;
+    document.getElementById('statFinal').textContent  = filtered.filter(r => r.shift === 'final_day').length;
+    document.getElementById('statStores').textContent = new Set(filtered.map(r => r.store_name)).size;
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>No submissions found</p></div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(r => {
+      const shiftLabel = r.shift === 'am_shift' ? 'AM Shift' : 'Final Day';
+      const shiftCls   = r.shift === 'am_shift' ? 'shift-am' : 'shift-final';
+      const submittedAt = new Date(r.created_at).toLocaleString('en-GB', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+      return `
+      <div class="sub-card" id="card-${r.id}">
+        <div class="sub-header" onclick="toggleEdit('${r.id}')">
+          <div>
+            <div class="sub-store">${r.store_name}</div>
+            <div class="sub-meta" style="margin-top:4px">
+              <span class="sub-date">${r.date} · ${submittedAt}</span>
+              <span class="shift-badge ${shiftCls}">${shiftLabel}</span>
+            </div>
+          </div>
+          <div class="sub-actions" onclick="event.stopPropagation()">
+            <button class="btn btn-secondary" onclick="toggleEdit('${r.id}')">✏️ Edit</button>
+            <button class="btn btn-danger" onclick="deleteSubmission('${r.id}')">🗑</button>
+          </div>
+        </div>
+        <div class="sub-body" id="body-${r.id}">
+          <div class="edit-grid">
+            <div class="edit-field"><label>Date</label><input type="date" id="e_date_${r.id}" value="${r.date}"></div>
+            <div class="edit-field"><label>Store</label>
+              <select id="e_store_${r.id}">
+                ${['El-Menya','El Fayoum','Bany Sweif','Senores','ElShawashna','El Fayoum Atsa','Bany Sweef Nasser','Bany Sweef Sharq','Abo Qurqas','Beny Sweif Kornesh'].map(s => `<option value="${s}" ${r.store_name===s?'selected':''}>${s}</option>`).join('')}
+              </select>
+            </div>
+            <div class="edit-field"><label>Shift</label>
+              <select id="e_shift_${r.id}">
+                <option value="am_shift"  ${r.shift==='am_shift'?'selected':''}>AM Shift</option>
+                <option value="final_day" ${r.shift==='final_day'?'selected':''}>Final Day</option>
+              </select>
+            </div>
+            <div class="edit-field"><label>CV Target</label><input type="number" id="e_cv_t_${r.id}" value="${r.cv_target||0}"></div>
+            <div class="edit-field"><label>CV Sales</label><input type="number" id="e_cv_s_${r.id}" value="${r.cv_sales||0}"></div>
+            <div class="edit-field"><label>Voice Target</label><input type="number" id="e_vt_${r.id}" value="${r.voice_target||0}"></div>
+            <div class="edit-field"><label>Voice Sales</label><input type="number" id="e_vs_${r.id}" value="${r.voice_sales||0}"></div>
+            <div class="edit-field"><label>ADSL</label><input type="number" id="e_adsl_${r.id}" value="${r.adsl||0}"></div>
+            <div class="edit-field"><label>Connectivity</label><input type="number" id="e_conn_${r.id}" value="${r.connectivity||0}"></div>
+            <div class="edit-field"><label>EP GAs</label><input type="number" id="e_ep_${r.id}" value="${r.ep_gas||0}"></div>
+            <div class="edit-field"><label>Terminal</label><input type="number" id="e_term_${r.id}" value="${r.terminal||0}"></div>
+            <div class="edit-field"><label>VMT</label><input type="number" id="e_vmt_${r.id}" value="${r.vmt||0}"></div>
+            <div class="edit-field"><label>RED</label><input type="number" id="e_red_${r.id}" value="${r.red||0}"></div>
+            <div class="edit-field"><label>MNP</label><input type="number" id="e_mnp_${r.id}" value="${r.mnp||0}"></div>
+            <div class="edit-field"><label>CR %</label><input type="number" id="e_cr_${r.id}" value="${r.cr_pct||0}" step="0.01"></div>
+          </div>
+          <div class="edit-actions">
+            <button class="btn btn-primary" onclick="saveSubmission('${r.id}')">💾 Save Changes</button>
+            <button class="btn btn-secondary" onclick="toggleEdit('${r.id}')">Cancel</button>
+            <span class="save-status" id="status-${r.id}">✓ Saved!</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function toggleEdit(id) {
+    const body = document.getElementById('body-' + id);
+    body.classList.toggle('open');
+  }
+
+  async function saveSubmission(id) {
+    const g = (fid) => parseFloat(document.getElementById(fid)?.value) || 0;
+    const s = (fid) => document.getElementById(fid)?.value || '';
+    const updates = {
+      date:         s(`e_date_${id}`),
+      store_name:   s(`e_store_${id}`),
+      shift:        s(`e_shift_${id}`),
+      cv_target:    g(`e_cv_t_${id}`),
+      cv_sales:     g(`e_cv_s_${id}`),
+      voice_target: g(`e_vt_${id}`),
+      voice_sales:  g(`e_vs_${id}`),
+      adsl:         g(`e_adsl_${id}`),
+      connectivity: g(`e_conn_${id}`),
+      ep_gas:       g(`e_ep_${id}`),
+      terminal:     g(`e_term_${id}`),
+      vmt:          g(`e_vmt_${id}`),
+      red:          g(`e_red_${id}`),
+      mnp:          g(`e_mnp_${id}`),
+      cr_pct:       g(`e_cr_${id}`),
+    };
+    const { error } = await sb.from('daily_sales_reports').update(updates).eq('id', id);
+    if (error) { showToast('❌ ' + error.message); return; }
+    const status = document.getElementById('status-' + id);
+    status.classList.add('show');
+    setTimeout(() => status.classList.remove('show'), 2000);
+    showToast('✓ Saved!');
+    loadSubmissions();
+  }
+
+  async function deleteSubmission(id) {
+    if (!confirm('Delete this submission?')) return;
+    const { error } = await sb.from('daily_sales_reports').delete().eq('id', id);
+    if (error) { showToast('❌ ' + error.message); return; }
+    showToast('✓ Deleted');
+    loadSubmissions();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js');
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realtime RPM · Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
+      --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
+      --text: #f0f0f5; --muted: #5a5a7a; --accent: #f7c34f;
+      --green: #3dd68c; --red: #FF4444; --radius: 16px;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+    .glow { position: fixed; width: 700px; height: 700px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.07) 0%, transparent 70%); top: -300px; right: -200px; pointer-events: none; z-index: 0; }
+    .glow2 { position: fixed; width: 500px; height: 500px; border-radius: 50%; background: radial-gradient(circle, rgba(61,214,140,0.04) 0%, transparent 70%); bottom: -200px; left: -100px; pointer-events: none; z-index: 0; }
+    .container { position: relative; z-index: 1; width: 100%; max-width: 440px; padding: 24px 16px; }
+    .logo { text-align: center; margin-bottom: 40px; }
+    .logo-icon { width: 56px; height: 56px; background: linear-gradient(135deg, rgba(247,195,79,0.15), rgba(247,195,79,0.05)); border: 1px solid rgba(247,195,79,0.2); border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 16px; }
+    .logo h1 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.5) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .logo p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; }
+    .tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: 10px; padding: 4px; margin-bottom: 24px; }
+    .tab { flex: 1; padding: 8px; text-align: center; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.2s; border: none; background: none; font-family: 'DM Sans', sans-serif; }
+    .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    input { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 11px 14px; transition: border-color 0.2s, box-shadow 0.2s; width: 100%; }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    input::placeholder { color: var(--muted); opacity: 0.5; }
+    .btn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.15s; margin-top: 8px; }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .error-msg { background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.2); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--red); margin-top: 12px; display: none; }
+    .error-msg.show { display: block; }
+    .success-msg { background: rgba(61,214,140,0.1); border: 1px solid rgba(61,214,140,0.2); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--green); margin-top: 12px; display: none; }
+    .success-msg.show { display: block; }
+    .divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .divider span { font-size: 12px; color: var(--muted); }
+    #forgotLink { font-size: 12px; color: var(--muted); cursor: pointer; transition: color 0.2s; white-space: nowrap; }
+    #forgotLink:hover { color: var(--accent); }
+    .form-section { display: none; }
+    .form-section.active { display: block; }
+    /* Remember Me */
+    .remember-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .remember-check { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+    .remember-check input[type="checkbox"] { display: none; }
+    .check-box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--border); background: var(--surface2); display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+    .remember-check input:checked + .check-box { background: var(--accent); border-color: var(--accent); }
+    .remember-check input:checked + .check-box::after { content: '✓'; font-size: 11px; color: #0a0a0a; font-weight: 800; line-height: 1; }
+    .remember-label { font-size: 13px; color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+    /* Password eye */
+    .pass-wrap { position: relative; }
+    .pass-wrap input { padding-right: 44px; }
+    .eye-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--muted); padding: 4px; transition: color 0.2s; display: flex; align-items: center; }
+    .eye-btn:hover { color: var(--text); }
+    .eye-btn svg { width: 18px; height: 18px; }
+    /* Password strength */
+    .strength-bar { height: 3px; border-radius: 2px; background: var(--border); margin-top: 8px; overflow: hidden; }
+    .strength-fill { height: 100%; border-radius: 2px; transition: width 0.3s, background 0.3s; width: 0; }
+    .pass-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; }
+    .rule { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); transition: color 0.2s; }
+    .rule.ok { color: var(--green); }
+    .rule-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); transition: background 0.2s; flex-shrink: 0; }
+    .rule.ok .rule-dot { background: var(--green); }
+    /* Store select */
+    .select-wrap { position: relative; }
+    .select-wrap::after { content: '▾'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; pointer-events: none; }
+    select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 11px 14px; width: 100%; appearance: none; -webkit-appearance: none; transition: border-color 0.2s; cursor: pointer; }
+    select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    select option { background: #1a1d27; }
+  </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RPM">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+<div class="glow"></div>
+<div class="glow2"></div>
+<div class="container">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <h1>Realtime RPM</h1>
+    <p>Track your daily performance & commission</p>
+  </div>
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('login')">Login</button>
+      <button class="tab" onclick="switchTab('signup')">Sign Up</button>
+    </div>
+
+    <!-- Login -->
+    <div class="form-section active" id="loginForm">
+      <div class="field">
+        <label>Email or Username</label>
+        <input type="text" id="loginEmail" placeholder="your@email.com or username" autocapitalize="off">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="loginPass" placeholder="••••••••">
+          <button class="eye-btn" type="button" onclick="toggleEye('loginPass', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="remember-row">
+        <label class="remember-check">
+          <input type="checkbox" id="rememberMe">
+          <div class="check-box"></div>
+          <span class="remember-label">Remember me</span>
+        </label>
+        <span id="forgotLink" onclick="switchTab('forgot')">Forgot password?</span>
+      </div>
+      <button class="btn" onclick="handleLogin()">Login →</button>
+      <div class="error-msg" id="loginError"></div>
+    </div>
+
+    <!-- Signup -->
+    <div class="form-section" id="signupForm">
+      <div class="field">
+        <label>Your Name <span style="color:var(--accent)">*</span></label>
+        <input type="text" id="signupName" placeholder="Mohamed Ali">
+      </div>
+      <div class="field">
+        <label>Username <span style="color:var(--accent)">*</span></label>
+        <input type="text" id="signupUsername" placeholder="mohamed_ali" autocapitalize="off" oninput="checkUsername()">
+        <div class="rule" id="rule-username" style="margin-top:4px"><div class="rule-dot"></div>Letters, numbers, underscores only</div>
+      </div>
+      <div class="field">
+        <label>Email <span style="color:var(--accent)">*</span></label>
+        <input type="email" id="signupEmail" placeholder="your@email.com">
+      </div>
+      <div class="field">
+        <label>Store <span style="color:var(--accent)">*</span></label>
+        <div class="select-wrap">
+          <select id="signupStore">
+            <option value="">Select your store...</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Password <span style="color:var(--accent)">*</span></label>
+        <div class="pass-wrap">
+          <input type="password" id="signupPass" placeholder="Min 8 characters" oninput="checkPassStrength()">
+          <button class="eye-btn" type="button" onclick="toggleEye('signupPass', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+        <div class="pass-rules">
+          <div class="rule" id="rule-len"><div class="rule-dot"></div>Min 8 characters</div>
+          <div class="rule" id="rule-upper"><div class="rule-dot"></div>Uppercase letter</div>
+          <div class="rule" id="rule-lower"><div class="rule-dot"></div>Lowercase letter</div>
+          <div class="rule" id="rule-num"><div class="rule-dot"></div>Number</div>
+          <div class="rule" id="rule-sym"><div class="rule-dot"></div>Symbol (!@#...)</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Confirm Password <span style="color:var(--accent)">*</span></label>
+        <div class="pass-wrap">
+          <input type="password" id="signupPassConfirm" placeholder="Repeat password" oninput="checkPassMatch()">
+          <button class="eye-btn" type="button" onclick="toggleEye('signupPassConfirm', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="rule" id="rule-match" style="margin-top:6px"><div class="rule-dot"></div>Passwords match</div>
+      </div>
+      <button class="btn" onclick="handleSignup()">Create Account →</button>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px;text-align:center"><span style="color:var(--accent)">*</span> All fields are required</p>
+      <div class="error-msg" id="signupError"></div>
+      <div class="success-msg" id="signupSuccess"></div>
+    </div>
+
+    <!-- Forgot -->
+    <div class="form-section" id="forgotForm">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="forgotEmail" placeholder="your@email.com">
+      </div>
+      <button class="btn" onclick="handleForgot()">Send Reset Link →</button>
+      <div class="error-msg" id="forgotError"></div>
+      <div class="success-msg" id="forgotSuccess"></div>
+      <div class="divider"><span>or</span></div>
+      <span style="font-size:13px;color:var(--muted);cursor:pointer;" onclick="switchTab('login')">← Back to Login</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
+  const { createClient } = supabase;
+  const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // Already logged in → redirect
+  sb.auth.getSession().then(({ data }) => {
+    if (!data.session) return;
+    const email = data.session.user.email || '';
+    // Branch accounts go to form, others go to dashboard
+    if (email.endsWith('@vodafone-nu.com')) {
+      window.location.href = 'form.html';
+    } else {
+      window.location.href = 'dashboard.html';
+    }
+  });
+
+  // Pre-fill remembered email
+  const remembered = localStorage.getItem('rpm_remember');
+  if (remembered) {
+    document.getElementById('loginEmail').value = remembered;
+    document.getElementById('rememberMe').checked = true;
+  }
+
+  // Load stores
+  async function loadStores() {
+    const { data } = await sb.from('stores').select('id, name').order('name');
+    const sel = document.getElementById('signupStore');
+    (data || []).forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id; opt.textContent = s.name;
+      sel.appendChild(opt);
+    });
+  }
+  loadStores();
+
+  function switchTab(tab) {
+    document.querySelectorAll('.form-section').forEach(f => f.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(tab + 'Form').classList.add('active');
+    if (tab === 'login' || tab === 'signup') {
+      document.querySelectorAll('.tab')[tab === 'login' ? 0 : 1].classList.add('active');
+    }
+  }
+
+  function toggleEye(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    const isPass = inp.type === 'password';
+    inp.type = isPass ? 'text' : 'password';
+    btn.innerHTML = isPass
+      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  }
+
+  function checkPassStrength() {
+    const pass = document.getElementById('signupPass').value;
+    const rules = {
+      'rule-len':   pass.length >= 8,
+      'rule-upper': /[A-Z]/.test(pass),
+      'rule-lower': /[a-z]/.test(pass),
+      'rule-num':   /[0-9]/.test(pass),
+      'rule-sym':   /[^A-Za-z0-9]/.test(pass),
+    };
+    let score = 0;
+    Object.entries(rules).forEach(([id, ok]) => {
+      document.getElementById(id).classList.toggle('ok', ok);
+      if (ok) score++;
+    });
+    const fill = document.getElementById('strengthFill');
+    const colors = ['#FF4444','#FF4444','#f7c34f','#f7c34f','#3dd68c'];
+    fill.style.width = (score * 20) + '%';
+    fill.style.background = colors[score - 1] || 'transparent';
+    checkPassMatch();
+  }
+
+  function checkPassMatch() {
+    const p1 = document.getElementById('signupPass').value;
+    const p2 = document.getElementById('signupPassConfirm').value;
+    const rule = document.getElementById('rule-match');
+    if (p2.length > 0) rule.classList.toggle('ok', p1 === p2);
+  }
+
+  function showError(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.classList.add('show'); }
+  function hideMsg(id) { document.getElementById(id).classList.remove('show'); }
+
+  async function handleLogin() {
+    hideMsg('loginError');
+    const raw  = document.getElementById('loginEmail').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    if (!raw || !pass) return showError('loginError', 'Please fill in all fields');
+    const btn = document.querySelector('#loginForm .btn');
+    btn.disabled = true; btn.textContent = 'Logging in...';
+
+    let email = raw;
+
+    // If no @ → treat as username, look up email
+    if (!raw.includes('@')) {
+      const { data: emailData, error: fnErr } = await sb.rpc('get_email_by_username', { p_username: raw });
+      if (fnErr || !emailData) {
+        btn.disabled = false; btn.textContent = 'Login →';
+        return showError('loginError', 'Username not found');
+      }
+      email = emailData;
+    }
+
+    const remember = document.getElementById('rememberMe').checked;
+    const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+    btn.disabled = false; btn.textContent = 'Login →';
+    if (error) return showError('loginError', 'Invalid email/username or password');
+    // Save remember preference
+    if (remember) {
+      localStorage.setItem('rpm_remember', email);
+    } else {
+      localStorage.removeItem('rpm_remember');
+    }
+    window.location.href = 'dashboard.html';
+  }
+
+  function checkUsername() {
+    const val = document.getElementById('signupUsername').value;
+    const ok = /^[a-zA-Z0-9_]+$/.test(val) && val.length >= 3;
+    document.getElementById('rule-username').classList.toggle('ok', ok);
+  }
+
+  async function handleSignup() {
+    hideMsg('signupError'); hideMsg('signupSuccess');
+    const name     = document.getElementById('signupName').value.trim();
+    const username = document.getElementById('signupUsername').value.trim();
+    const email    = document.getElementById('signupEmail').value.trim();
+    const store    = document.getElementById('signupStore').value;
+    const pass     = document.getElementById('signupPass').value;
+    const pass2    = document.getElementById('signupPassConfirm').value;
+    if (!name || !username || !email || !pass) return showError('signupError', 'Please fill in all fields');
+    if (!store) return showError('signupError', 'Please select your store');
+    if (!/^[a-zA-Z0-9_]+$/.test(username)) return showError('signupError', 'Username can only contain letters, numbers, and underscores');
+    if (username.length < 3) return showError('signupError', 'Username must be at least 3 characters');
+    if (pass.length < 8)   return showError('signupError', 'Password must be at least 8 characters');
+    if (!/[A-Z]/.test(pass)) return showError('signupError', 'Password must contain an uppercase letter');
+    if (!/[a-z]/.test(pass)) return showError('signupError', 'Password must contain a lowercase letter');
+    if (!/[0-9]/.test(pass)) return showError('signupError', 'Password must contain a number');
+    if (!/[^A-Za-z0-9]/.test(pass)) return showError('signupError', 'Password must contain a symbol');
+    if (pass !== pass2) return showError('signupError', 'Passwords do not match');
+
+    // Check username not taken
+    const { data: existingUser } = await sb.from('profiles').select('id').eq('username', username).maybeSingle();
+    if (existingUser) return showError('signupError', 'Username already taken');
+
+    const btn = document.querySelector('#signupForm .btn');
+    btn.disabled = true; btn.textContent = 'Creating account...';
+    const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { name, store_id: store } } });
+    if (!error && data?.user) {
+      await sb.from('profiles').update({ store_id: store, username }).eq('id', data.user.id);
+    }
+    btn.disabled = false; btn.textContent = 'Create Account →';
+    if (error) return showError('signupError', error.message);
+    document.getElementById('signupSuccess').textContent = '✓ Account created! You can now login.';
+    document.getElementById('signupSuccess').classList.add('show');
+    setTimeout(() => switchTab('login'), 2000);
+  }
+
+  async function handleForgot() {
+    hideMsg('forgotError'); hideMsg('forgotSuccess');
+    const email = document.getElementById('forgotEmail').value.trim();
+    if (!email) return showError('forgotError', 'Please enter your email');
+    const { error } = await sb.auth.resetPasswordForEmail(email);
+    if (error) return showError('forgotError', error.message);
+    document.getElementById('forgotSuccess').textContent = '✓ Reset link sent! Check your email.';
+    document.getElementById('forgotSuccess').classList.add('show');
+  }
+
+  document.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { const btn = inp.closest('.form-section').querySelector('.btn'); if(btn) btn.click(); }
+    });
+  });
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js');
+    });
+  }
+</script>
+</body>
+</html>

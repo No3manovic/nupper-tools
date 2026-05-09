@@ -66,6 +66,11 @@ const RPMAuth = (() => {
       return null;
     }
 
+    // Init push notifications if Firebase is loaded
+    if (typeof initPushNotifications === 'function') {
+      initPushNotifications(_user.id, sb);
+    }
+
     return { user: _user, profile: _profile, role: _role, perms: _perms, sb };
   }
 

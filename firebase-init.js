@@ -1,0 +1,48 @@
+// Firebase Push Notifications Init
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBHhPiqAfg9NC1r9VaHbQirJ5U__M51Nqs",
+  authDomain: "nupper-tools.firebaseapp.com",
+  projectId: "nupper-tools",
+  storageBucket: "nupper-tools.firebasestorage.app",
+  messagingSenderId: "1035575981653",
+  appId: "1:1035575981653:web:d8a302eb1e10dbc11e46dc"
+};
+
+const VAPID_KEY = "BKIjMCVOVvYKoR-st5gb61yZJeLMpR8BY083LSwUE-g4-LQ0Q5X_S1saHRkhdQ2oSRctJ74BmRawnJrn2rNnOsA";
+
+// Initialize Firebase
+firebase.initializeApp(FIREBASE_CONFIG);
+const messaging = firebase.messaging();
+
+// Request permission & get token
+async function initPushNotifications(userId, supabaseClient) {
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') return;
+
+    const token = await messaging.getToken({ vapidKey: VAPID_KEY });
+    if (!token) return;
+
+    // Save token to Supabase
+    await supabaseClient.from('fcm_tokens').upsert(
+      { user_id: userId, token, platform: 'web' },
+      { onConflict: 'user_id,token' }
+    );
+
+    // Handle foreground notifications
+    messaging.onMessage((payload) => {
+      const { title, body } = payload.notification;
+      if (Notification.permission === 'granted') {
+        new Notification(title, {
+          body,
+          icon: '/icon-192.png',
+          badge: '/icon-192.png',
+          vibrate: [200, 100, 200]
+        });
+      }
+    });
+
+  } catch (err) {
+    console.error('Push notification error:', err);
+  }
+}

@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>North Upper Sales · Reports</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="auth.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
+      --border: rgba(255,255,255,0.07); --text: #f0f0f5; --muted: #5a5a7a;
+      --accent: #f7c34f; --green: #3dd68c; --yellow: #f7c34f; --red: #FF4444;
+      --blue: #1a56db; --header-bg: #1a3a6e;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.015) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+
+    /* LOGIN */
+    .login-screen { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+    .login-box { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px; width: 100%; max-width: 380px; }
+    .login-logo { text-align: center; margin-bottom: 28px; }
+    .login-logo h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent); }
+    .login-logo p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .lfield { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .lfield label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .lfield input { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 11px 14px; width: 100%; }
+    .lfield input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    .lbtn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+    .lerr { font-size: 12px; color: var(--red); margin-top: 10px; text-align: center; display: none; }
+    .lerr.show { display: block; }
+
+    /* MAIN */
+    .main { position: relative; z-index: 1; display: none; }
+
+    /* TOP BAR */
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; position: sticky; top: 0; z-index: 50; backdrop-filter: blur(12px); }
+    .topbar-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* CONTROLS */
+    .controls { padding: 16px 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .ctrl-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    input[type="date"], select.ctrl-select {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+      padding: 8px 12px; appearance: none; -webkit-appearance: none; cursor: pointer;
+      color-scheme: dark;
+    }
+    input[type="date"]:focus, select.ctrl-select:focus { outline: none; border-color: var(--accent); }
+    select.ctrl-select option { background: #1a1d27; }
+
+    .btn { padding: 8px 18px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #d4a030); color: #0a0a0a; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-secondary { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+    .btn-secondary:hover { border-color: rgba(255,255,255,0.15); color: var(--text); }
+    .btn-share { background: var(--green); color: #0a0a0a; display: flex; align-items: center; gap: 6px; }
+    .btn-share:hover { opacity: 0.9; }
+    .btn-logout { background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.2); color: var(--red); }
+    .btn-logout:hover { background: rgba(255,68,68,0.2); }
+
+    /* TABLE CONTAINER */
+    .table-container { padding: 20px; overflow-x: auto; }
+    .report-wrap { min-width: 900px; }
+
+    /* TABLE HEADER TITLE */
+    .table-title { background: var(--header-bg); color: #fff; text-align: center; padding: 10px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; border-radius: 8px 8px 0 0; border: 1px solid rgba(255,255,255,0.1); border-bottom: none; }
+    .date-row { background: #1e3a5f; color: #7bb3ff; text-align: left; padding: 8px 12px; font-size: 13px; font-weight: 600; border: 1px solid rgba(255,255,255,0.08); border-top: none; border-bottom: none; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr th { background: var(--header-bg); color: #fff; padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
+    thead tr:first-child th:first-child { text-align: left; min-width: 130px; }
+    thead tr:last-child th { background: #1a3a6e; font-size: 11px; }
+
+    tbody tr td { padding: 8px 10px; text-align: center; border: 1px solid rgba(255,255,255,0.06); font-size: 13px; background: var(--surface2); }
+    tbody tr td:first-child { text-align: left; font-weight: 600; color: var(--text); background: var(--surface); }
+    tbody tr:hover td { background: rgba(255,255,255,0.03); }
+    tbody tr:hover td:first-child { background: rgba(255,255,255,0.04); }
+
+    tfoot tr td { padding: 9px 10px; text-align: center; border: 1px solid rgba(255,255,255,0.1); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 700; background: var(--header-bg); color: #fff; }
+    tfoot tr td:first-child { text-align: left; }
+
+    .pct-cell { padding: 3px 8px; border-radius: 4px; font-weight: 700; font-size: 12px; display: inline-block; min-width: 44px; text-align: center; }
+    .pct-green { background: #166534; color: #4ade80; }
+    .pct-yellow { background: #FFFF00; color: #1a1a00; }
+    .pct-red { background: #7f1d1d; color: #f87171; }
+
+    .num { color: var(--text); }
+    .num-muted { color: var(--muted); }
+
+    /* EMPTY */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-text { font-size: 15px; }
+
+    /* TOAST */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    @media (max-width: 600px) {
+      .controls { gap: 8px; }
+      .topbar { padding: 10px 14px; }
+    }
+  </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RPM">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+
+
+
+<!-- MAIN -->
+<div class="main" id="mainApp" style="display:block; margin-left:200px">
+  <div class="topbar">
+    <div class="topbar-title">⚡ North Upper Sales</div>
+    <div class="topbar-right">
+      <span style="font-size:12px;color:var(--muted)" id="userName"></span>
+      <button class="btn btn-logout" onclick="handleLogout()">🚪 Logout</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <span class="ctrl-label">Date:</span>
+    <input type="date" id="ctrlDate">
+    <span class="ctrl-label">Shift:</span>
+    <select class="ctrl-select" id="ctrlShift">
+      <option value="am_shift">AM Shift</option>
+      <option value="final_day">Final Day</option>
+    </select>
+    <button class="btn btn-primary" onclick="loadReport()">Show</button>
+    <button class="btn btn-secondary" onclick="loadReport()">↻ Refresh</button>
+    <button class="btn btn-share" onclick="shareReport()" id="shareBtn" style="display:none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      Share
+    </button>
+  </div>
+
+  <div class="table-container">
+    <div id="reportContent">
+      <div class="empty-state">
+        <div class="empty-icon">📊</div>
+        <div class="empty-text">Select a date and shift, then click Show</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let sb = null;
+
+  const STORES = [
+    'El-Menya','El Fayoum','Bany Sweif','Senores','ElShawashna',
+    'El Fayoum Atsa','Bany Sweef Nasser','Bany Sweef Sharq','Abo Qurqas','Beny Sweif Kornesh'
+  ];
+
+  const today = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('ctrlDate').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+
+  async function init() {
+    const auth = await RPMAuth.init('reports');
+    if (!auth) return;
+    sb = auth.sb;
+    RPMAuth.buildSidebar('reports');
+    document.getElementById('userName').textContent = auth.profile?.name || auth.user.email;
+  }
+  init();
+
+  async function handleLogout() {
+    RPMAuth.logout();
+  }
+
+  function pctCell(val) {
+    const cls = val >= 100 ? 'pct-green' : val >= 90 ? 'pct-yellow' : 'pct-red';
+    return `<span class="pct-cell ${cls}">${val.toFixed(0)}%</span>`;
+  }
+
+  async function loadReport() {
+    const date  = document.getElementById('ctrlDate').value;
+    const shift = document.getElementById('ctrlShift').value;
+    if (!date) { showToast('⚠️ Please select a date'); return; }
+
+    const { data, error } = await sb.from('daily_sales_reports')
+      .select('*').eq('date', date).eq('shift', shift);
+
+    // Get all adjustments for this month
+    const month = date.slice(0,7);
+    const { data: allAdj } = await sb.from('store_adjustments')
+      .select('*, stores(name)').eq('month', month);
+    // Map by store name
+    const adjByStore = {};
+    (allAdj||[]).forEach(a => { if(a.stores?.name) adjByStore[a.stores.name] = a; });
+
+    const container = document.getElementById('reportContent');
+
+    if (error || !data || data.length === 0) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No reports found for this date & shift</div></div>`;
+      document.getElementById('shareBtn').style.display = 'none';
+      return;
+    }
+
+    // Map by store
+    const byStore = {};
+    STORES.forEach(s => { byStore[s] = null; });
+    data.forEach(r => { byStore[r.store_name] = r; });
+
+    // Totals
+    let tot = { cv_t:0, cv_s:0, v_t:0, v_s:0, adsl:0, conn:0, ep:0, term:0, vmt:0, red:0, mnp:0, cr:0, cr_count:0 };
+
+    const rows = STORES.map(store => {
+      const r = byStore[store];
+      if (!r) return `<tr><td>${store}</td><td colspan="14" style="color:var(--muted);font-size:12px;text-align:center">—</td></tr>`;
+
+      const cv_pct  = r.cv_target  > 0 ? ((r._cv_s !== undefined ? r._cv_s : r.cv_sales||0) / r.cv_target) * 100 : 0;
+      const v_pct   = r.voice_target > 0 ? ((r._v_s !== undefined ? r._v_s : r.voice_sales||0) / r.voice_target) * 100 : 0;
+
+      const a = adjByStore[r.store_name] || {};
+      const cv_s   = (r.cv_sales     || 0) + (a.cv_adj            || 0);
+      const v_s    = (r.voice_sales  || 0) + (a.voice_adj         || 0);
+      const adslV  = (r.adsl         || 0) + (a.adsl_adj          || 0);
+      const connV  = (r.connectivity || 0) + (a.connectivity_adj  || 0);
+      const epV    = (r.ep_gas       || 0) + (a.ep_adj            || 0);
+      const termV  = (r.terminal     || 0) + (a.terminal_adj      || 0);
+      const vmtV   = (r.vmt          || 0) + (a.vmt_adj           || 0);
+      const redV   = (r.red          || 0) + (a.red_adj           || 0);
+      const mnpV   = (r.mnp          || 0) + (a.mnp_adj           || 0);
+
+      tot.cv_t  += r.cv_target    || 0;
+      tot.cv_s  += cv_s;
+      tot.v_t   += r.voice_target || 0;
+      tot.v_s   += v_s;
+      tot.adsl  += adslV;
+      tot.conn  += connV;
+      tot.ep    += epV;
+      tot.term  += termV;
+      tot.vmt   += vmtV;
+      tot.red   += redV;
+      tot.mnp   += mnpV;
+      tot.cr    += r.cr_pct       || 0;
+      tot.cr_count++;
+      // Store adjusted values back for row rendering
+      r._cv_s = cv_s; r._v_s = v_s; r._adsl = adslV; r._conn = connV;
+      r._ep = epV; r._term = termV; r._vmt = vmtV; r._red = redV; r._mnp = mnpV;
+
+      return `<tr>
+        <td>${store}</td>
+        <td class="num">${r.cv_target || 0}</td>
+        <td class="num">${r._cv_s !== undefined ? r._cv_s : (r.cv_sales||0)}</td>
+        <td>${r.cv_target > 0 ? pctCell(cv_pct) : '<span class="num-muted">—</span>'}</td>
+        <td class="num">${r.voice_target || 0}</td>
+        <td class="num">${r._v_s !== undefined ? r._v_s : (r.voice_sales||0)}</td>
+        <td>${r.voice_target > 0 ? pctCell(v_pct) : '<span class="num-muted">—</span>'}</td>
+        <td class="num">${r._adsl !== undefined ? r._adsl : (r.adsl||0)}</td>
+        <td class="num">${r._conn !== undefined ? r._conn : (r.connectivity||0)}</td>
+        <td class="num">${r._ep !== undefined ? r._ep : (r.ep_gas||0)}</td>
+        <td class="num">${r._term !== undefined ? r._term : (r.terminal||0)}</td>
+        <td class="num">${r._vmt !== undefined ? r._vmt : (r.vmt||0)}</td>
+        <td class="num">${r._red !== undefined ? r._red : (r.red||0)}</td>
+        <td class="num">${r._mnp !== undefined ? r._mnp : (r.mnp||0)}</td>
+        <td class="num">${r.cr_pct ? r.cr_pct + '%' : '—'}</td>
+      </tr>`;
+    }).join('');
+
+    const tot_cv_pct = tot.cv_t > 0 ? (tot.cv_s / tot.cv_t) * 100 : 0;
+    const tot_v_pct  = tot.v_t  > 0 ? (tot.v_s  / tot.v_t)  * 100 : 0;
+    const avg_cr     = tot.cr_count > 0 ? (tot.cr / tot.cr_count).toFixed(0) + '%' : '—';
+
+    const shiftLabel = shift === 'am_shift' ? 'AM Shift' : 'Final Day';
+    const displayDate = new Date(date + 'T00:00:00').toLocaleDateString('en-GB', { day:'2-digit', month:'2-digit', year:'numeric' });
+
+    container.innerHTML = `
+      <div class="report-wrap" id="reportTable">
+        <div class="table-title">North Upper Sales — ${shiftLabel}</div>
+        <div class="date-row">${displayDate}</div>
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2">Store</th>
+              <th colspan="3">GAs (CV)</th>
+              <th colspan="3">Voice Points</th>
+              <th rowspan="2">ADSL</th>
+              <th rowspan="2">Connectivity</th>
+              <th rowspan="2">EP</th>
+              <th rowspan="2">Terminal</th>
+              <th rowspan="2">VMT</th>
+              <th rowspan="2">RED</th>
+              <th rowspan="2">MNP</th>
+              <th rowspan="2">CR%</th>
+            </tr>
+            <tr>
+              <th>Target</th><th>Sales</th><th>%</th>
+              <th>Target</th><th>Sales</th><th>%</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+          <tfoot>
+            <tr>
+              <td>Total</td>
+              <td>${tot.cv_t}</td><td>${tot.cv_s}</td><td>${pctCell(tot_cv_pct)}</td>
+              <td>${tot.v_t}</td><td>${tot.v_s}</td><td>${pctCell(tot_v_pct)}</td>
+              <td>${tot.adsl}</td><td>${tot.conn}</td><td>${tot.ep}</td>
+              <td>${tot.term}</td><td>${tot.vmt}</td><td>${tot.red}</td>
+              <td>${tot.mnp}</td><td>${avg_cr}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>`;
+
+    document.getElementById('shareBtn').style.display = 'flex';
+  }
+
+  async function shareReport() {
+    showToast('📸 Capturing...');
+    const el = document.getElementById('reportTable');
+    if (!el) return;
+    const FIXED_WIDTH = 1200;
+    try {
+      const canvas = await html2canvas(el, {
+        backgroundColor: '#ffffff',
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        width: FIXED_WIDTH,
+        windowWidth: FIXED_WIDTH,
+        onclone: (doc, clone) => {
+          clone.style.width = FIXED_WIDTH + 'px';
+          clone.style.minWidth = FIXED_WIDTH + 'px';
+          clone.style.padding = '0';
+          clone.style.background = '#ffffff';
+          clone.style.overflow = 'visible';
+          clone.style.borderRadius = '0';
+
+          // Title bar - dark blue
+          const titleEl = clone.querySelector('.table-title');
+          if (titleEl) {
+            titleEl.style.background = '#1565C0';
+            titleEl.style.color = '#ffffff';
+            titleEl.style.fontFamily = 'Arial, sans-serif';
+            titleEl.style.fontSize = '16px';
+            titleEl.style.fontWeight = '700';
+            titleEl.style.padding = '12px';
+            titleEl.style.borderRadius = '0';
+            titleEl.style.border = '2px solid #1565C0';
+          }
+
+          // Date row - medium blue
+          const dateEl = clone.querySelector('.date-row');
+          if (dateEl) {
+            dateEl.style.background = '#1976D2';
+            dateEl.style.color = '#ffffff';
+            dateEl.style.fontFamily = 'Arial, sans-serif';
+            dateEl.style.fontSize = '14px';
+            dateEl.style.fontWeight = '700';
+            dateEl.style.padding = '8px 12px';
+            dateEl.style.border = '2px solid #1565C0';
+            dateEl.style.borderTop = 'none';
+          }
+
+          // thead rows - blue header
+          clone.querySelectorAll('thead tr').forEach(tr => {
+            tr.querySelectorAll('th').forEach(th => {
+              th.style.background = '#1976D2';
+              th.style.color = '#ffffff';
+              th.style.border = '2px solid #1565C0';
+              th.style.fontFamily = 'Arial, sans-serif';
+              th.style.fontSize = '12px';
+              th.style.fontWeight = '700';
+              th.style.padding = '8px 6px';
+              th.style.textAlign = 'center';
+            });
+          });
+
+          // tbody rows - white bg alternating
+          clone.querySelectorAll('tbody tr').forEach((tr, i) => {
+            tr.querySelectorAll('td').forEach((td, j) => {
+              td.style.background = '#ffffff';
+              td.style.color = '#212121';
+              td.style.border = '1px solid #bbdefb';
+              td.style.fontFamily = 'Arial, sans-serif';
+              td.style.fontSize = '13px';
+              td.style.padding = '7px 8px';
+              td.style.textAlign = j === 0 ? 'center' : 'center';
+            });
+            // First cell store name
+            const firstTd = tr.querySelector('td:first-child');
+            if (firstTd) {
+              firstTd.style.background = '#ffffff';
+              firstTd.style.fontWeight = '600';
+              firstTd.style.textAlign = 'center';
+              firstTd.style.color = '#212121';
+            }
+          });
+
+          // tfoot - dark blue like header
+          clone.querySelectorAll('tfoot tr td').forEach(td => {
+            td.style.background = '#1565C0';
+            td.style.color = '#ffffff';
+            td.style.border = '2px solid #1565C0';
+            td.style.fontFamily = 'Arial, sans-serif';
+            td.style.fontSize = '13px';
+            td.style.fontWeight = '700';
+            td.style.padding = '8px 6px';
+            td.style.textAlign = 'center';
+          });
+
+          // pct badges - solid colors like image
+          clone.querySelectorAll('.pct-cell').forEach(el => {
+            el.style.borderRadius = '4px';
+            el.style.padding = '3px 8px';
+            el.style.fontWeight = '700';
+            el.style.fontSize = '12px';
+            el.style.display = 'inline-block';
+            el.style.minWidth = '48px';
+            el.style.textAlign = 'center';
+          });
+          clone.querySelectorAll('.pct-cell.pct-green').forEach(el => {
+            el.style.background = '#2e7d32'; el.style.color = '#ffffff';
+          });
+          clone.querySelectorAll('.pct-cell.pct-yellow').forEach(el => {
+            el.style.background = '#FFFF00'; el.style.color = '#1a1a00';
+          });
+          clone.querySelectorAll('.pct-cell.pct-red').forEach(el => {
+            el.style.background = '#c62828'; el.style.color = '#ffffff';
+          });
+
+          // table full width
+          const tbl = clone.querySelector('table');
+          if (tbl) { tbl.style.minWidth = 'unset'; tbl.style.width = '100%'; tbl.style.borderCollapse = 'collapse'; }
+          const tw = clone.querySelector('.report-wrap');
+          if (tw) { tw.style.minWidth = 'unset'; tw.style.width = '100%'; tw.style.overflow = 'visible'; }
+        }
+      });
+
+      canvas.toBlob(async blob => {
+        const file = new File([blob], 'north-upper-sales.png', { type: 'image/png' });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ title: 'North Upper Sales Report', files: [file] }); return; }
+          catch (e) { if (e.name === 'AbortError') return; }
+        }
+        const a = document.createElement('a');
+        a.download = 'north-upper-sales.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+        showToast('✓ Image saved');
+      }, 'image/png');
+    } catch(e) {
+      console.error(e);
+      showToast('❌ Could not capture');
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js');
+    });
+  }
+</script>
+</body>
+</html>

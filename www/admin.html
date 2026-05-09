@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realtime RPM · Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
+      --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
+      --text: #f0f0f5; --muted: #5a5a7a; --accent: #f7c34f;
+      --green: #3dd68c; --yellow: #f7c34f; --red: #FF4444; --blue: #4f8ef7;
+      --radius: 16px;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+    .glow { position: fixed; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.05) 0%, transparent 70%); top: -200px; right: -100px; pointer-events: none; z-index: 0; }
+
+    /* ── SIDEBAR LAYOUT ── */
+    .app-layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+    .sidebar { width: 200px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; overflow-y: auto; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-text { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--accent); }
+    .sidebar-badge { padding: 2px 8px; background: rgba(247,195,79,0.1); border: 1px solid rgba(247,195,79,0.2); border-radius: 20px; font-size: 10px; font-weight: 700; color: var(--accent); }
+    .sidebar-user { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-nav { flex: 1; padding: 10px 0; }
+    .sidebar-section { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); padding: 10px 20px 4px; }
+    .tab-nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 20px; font-size: 13px; font-weight: 500; color: var(--muted); border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; border-left: 2px solid transparent; transition: all 0.15s; text-align: left; }
+    .tab-nav-btn:hover { background: var(--surface2); color: var(--text); }
+    .tab-nav-btn.active { color: var(--accent); background: rgba(247,195,79,0.06); border-left-color: var(--accent); }
+    .tab-nav-btn .tab-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+    .sidebar-links { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+    .btn-nav { padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; text-decoration: none; display: flex; align-items: center; gap: 8px; }
+    .btn-nav:hover { border-color: var(--border-hover); color: var(--text); }
+    .btn-logout-side { padding: 8px 12px; background: rgba(255,68,68,0.06); border: 1px solid rgba(255,68,68,0.15); border-radius: 8px; color: #ff6666; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; gap: 8px; transition: all 0.2s; margin-top: 4px; width: 100%; }
+    .btn-logout-side:hover { background: rgba(255,68,68,0.12); }
+    .main-content { margin-left: 200px; flex: 1; min-width: 0; }
+    .rpm-main-content { margin-left: 200px !important; }
+    .page { position: relative; z-index: 1; padding: 24px 24px 80px; max-width: 1100px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; line-height: 1; }
+    .stat-value.accent { color: var(--accent); }
+    .stat-value.green  { color: var(--green); }
+    .stat-value.blue   { color: var(--blue); }
+    .stat-value.muted  { color: var(--text); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .card-title { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+
+    .search-bar { display: flex; gap: 10px; margin-bottom: 16px; }
+    .search-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 14px; transition: border-color 0.2s; }
+    .search-input:focus { outline: none; border-color: var(--accent); }
+    .search-input::placeholder { color: var(--muted); opacity: 0.5; }
+    .filter-select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 14px; appearance: none; cursor: pointer; }
+    .filter-select:focus { outline: none; border-color: var(--accent); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: var(--surface2); color: var(--muted); font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    th:first-child { border-radius: 8px 0 0 0; }
+    th:last-child { border-radius: 0 8px 0 0; }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.01); }
+
+    .user-info { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, rgba(247,195,79,0.2), rgba(247,195,79,0.05)); border: 1px solid rgba(247,195,79,0.15); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+    .user-name { font-weight: 500; font-size: 14px; }
+    .user-email { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .role-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .role-badge.admin    { background: rgba(247,195,79,0.12); color: var(--yellow); border: 1px solid rgba(247,195,79,0.2); }
+    .role-badge.manager  { background: rgba(79,142,247,0.12); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
+    .role-badge.employee { background: rgba(61,214,140,0.12); color: var(--green); border: 1px solid rgba(61,214,140,0.2); }
+    .role-badge.leader   { background: rgba(79,142,247,0.12); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
+
+    .inline-select { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 5px 8px; appearance: none; cursor: pointer; transition: border-color 0.2s; }
+    .inline-select:focus { outline: none; border-color: var(--accent); }
+
+    .btn-save { padding: 5px 12px; background: rgba(247,195,79,0.1); border: 1px solid rgba(247,195,79,0.2); border-radius: 8px; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+    .btn-save:hover { background: rgba(247,195,79,0.2); }
+    .btn-sm { padding: 5px 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 11px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+    .btn-sm:hover { border-color: var(--border-hover); color: var(--text); }
+
+    .store-section { margin-bottom: 16px; }
+    .store-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .store-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; align-items: center; justify-content: space-between; }
+    .store-name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
+    .store-count { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .store-num { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent); }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .admin-tab-btn { padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+    .admin-tab-btn:hover { border-color: var(--border-hover); color: var(--text); }
+    .admin-tab-btn.active { background: rgba(247,195,79,0.1); border-color: rgba(247,195,79,0.4); color: var(--accent); }
+
+    /* Permissions UI */
+    .perm-roles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+    .perm-role-btn { padding: 8px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+    .perm-role-btn:hover { border-color: var(--border-hover); color: var(--text); }
+    .perm-role-btn.active { background: rgba(247,195,79,0.1); border-color: rgba(247,195,79,0.4); color: var(--accent); }
+    .perm-section { margin-bottom: 20px; }
+    .perm-section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+    .perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+    .perm-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .perm-item.allowed { border-color: rgba(61,214,140,0.2); }
+    .perm-item.denied  { border-color: rgba(255,68,68,0.15); }
+    .perm-name { font-size: 13px; font-weight: 500; }
+    .perm-name small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+    .toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; background: rgba(255,255,255,0.1); border-radius: 22px; cursor: pointer; transition: 0.2s; border: 1px solid var(--border); }
+    .toggle-slider:before { content: ''; position: absolute; width: 16px; height: 16px; left: 2px; top: 50%; transform: translateY(-50%); background: var(--muted); border-radius: 50%; transition: 0.2s; }
+    .toggle input:checked + .toggle-slider { background: rgba(61,214,140,0.2); border-color: rgba(61,214,140,0.4); }
+    .toggle input:checked + .toggle-slider:before { transform: translateX(18px) translateY(-50%); background: var(--green); }
+    .perm-save-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; margin-top: 8px; }
+    .perm-save-btn:hover { opacity: 0.9; }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 500; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; width: 100%; max-width: 420px; }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; margin-bottom: 20px; }
+    .modal-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .modal-field label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .modal-field input, .modal-field select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 12px; width: 100%; appearance: none; }
+    .modal-field input:focus, .modal-field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .btn-modal-save { flex: 1; padding: 12px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 10px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn-modal-cancel { padding: 12px 20px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; }
+    .btn-modal-cancel:hover { border-color: var(--border-hover); color: var(--text); }
+    .btn-delete { padding: 5px 10px; background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.2); border-radius: 8px; color: var(--red); font-size: 11px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+    .btn-delete:hover { background: rgba(255,68,68,0.15); }
+    .btn-edit { padding: 5px 10px; background: rgba(247,195,79,0.08); border: 1px solid rgba(247,195,79,0.2); border-radius: 8px; color: var(--accent); font-size: 11px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; font-weight: 600; }
+    .btn-edit:hover { background: rgba(247,195,79,0.15); }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    .loading { text-align: center; padding: 40px; color: var(--muted); }
+    .empty { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+
+    @media (max-width: 768px) {
+      .rpm-main-content { margin-left: 0 !important; padding-top: 64px; }
+      .page { padding: 16px 12px 80px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .store-grid { grid-template-columns: 1fr 1fr; }
+      .search-bar { flex-wrap: wrap; }
+      .search-bar .filter-select { flex: 1; min-width: 100px; }
+      .perm-grid { grid-template-columns: 1fr; }
+      .perm-roles { gap: 6px; }
+      .perm-role-btn { padding: 7px 12px; font-size: 12px; }
+      table { font-size: 12px; }
+      th, td { padding: 8px; }
+    }
+  </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RPM">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+<div class="glow"></div>
+
+<div class="app-layout">
+  <!-- SIDEBAR -->
+
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content rpm-main-content">
+    <div class="page">
+
+      <!-- Admin Tab Bar -->
+      <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;">
+        <button class="admin-tab-btn active" onclick="switchTab('users', this)">👥 Users</button>
+        <button class="admin-tab-btn" onclick="switchTab('stores', this)">🏪 Stores</button>
+        <button class="admin-tab-btn" onclick="switchTab('permissions', this)">🔐 Permissions</button>
+      </div>
+
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value accent" id="statTotal">—</div></div>
+        <div class="stat-card"><div class="stat-label">Managers</div><div class="stat-value blue" id="statManagers">—</div></div>
+        <div class="stat-card"><div class="stat-label">Agents</div><div class="stat-value green" id="statEmployees">—</div></div>
+        <div class="stat-card"><div class="stat-label">Stores</div><div class="stat-value muted" id="statStores">—</div></div>
+      </div>
+
+      <!-- Users Tab -->
+      <div class="tab-content active" id="tab-users">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">👥 All Users</div>
+          </div>
+          <div class="search-bar">
+            <input class="search-input" id="searchInput" placeholder="Search by name or email..." oninput="filterUsers()">
+            <select class="filter-select" id="roleFilter" onchange="filterUsers()">
+              <option value="">All Roles</option>
+              <option value="admin">Admin</option>
+              <option value="manager">Manager</option>
+              <option value="employee">Agent</option>
+              <option value="leader">Leader</option>
+              <option value="store">Store</option>
+            </select>
+            <select class="filter-select" id="storeFilter" onchange="filterUsers()">
+              <option value="">All Stores</option>
+            </select>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th><th>Role</th><th>Store</th><th>Joined</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersTable"><tr><td colspan="5" class="loading">Loading users...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stores Tab -->
+      <div class="tab-content" id="tab-stores">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🏪 Stores Overview</div>
+          </div>
+          <div class="store-grid" id="storesGrid"><div class="loading">Loading stores...</div></div>
+        </div>
+      </div>
+
+      <!-- Permissions Tab -->
+      <div class="tab-content" id="tab-permissions">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔐 Role Permissions</div>
+          </div>
+          <div class="perm-roles">
+            <button class="perm-role-btn active" onclick="loadPermissions('admin', this)">👑 Admin</button>
+            <button class="perm-role-btn" onclick="loadPermissions('manager', this)">📊 Manager</button>
+            <button class="perm-role-btn" onclick="loadPermissions('leader', this)">🎯 Leader</button>
+            <button class="perm-role-btn" onclick="loadPermissions('employee', this)">👤 Employee</button>
+            <button class="perm-role-btn" onclick="loadPermissions('store', this)">🏪 Store</button>
+          </div>
+          <div id="permContent"><div class="loading">Select a role to view permissions</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit User</div>
+    <div class="modal-field">
+      <label>Name</label>
+      <input type="text" id="editName" placeholder="User name">
+    </div>
+    <div class="modal-field">
+      <label>Role</label>
+      <select id="editRole">
+        <option value="employee">Agent</option>
+        <option value="leader">Leader</option>
+        <option value="manager">Manager</option>
+        <option value="admin">Admin</option>
+        <option value="store">Store</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label>Store</label>
+      <select id="editStore">
+        <option value="">No Store</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-modal-save" onclick="saveEditUser()">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let sb = null;
+  let allUsers = [];
+  let allStores = [];
+  let currentUser = null;
+
+  async function init() {
+    const auth = await RPMAuth.init('admin');
+    if (!auth) return;
+    if (auth.role !== 'admin') { window.location.href = 'dashboard.html'; return; }
+    sb = auth.sb;
+    currentUser = auth.user;
+    RPMAuth.buildSidebar('admin');
+    await loadStores();
+    await loadUsers();
+  }
+
+  async function loadStores() {
+    const { data } = await sb.from('stores').select('*').order('name');
+    allStores = data || [];
+
+    // Fill store filter
+    const storeFilter = document.getElementById('storeFilter');
+    allStores.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id; opt.textContent = s.name;
+      storeFilter.appendChild(opt);
+    });
+
+    document.getElementById('statStores').textContent = allStores.length;
+    renderStoresGrid();
+  }
+
+  async function loadUsers() {
+    const { data, error } = await sb.from('profiles').select('*, stores(name)').order('created_at', { ascending: false });
+    if (error) { document.getElementById('usersTable').innerHTML = `<tr><td colspan="5" class="empty">Error loading users</td></tr>`; return; }
+
+    // Fetch emails from auth.users via admin RPC
+    const { data: emailData } = await sb.rpc('get_users_emails');
+    const emailMap = {};
+    (emailData || []).forEach(u => { emailMap[u.id] = u.email; });
+
+    allUsers = (data || []).map(u => ({ ...u, email: emailMap[u.id] || '' }));
+
+    document.getElementById('statTotal').textContent = allUsers.length;
+    document.getElementById('statManagers').textContent = allUsers.filter(u => u.role === 'manager').length;
+    document.getElementById('statEmployees').textContent = allUsers.filter(u => u.role === 'employee').length;
+    document.getElementById('statManagers').textContent = allUsers.filter(u => u.role === 'manager' || u.role === 'leader').length;
+
+    renderUsers(allUsers);
+  }
+
+  function renderUsers(users) {
+    if (!users.length) { document.getElementById('usersTable').innerHTML = `<tr><td colspan="5" class="empty">No users found</td></tr>`; return; }
+    document.getElementById('usersTable').innerHTML = users.map(u => {
+      const initials = (u.name || 'U').split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase();
+      const storeOptions = allStores.map(s => `<option value="${s.id}" ${u.store_id === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
+      const joined = u.created_at ? new Date(u.created_at).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+      return `<tr id="row-${u.id}">
+        <td>
+          <div class="user-info">
+            <div class="avatar">${initials}</div>
+            <div>
+              <div class="user-name">${u.email || u.name || '—'}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <span class="role-badge ${u.role}">${u.role==='employee'?'Agent':u.role==='store'?'Store':u.role.charAt(0).toUpperCase()+u.role.slice(1)}</span>
+        </td>
+        <td style="font-size:13px;color:var(--muted)">
+          ${u.stores?.name || '—'}
+        </td>
+        <td style="color:var(--muted);font-size:12px">${joined}</td>
+        <td>
+          <div style="display:flex;gap:6px">
+            <button class="btn-edit" onclick="openEditModal('${u.id}')">✏️ Edit</button>
+            <button class="btn-delete" onclick="deleteUser('${u.id}', '${u.email||u.name}')">🗑 Delete</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function filterUsers() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const role = document.getElementById('roleFilter').value;
+    const store = document.getElementById('storeFilter').value;
+    let filtered = allUsers.filter(u => {
+      const matchSearch = !search || (u.name || '').toLowerCase().includes(search);
+      const matchRole = !role || u.role === role;
+      const matchStore = !store || u.store_id === store;
+      return matchSearch && matchRole && matchStore;
+    });
+    renderUsers(filtered);
+  }
+
+  async function saveUser(userId) {
+    const role = document.getElementById('role-' + userId).value;
+    const storeId = document.getElementById('store-' + userId).value || null;
+    const { error } = await sb.from('profiles').update({ role, store_id: storeId }).eq('id', userId);
+    if (error) return showToast('❌ ' + error.message);
+    showToast('✓ User updated!');
+    await loadUsers();
+  }
+
+  function renderStoresGrid() {
+    document.getElementById('storesGrid').innerHTML = allStores.map(s => {
+      const count = allUsers.filter(u => u.store_id === s.id).length;
+      return `<div class="store-card">
+        <div>
+          <div class="store-name">${s.name}</div>
+          <div class="store-count">${count} user${count !== 1 ? 's' : ''}</div>
+        </div>
+        <div class="store-num">${count}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (btn) btn.classList.add('active');
+    if (name === 'stores') renderStoresGrid();
+  }
+
+  async function handleLogout() { RPMAuth.logout(); }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ── PERMISSIONS ──
+  const PAGE_LABELS = {
+    dashboard:   { label: 'Dashboard',   desc: 'Main dashboard page' },
+    form:        { label: 'Form',        desc: 'Daily sales report form' },
+    reports:     { label: 'Reports',     desc: 'North Upper Sales reports' },
+    submissions: { label: 'Submissions', desc: 'Submissions manager' },
+    admin:       { label: 'Admin',       desc: 'Admin panel' },
+  };
+  const FEATURE_LABELS = {
+    view_store_data:    { label: 'View Store Data',    desc: 'See store performance data' },
+    view_reports:       { label: 'View Reports',       desc: 'Access reports page' },
+    submit_form:        { label: 'Submit Form',        desc: 'Submit daily sales reports' },
+    manage_targets:     { label: 'Manage Targets',     desc: 'Set monthly targets' },
+    manage_adjustments: { label: 'Manage Adjustments', desc: 'Edit store adjustments' },
+    manage_users:       { label: 'Manage Users',       desc: 'Edit users and roles' },
+    view_analytics:     { label: 'View Analytics',     desc: 'Access analytics & charts' },
+    delete_entries:     { label: 'Delete Entries',     desc: 'Delete daily entries' },
+    export_data:        { label: 'Export Data',        desc: 'Export reports as image' },
+  };
+
+  let currentPermRole = 'admin';
+  let currentPermData = {};
+
+  async function loadPermissions(role, btn) {
+    currentPermRole = role;
+    document.querySelectorAll('.perm-role-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.getElementById('permContent').innerHTML = '<div class="loading">Loading...</div>';
+
+    const { data } = await sb.from('role_permissions').select('*').eq('role', role);
+    currentPermData = {};
+    (data || []).forEach(p => {
+      const key = p.page ? `page:${p.page}` : `feature:${p.feature}`;
+      currentPermData[key] = p.allowed;
+    });
+    renderPermissions();
+  }
+
+  function renderPermissions() {
+    const pagesHTML = Object.entries(PAGE_LABELS).map(([key, info]) => {
+      const val = currentPermData[`page:${key}`] !== false;
+      return `<div class="perm-item ${val ? 'allowed' : 'denied'}">
+        <div class="perm-name">${info.label}<small>${info.desc}</small></div>
+        <label class="toggle">
+          <input type="checkbox" id="perm_page_${key}" ${val ? 'checked' : ''} onchange="updatePermItem(this)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>`;
+    }).join('');
+
+    const featuresHTML = Object.entries(FEATURE_LABELS).map(([key, info]) => {
+      const val = currentPermData[`feature:${key}`] !== false;
+      return `<div class="perm-item ${val ? 'allowed' : 'denied'}" id="permitem_feature_${key}">
+        <div class="perm-name">${info.label}<small>${info.desc}</small></div>
+        <label class="toggle">
+          <input type="checkbox" id="perm_feature_${key}" ${val ? 'checked' : ''} onchange="updatePermItem(this)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>`;
+    }).join('');
+
+    document.getElementById('permContent').innerHTML = `
+      <div class="perm-section">
+        <div class="perm-section-title">📄 Pages Access</div>
+        <div class="perm-grid">${pagesHTML}</div>
+      </div>
+      <div class="perm-section">
+        <div class="perm-section-title">⚡ Features</div>
+        <div class="perm-grid">${featuresHTML}</div>
+      </div>
+      <button class="perm-save-btn" onclick="savePermissions()">💾 Save Permissions</button>
+    `;
+  }
+
+  function updatePermItem(checkbox) {
+    const id = checkbox.id; // perm_page_dashboard or perm_feature_view_reports
+    const parts = id.replace('perm_', '').split('_');
+    const type = parts[0]; // page or feature
+    const key = parts.slice(1).join('_');
+    const dataKey = `${type}:${key}`;
+    currentPermData[dataKey] = checkbox.checked;
+    // Update item styling
+    const item = checkbox.closest('.perm-item');
+    item.classList.toggle('allowed', checkbox.checked);
+    item.classList.toggle('denied', !checkbox.checked);
+  }
+
+  async function savePermissions() {
+    const upserts = [];
+    Object.entries(PAGE_LABELS).forEach(([key]) => {
+      upserts.push({ role: currentPermRole, page: key, feature: null, allowed: currentPermData[`page:${key}`] !== false });
+    });
+    Object.entries(FEATURE_LABELS).forEach(([key]) => {
+      upserts.push({ role: currentPermRole, page: null, feature: key, allowed: currentPermData[`feature:${key}`] !== false });
+    });
+
+    const { error } = await sb.from('role_permissions').upsert(upserts, { onConflict: 'role,page,feature' });
+    if (error) return showToast('❌ ' + error.message);
+    showToast('✓ Permissions saved!');
+  }
+
+  // ── EDIT MODAL ──
+  let editUserId = null;
+
+  function openEditModal(userId) {
+    const u = allUsers.find(u => u.id === userId);
+    if (!u) return;
+    editUserId = userId;
+
+    document.getElementById('editName').value  = u.name || '';
+    document.getElementById('editRole').value  = u.role || 'employee';
+
+    // Fill store options
+    const sel = document.getElementById('editStore');
+    sel.innerHTML = '<option value="">No Store</option>' +
+      allStores.map(s => `<option value="${s.id}" ${u.store_id === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
+
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('editModal').classList.remove('open');
+    editUserId = null;
+  }
+
+  async function saveEditUser() {
+    if (!editUserId) return;
+    const name    = document.getElementById('editName').value.trim();
+    const role    = document.getElementById('editRole').value;
+    const storeId = document.getElementById('editStore').value || null;
+    const { error } = await sb.from('profiles').update({ name, role, store_id: storeId }).eq('id', editUserId);
+    if (error) return showToast('❌ ' + error.message);
+    showToast('✓ User updated!');
+    closeModal();
+    await loadUsers();
+  }
+
+  async function deleteUser(userId, label) {
+    if (!confirm(`Delete user "${label}"?\nThis cannot be undone.`)) return;
+    const { error } = await sb.from('profiles').delete().eq('id', userId);
+    if (error) return showToast('❌ ' + error.message);
+    showToast('✓ User deleted');
+    await loadUsers();
+  }
+
+  // Close modal on overlay click
+  document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  init();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js');
+    });
+  }
+</script>
+</body>
+</html>
