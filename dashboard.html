@@ -244,7 +244,7 @@ function buildEntryTab() { return `<div class="tab-content active" id="tab-entry
       </div><div class="product-note">Based on Voice achievement</div></div>
     </div></div>
   <div class="category"><div class="category-header">⭐ EP</div>
-    <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
+    <div class="category-body" class="three-col">
       <div class="product"><div class="product-label">EP Points</div><div class="product-inputs">
         <div class="field"><label>Target <span style="text-transform:none">🔒</span></label><input type="number" id="e_eppts_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
         <div class="field"><label>Sales</label><input type="number" id="e_eppts_s" placeholder="0"></div>
@@ -362,7 +362,7 @@ function buildTargetsTab() {
         <div class="product"><div class="product-label">Consumer Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_cv" placeholder="0"></div></div>
       </div></div>
     <div class="category"><div class="category-header">⭐ EP</div>
-      <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
+      <div class="category-body" class="three-col">
         <div class="product"><div class="product-label">EP Points</div><div class="field"><label>Monthly Target</label><input type="number" id="t_eppts" placeholder="0"></div></div>
         <div class="product"><div class="product-label">EP Lines</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epln" placeholder="0"></div></div>
         <div class="product"><div class="product-label">EP Gate</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epgt" placeholder="0"></div></div>
@@ -1180,7 +1180,7 @@ function buildCalcTab() { return `<div class="tab-content" id="tab-calc">
       </div><div class="product-note">&lt;50% Voice → 0% · 50-89% → 75% · ge;90% → 100%</div></div>
     </div></div>
   <div class="category"><div class="category-header">⭐ EP</div>
-    <div class="category-body" id="calcEpBody" style="grid-template-columns:1fr 1fr 1fr;">
+    <div class="category-body" id="calcEpBody" class="three-col">
       <div class="product"><div class="product-label">EP Points</div><div class="product-inputs">
         <div class="field"><label>Target</label><input type="number" id="calc_eppts_t" placeholder="0"></div>
         <div class="field"><label>Sales</label><input type="number" id="calc_eppts_s" placeholder="0"></div>
@@ -2023,6 +2023,26 @@ async function loadAnalytics() {
     data:{labels:data.map(e=>e.date.slice(5)),datasets:[{data:scores,borderColor:'#f7c34f',backgroundColor:'rgba(247,195,79,0.08)',fill:true,tension:0.4,pointBackgroundColor:scores.map(s=>s>=100?'#3dd68c':s>=90?'#f7c34f':'#FF4444'),pointRadius:4,borderWidth:2}]},
     options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw.toFixed(1)}%`}}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5a5a7a',font:{size:11}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5a5a7a',font:{size:11},callback:v=>v+'%'},min:0}}}
   });
+}
+
+function fixMobileGrids() {
+  if (window.innerWidth <= 768) {
+    document.querySelectorAll('.three-col').forEach(el => {
+      el.style.gridTemplateColumns = '1fr 1fr';
+    });
+    document.querySelectorAll('.summary-grid').forEach(el => {
+      el.style.gridTemplateColumns = 'repeat(2, 1fr)';
+    });
+    document.querySelectorAll('.perf-grid').forEach(el => {
+      el.style.gridTemplateColumns = 'repeat(2, 1fr)';
+    });
+  }
+}
+window.addEventListener('resize', fixMobileGrids);
+const _origBuildUI = buildUI;
+function buildUI(role, perms) {
+  _origBuildUI(role, perms);
+  setTimeout(fixMobileGrids, 100);
 }
 
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
