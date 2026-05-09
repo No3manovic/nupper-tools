@@ -189,6 +189,7 @@
         <button class="admin-tab-btn active" onclick="switchTab('users', this)">👥 Users</button>
         <button class="admin-tab-btn" onclick="switchTab('stores', this)">🏪 Stores</button>
         <button class="admin-tab-btn" onclick="switchTab('permissions', this)">🔐 Permissions</button>
+<button class="admin-tab-btn" onclick="switchTab('notifications', this)">🔔 Notifications</button>
       </div>
 
       <div class="stats-grid" id="statsGrid">
@@ -240,7 +241,32 @@
           <div class="store-grid" id="storesGrid"><div class="loading">Loading stores...</div></div>
         </div>
       </div>
-
+<!-- Notifications Tab -->
+<div class="tab-content" id="tab-notifications">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🔔 Send Push Notification</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;max-width:500px">
+      <div class="modal-field">
+        <label>To</label>
+        <select id="notifTarget" class="filter-select" style="width:100%">
+          <option value="all">📢 All Users</option>
+        </select>
+      </div>
+      <div class="modal-field">
+        <label>Title</label>
+        <input type="text" id="notifTitle" placeholder="Notification title..." style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%">
+      </div>
+      <div class="modal-field">
+        <label>Message</label>
+        <textarea id="notifBody" placeholder="Notification message..." style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%;min-height:80px;resize:vertical"></textarea>
+      </div>
+      <button class="perm-save-btn" onclick="sendNotification()">🚀 Send Notification</button>
+      <div id="notifStatus" style="font-size:13px;color:var(--muted);display:none"></div>
+    </div>
+  </div>
+</div>
       <!-- Permissions Tab -->
       <div class="tab-content" id="tab-permissions">
         <div class="card">
@@ -345,6 +371,7 @@
     document.getElementById('statManagers').textContent = allUsers.filter(u => u.role === 'manager' || u.role === 'leader').length;
 
     renderUsers(allUsers);
+    loadNotifTargets();
   }
 
   function renderUsers(users) {
@@ -579,7 +606,58 @@
   document.getElementById('editModal').addEventListener('click', function(e) {
     if (e.target === this) closeModal();
   });
+async function loadNotifTargets() {
+  const sel = document.getElementById('notifTarget');
+  allUsers.forEach(u => {
+    const opt = document.createElement('option');
+    opt.value = u.id;
+    opt.textContent = `👤 ${u.name || u.email}`;
+    sel.appendChild(opt);
+  });
+}
 
+async function sendNotification() {
+  const target = document.getElementById('notifTarget').value;
+  const title  = document.getElementById('notifTitle').value.trim();
+  const body   = document.getElementById('notifBody').value.trim();
+  const status = document.getElementById('notifStatus');
+
+  if (!title || !body) return showToast('⚠️ Please fill in title and message');
+
+  status.style.display = 'block';
+  status.textContent = 'Sending...';
+
+  let query = sb.from('fcm_tokens').select('token');
+  if (target !== 'all') query = query.eq('user_id', target);
+  const { data: tokens } = await query;
+
+  if (!tokens || tokens.length === 0) {
+    status.textContent = '⚠️ No tokens found for selected users';
+    return;
+  }
+
+  const SERVER_KEY = 'REPLACE_WITH_SERVER_KEY';
+  let sent = 0;
+  for (const { token } of tokens) {
+    try {
+      const res = await fetch('https://fcm.googleapis.com/fcm/send', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `key=${SERVER_KEY}`
+        },
+        body: JSON.stringify({
+          to: token,
+          notification: { title, body }
+        })
+      });
+      if (res.ok) sent++;
+    } catch(e) {}
+  }
+
+  status.textContent = `✅ Sent to ${sent}/${tokens.length} devices`;
+  showToast(`✅ Sent to ${sent} devices`);
+}
   init();
 </script>
 <script>
