@@ -1,5 +1,9 @@
 {
   "appId": "com.nuppertools.app",
   "appName": "Nupper Tools",
-  "webDir": "www"
+  "webDir": "www",
+  "server": {
+    "url": "https://nupper-tools.vercel.app",
+    "cleartext": true
+  }
 }
