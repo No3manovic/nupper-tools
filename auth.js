@@ -66,8 +66,14 @@ const RPMAuth = (() => {
       return null;
     }
 
-    // Init push notifications if Firebase is loaded
-    if (typeof initPushNotifications === 'function') {
+    // Init push notifications
+    if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+      // Mobile (APK)
+      if (typeof initMobilePush === 'function') {
+        initMobilePush(_user.id, sb);
+      }
+    } else if (typeof initPushNotifications === 'function') {
+      // Web
       initPushNotifications(_user.id, sb);
     }
 

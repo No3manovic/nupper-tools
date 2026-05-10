@@ -15,7 +15,32 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
 // Request permission & get token
-async function initPushNotifications(userId, supabaseClient) {
+async function initMobilePush(userId, supabaseClient) {
+  try {
+    const { FirebaseMessaging } = window.CapacitorFirebaseMessaging || {};
+    if (!FirebaseMessaging) return;
+
+    await FirebaseMessaging.requestPermissions();
+
+    const { token } = await FirebaseMessaging.getToken();
+    if (!token) return;
+
+    await supabaseClient.from('fcm_tokens')
+      .delete()
+      .eq('user_id', userId)
+      .eq('platform', 'android');
+
+    await supabaseClient.from('fcm_tokens')
+      .insert({ user_id: userId, token, platform: 'android' });
+
+    FirebaseMessaging.addListener('notificationReceived', (notification) => {
+      console.log('Mobile notification received:', notification);
+    });
+
+  } catch (err) {
+    console.error('Mobile push error:', err);
+  }
+}(userId, supabaseClient) {
   try {
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') return;
