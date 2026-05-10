@@ -1,13 +1,12 @@
 {
   "appId": "com.nuppertools.app",
-  "appName": "Nupper Tools",
+  "appName": "NU Tools",
   "webDir": "www",
-  "server": {
-    "url": "https://nupper-tools.vercel.app",
-    "cleartext": true
-  },
   "plugins": {
     "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    },
+    "FirebaseMessaging": {
       "presentationOptions": ["badge", "sound", "alert"]
     }
   }

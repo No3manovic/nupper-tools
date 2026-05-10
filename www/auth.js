@@ -39,6 +39,26 @@ const RPMAuth = (() => {
   async function init(pageName) {
     const { data: { session } } = await sb.auth.getSession();
 
+    // Version check
+    const APP_VERSION = '2026.5.10';
+    try {
+      const { data: vConfig } = await sb.from('app_config')
+        .select('value').eq('key', 'min_version').single();
+      if (vConfig && vConfig.value !== APP_VERSION) {
+        document.body.innerHTML = `
+          <div style="position:fixed;inset:0;background:#080810;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:'DM Sans',sans-serif;padding:24px">
+            <div style="font-size:56px">🔄</div>
+            <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:#f7c34f;text-align:center">Update Required</div>
+            <div style="font-size:14px;color:#5a5a7a;text-align:center;line-height:1.8">A new version is available.<br>Please update the app to continue.</div>
+            <div style="font-size:11px;color:#3a3a5a;margin-top:8px">Current: ${APP_VERSION} → Required: ${vConfig.value}</div>
+          </div>
+        `;
+        return null;
+      }
+    } catch(e) {
+      // لو مفيش اتصال بـ Supabase، استمر بدون check
+    }
+
     // Not logged in → redirect to login
     if (!session?.user) {
       window.location.href = 'index.html';
@@ -64,6 +84,11 @@ const RPMAuth = (() => {
       const fallback = _role === 'branch' ? 'form.html' : 'dashboard.html';
       window.location.href = fallback;
       return null;
+    }
+
+    // Init push notifications
+    if (typeof initPushNotifications === 'function') {
+      initPushNotifications(_user.id, sb);
     }
 
     return { user: _user, profile: _profile, role: _role, perms: _perms, sb };
@@ -208,6 +233,7 @@ const RPMAuth = (() => {
       { href: 'form.html',        icon: '📋', label: 'Form',        page: 'form' },
       { href: 'reports.html',     icon: '📑', label: 'Reports',     page: 'reports' },
       { href: 'submissions.html', icon: '🗂',  label: 'Submissions', page: 'submissions' },
+      { href: 'about.html',       icon: 'ℹ️',  label: 'About',       page: 'about' },
     ].filter(l => _perms.pages?.[l.page] !== false);
 
     const navHTML = allLinks.map(l =>

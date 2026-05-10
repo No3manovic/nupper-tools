@@ -67,13 +67,7 @@ const RPMAuth = (() => {
     }
 
     // Init push notifications
-    if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-      // Mobile (APK)
-      if (typeof initMobilePush === 'function') {
-        initMobilePush(_user.id, sb);
-      }
-    } else if (typeof initPushNotifications === 'function') {
-      // Web
+    if (typeof initPushNotifications === 'function') {
       initPushNotifications(_user.id, sb);
     }
 

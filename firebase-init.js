@@ -14,16 +14,21 @@ const VAPID_KEY = "BKIjMCVOVvYKoR-st5gb61yZJeLMpR8BY083LSwUE-g4-LQ0Q5X_S1saHRkhd
 firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
-// Request permission & get token
+// ← Native Android (Capacitor)
 async function initMobilePush(userId, supabaseClient) {
   try {
     const { FirebaseMessaging } = window.CapacitorFirebaseMessaging || {};
-    if (!FirebaseMessaging) return;
+    if (!FirebaseMessaging) {
+      console.log('Not native platform, skipping mobile push');
+      return;
+    }
 
     await FirebaseMessaging.requestPermissions();
 
     const { token } = await FirebaseMessaging.getToken();
     if (!token) return;
+
+    console.log('FCM Native Token:', token);
 
     await supabaseClient.from('fcm_tokens')
       .delete()
@@ -37,10 +42,17 @@ async function initMobilePush(userId, supabaseClient) {
       console.log('Mobile notification received:', notification);
     });
 
+    FirebaseMessaging.addListener('notificationActionPerformed', (action) => {
+      console.log('Notification tapped:', action);
+    });
+
   } catch (err) {
     console.error('Mobile push error:', err);
   }
-}(userId, supabaseClient) {
+}
+
+// ← Web Push (Browser/WebView)
+async function initWebPush(userId, supabaseClient) {
   try {
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') return;
@@ -49,10 +61,15 @@ async function initMobilePush(userId, supabaseClient) {
       scope: '/'
     });
     await navigator.serviceWorker.ready;
-    const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
+
+    const token = await messaging.getToken({ 
+      vapidKey: VAPID_KEY, 
+      serviceWorkerRegistration: registration 
+    });
     if (!token) return;
 
-    // Delete old tokens and insert new one
+    console.log('FCM Web Token:', token);
+
     await supabaseClient.from('fcm_tokens')
       .delete()
       .eq('user_id', userId)
@@ -61,22 +78,30 @@ async function initMobilePush(userId, supabaseClient) {
     await supabaseClient.from('fcm_tokens')
       .insert({ user_id: userId, token, platform: 'web' });
 
-    // Handle foreground notifications
     messaging.onMessage((payload) => {
       const { title, body } = payload.notification;
-      if (navigator.serviceWorker.controller) {
-        navigator.serviceWorker.ready.then(registration => {
-          registration.showNotification(title, {
-            body,
-            icon: '/icon-192.png',
-            badge: '/icon-192.png',
-            vibrate: [200, 100, 200]
-          });
+      navigator.serviceWorker.ready.then(registration => {
+        registration.showNotification(title, {
+          body,
+          icon: '/icon-192.png',
+          badge: '/icon-192.png',
+          vibrate: [200, 100, 200]
         });
-      }
+      });
     });
 
   } catch (err) {
-    console.error('Push notification error:', err);
+    console.error('Web push error:', err);
+  }
+}
+
+// ← الدالة الرئيسية — بتختار تلقائياً
+async function initPushNotifications(userId, supabaseClient) {
+  const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
+  
+  if (isNative) {
+    await initMobilePush(userId, supabaseClient);
+  } else {
+    await initWebPush(userId, supabaseClient);
   }
 }
