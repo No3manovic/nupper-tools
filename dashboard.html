@@ -2031,7 +2031,7 @@ async function loadAnalytics() {
 }
 
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
-init().then(() => setTimeout(fixMobileGrids, 500));
+init();
 </script>
 <script>
   if ('serviceWorker' in navigator) {
