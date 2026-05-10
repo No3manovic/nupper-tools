@@ -1,6 +1,9 @@
 importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js');
 
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', () => self.clients.claim());
+
 firebase.initializeApp({
   apiKey: "AIzaSyBHhPiqAfg9NC1r9VaHbQirJ5U__M51Nqs",
   authDomain: "nupper-tools.firebaseapp.com",

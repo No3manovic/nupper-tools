@@ -21,7 +21,7 @@ async function initPushNotifications(userId, supabaseClient) {
     if (permission !== 'granted') return;
 
     const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
-      scope: '/'
+      scope: '/firebase-cloud-messaging-push-scope'
     });
     await navigator.serviceWorker.ready;
     const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
