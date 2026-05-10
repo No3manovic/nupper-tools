@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Realtime RPM</string>
-    <string name="title_activity_main">Realtime RPM</string>
-    <string name="package_name">com.realtimrpm.app</string>
-    <string name="custom_url_scheme">com.realtimrpm.app</string>
+    <string name="app_name">NU Tools</string>
+    <string name="title_activity_main">NU Tools</string>
+    <string name="package_name">com.nuppertools.app</string>
+    <string name="custom_url_scheme">com.nuppertools.app</string>
 </resources>
