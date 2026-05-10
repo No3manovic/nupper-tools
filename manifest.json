@@ -1,6 +1,6 @@
 {
-  "name": "Realtime RPM",
-  "short_name": "RPM",
+  "name": "NU Tools",
+  "short_name": "NU Tools",
   "description": "Track your daily performance & commission",
   "start_url": "/index.html",
   "display": "standalone",
