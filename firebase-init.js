@@ -21,10 +21,10 @@ async function initPushNotifications(userId, supabaseClient) {
     if (permission !== 'granted') return;
 
     const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
-  scope: '/'
-});
-await navigator.serviceWorker.ready;
-const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
+      scope: '/'
+    });
+    await navigator.serviceWorker.ready;
+    const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
     if (!token) return;
 
     // Save token to Supabase
@@ -36,12 +36,14 @@ const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegis
     // Handle foreground notifications
     messaging.onMessage((payload) => {
       const { title, body } = payload.notification;
-      if (Notification.permission === 'granted') {
-        new Notification(title, {
-          body,
-          icon: '/icon-192.png',
-          badge: '/icon-192.png',
-          vibrate: [200, 100, 200]
+      if (navigator.serviceWorker.controller) {
+        navigator.serviceWorker.ready.then(registration => {
+          registration.showNotification(title, {
+            body,
+            icon: '/icon-192.png',
+            badge: '/icon-192.png',
+            vibrate: [200, 100, 200]
+          });
         });
       }
     });
