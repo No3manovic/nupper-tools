@@ -35,7 +35,7 @@ const RPMAuth = (() => {
   }
 
   // Main init — call at top of every page
-  // pageName: 'dashboard' | 'form' | 'reports' | 'submissions' | 'admin'
+  // pageName: 'dashboard' | 'form' | 'reports' | 'submissions' | 'admin' | 'numbers'
   async function init(pageName) {
     const { data: { session } } = await sb.auth.getSession();
 
@@ -213,6 +213,7 @@ const RPMAuth = (() => {
       { href: 'form.html',        icon: '📋', label: 'Form',        page: 'form' },
       { href: 'reports.html',     icon: '📑', label: 'Reports',     page: 'reports' },
       { href: 'submissions.html', icon: '🗂',  label: 'Submissions', page: 'submissions' },
+      { href: 'numbers.html',     icon: '📱', label: 'Numbers',     page: 'numbers' },
     ].filter(l => _perms.pages?.[l.page] !== false);
 
     const navHTML = allLinks.map(l =>
