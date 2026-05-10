@@ -27,11 +27,14 @@ async function initPushNotifications(userId, supabaseClient) {
     const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
     if (!token) return;
 
-    // Save token to Supabase
-    await supabaseClient.from('fcm_tokens').upsert(
-      { user_id: userId, token, platform: 'web' },
-      { onConflict: 'user_id,token' }
-    );
+    // Delete old tokens and insert new one
+    await supabaseClient.from('fcm_tokens')
+      .delete()
+      .eq('user_id', userId)
+      .eq('platform', 'web');
+
+    await supabaseClient.from('fcm_tokens')
+      .insert({ user_id: userId, token, platform: 'web' });
 
     // Handle foreground notifications
     messaging.onMessage((payload) => {
