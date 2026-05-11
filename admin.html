@@ -7,10 +7,11 @@
   <title>Realtime RPM · Admin</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
-<script src="firebase-init.js"></script>
-<script src="auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
+  <script src="firebase-init.js"></script>
+  <script src="auth.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -18,100 +19,93 @@
       --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
       --text: #f0f0f5; --muted: #5a5a7a; --accent: #f7c34f;
       --green: #3dd68c; --yellow: #f7c34f; --red: #FF4444; --blue: #4f8ef7;
-      --radius: 16px;
+      --indigo: #6366f1; --radius: 16px;
     }
     html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
     body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
-    .glow { position: fixed; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.05) 0%, transparent 70%); top: -200px; right: -100px; pointer-events: none; z-index: 0; }
+    .glow { position: fixed; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.04) 0%, transparent 70%); top: -200px; right: -100px; pointer-events: none; z-index: 0; }
 
     .app-layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
-    .sidebar { width: 200px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; overflow-y: auto; }
-    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
-    .sidebar-logo-text { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--accent); }
-    .sidebar-badge { padding: 2px 8px; background: rgba(247,195,79,0.1); border: 1px solid rgba(247,195,79,0.2); border-radius: 20px; font-size: 10px; font-weight: 700; color: var(--accent); }
-    .sidebar-user { padding: 14px 16px; border-bottom: 1px solid var(--border); }
-    .sidebar-user-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sidebar-nav { flex: 1; padding: 10px 0; }
-    .sidebar-section { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); padding: 10px 20px 4px; }
-    .tab-nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 20px; font-size: 13px; font-weight: 500; color: var(--muted); border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; border-left: 2px solid transparent; transition: all 0.15s; text-align: left; }
-    .tab-nav-btn:hover { background: var(--surface2); color: var(--text); }
-    .tab-nav-btn.active { color: var(--accent); background: rgba(247,195,79,0.06); border-left-color: var(--accent); }
-    .tab-nav-btn .tab-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
-    .sidebar-links { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
-    .btn-nav { padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; text-decoration: none; display: flex; align-items: center; gap: 8px; }
-    .btn-nav:hover { border-color: var(--border-hover); color: var(--text); }
-    .btn-logout-side { padding: 8px 12px; background: rgba(255,68,68,0.06); border: 1px solid rgba(255,68,68,0.15); border-radius: 8px; color: #ff6666; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; gap: 8px; transition: all 0.2s; margin-top: 4px; width: 100%; }
-    .btn-logout-side:hover { background: rgba(255,68,68,0.12); }
-    .main-content { margin-left: 200px; flex: 1; min-width: 0; }
+    .main-content { flex: 1; min-width: 0; }
     .rpm-main-content { margin-left: 200px !important; }
-    .page { position: relative; z-index: 1; padding: 24px 24px 80px; max-width: 1100px; }
+    .page { position: relative; z-index: 1; padding: 24px 24px 80px; max-width: 1200px; }
 
-    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
+    /* ── SECTION TABS (top-level) ── */
+    .section-tabs { display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap; }
+    .section-tab { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+    .section-tab:hover { border-color: var(--border-hover); color: var(--text); }
+    .section-tab.active { background: rgba(247,195,79,0.1); border-color: rgba(247,195,79,0.35); color: var(--accent); }
+    .section-tab.active.indigo { background: rgba(99,102,241,0.1); border-color: rgba(99,102,241,0.35); color: #a5b4fc; }
+    .section-content { display: none; }
+    .section-content.active { display: block; }
+
+    /* ── RPM ADMIN INNER TABS ── */
+    .admin-tab-btn { padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+    .admin-tab-btn:hover { border-color: var(--border-hover); color: var(--text); }
+    .admin-tab-btn.active { background: rgba(247,195,79,0.1); border-color: rgba(247,195,79,0.4); color: var(--accent); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── NUMBERS INNER TABS ── */
+    .num-tabs-nav { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin-bottom: 20px; width: fit-content; }
+    .num-tab-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; white-space: nowrap; }
+    .num-tab-btn:hover { color: var(--text); }
+    .num-tab-btn.active { background: var(--indigo); color: #fff; box-shadow: 0 2px 8px rgba(99,102,241,0.3); }
+    .num-tab-content { display: none; }
+    .num-tab-content.active { display: block; }
+
+    /* ── STATS ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 24px; }
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; line-height: 1; }
-    .stat-value.accent { color: var(--accent); }
-    .stat-value.green  { color: var(--green); }
-    .stat-value.blue   { color: var(--blue); }
-    .stat-value.muted  { color: var(--text); }
+    .stat-value.accent{color:var(--accent);} .stat-value.green{color:var(--green);} .stat-value.blue{color:var(--blue);} .stat-value.muted{color:var(--text);}
+    .stat-label { font-size: 10px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
 
+    /* ── NUMBERS STATS ── */
+    .num-stats { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-bottom: 20px; }
+    .ns { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+    .ns-val { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; line-height: 1; }
+    .ns.total .ns-val{color:var(--indigo);border-color:rgba(99,102,241,0.2);}
+    .ns.avail .ns-val{color:var(--green);}  .ns.avail{border-color:rgba(61,214,140,0.2);}
+    .ns.res   .ns-val{color:var(--red);}    .ns.res{border-color:rgba(255,68,68,0.2);}
+    .ns.act   .ns-val{color:var(--blue);}   .ns.act{border-color:rgba(79,142,247,0.2);}
+    .ns.hid   .ns-val{color:var(--yellow);} .ns.hid{border-color:rgba(247,195,79,0.2);}
+    .ns-lbl { font-size: 9px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* ── CARD (RPM admin) ── */
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
     .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
     .card-title { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
-
-    .search-bar { display: flex; gap: 10px; margin-bottom: 16px; }
-    .search-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 14px; transition: border-color 0.2s; }
+    .search-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .search-input { flex: 1; min-width: 160px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 14px; transition: border-color 0.2s; }
     .search-input:focus { outline: none; border-color: var(--accent); }
     .search-input::placeholder { color: var(--muted); opacity: 0.5; }
     .filter-select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 14px; appearance: none; cursor: pointer; }
     .filter-select:focus { outline: none; border-color: var(--accent); }
-
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th { background: var(--surface2); color: var(--muted); font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
-    th:first-child { border-radius: 8px 0 0 0; }
-    th:last-child { border-radius: 0 8px 0 0; }
     td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: rgba(255,255,255,0.01); }
-
     .user-info { display: flex; align-items: center; gap: 10px; }
-    .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, rgba(247,195,79,0.2), rgba(247,195,79,0.05)); border: 1px solid rgba(247,195,79,0.15); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
-    .user-name { font-weight: 500; font-size: 14px; }
-    .user-email { font-size: 11px; color: var(--muted); margin-top: 1px; }
-
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,rgba(247,195,79,0.2),rgba(247,195,79,0.05)); border: 1px solid rgba(247,195,79,0.15); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
     .role-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
-    .role-badge.admin    { background: rgba(247,195,79,0.12); color: var(--yellow); border: 1px solid rgba(247,195,79,0.2); }
-    .role-badge.manager  { background: rgba(79,142,247,0.12); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
-    .role-badge.employee { background: rgba(61,214,140,0.12); color: var(--green); border: 1px solid rgba(61,214,140,0.2); }
-    .role-badge.leader   { background: rgba(79,142,247,0.12); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
-
-    .inline-select { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 5px 8px; appearance: none; cursor: pointer; transition: border-color 0.2s; }
-    .inline-select:focus { outline: none; border-color: var(--accent); }
-
-    .btn-save { padding: 5px 12px; background: rgba(247,195,79,0.1); border: 1px solid rgba(247,195,79,0.2); border-radius: 8px; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
-    .btn-save:hover { background: rgba(247,195,79,0.2); }
-    .btn-sm { padding: 5px 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 11px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
-    .btn-sm:hover { border-color: var(--border-hover); color: var(--text); }
-
-    .store-section { margin-bottom: 16px; }
-    .store-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .role-badge.admin   { background: rgba(247,195,79,0.12); color: var(--yellow); border: 1px solid rgba(247,195,79,0.2); }
+    .role-badge.manager { background: rgba(79,142,247,0.12); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
+    .role-badge.employee{ background: rgba(61,214,140,0.12); color: var(--green);  border: 1px solid rgba(61,214,140,0.2); }
+    .role-badge.leader  { background: rgba(79,142,247,0.12); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
+    .role-badge.store   { background: rgba(61,214,140,0.12); color: var(--green);  border: 1px solid rgba(61,214,140,0.2); }
+    .store-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
     .store-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; align-items: center; justify-content: space-between; }
     .store-name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
     .store-count { font-size: 11px; color: var(--muted); margin-top: 3px; }
     .store-num { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent); }
-
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-    .admin-tab-btn { padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
-    .admin-tab-btn:hover { border-color: var(--border-hover); color: var(--text); }
-    .admin-tab-btn.active { background: rgba(247,195,79,0.1); border-color: rgba(247,195,79,0.4); color: var(--accent); }
-
     .perm-roles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
     .perm-role-btn { padding: 8px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
     .perm-role-btn:hover { border-color: var(--border-hover); color: var(--text); }
     .perm-role-btn.active { background: rgba(247,195,79,0.1); border-color: rgba(247,195,79,0.4); color: var(--accent); }
     .perm-section { margin-bottom: 20px; }
     .perm-section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
-    .perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+    .perm-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(200px,1fr)); gap: 10px; }
     .perm-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .perm-item.allowed { border-color: rgba(61,214,140,0.2); }
     .perm-item.denied  { border-color: rgba(255,68,68,0.15); }
@@ -123,44 +117,189 @@
     .toggle-slider:before { content: ''; position: absolute; width: 16px; height: 16px; left: 2px; top: 50%; transform: translateY(-50%); background: var(--muted); border-radius: 50%; transition: 0.2s; }
     .toggle input:checked + .toggle-slider { background: rgba(61,214,140,0.2); border-color: rgba(61,214,140,0.4); }
     .toggle input:checked + .toggle-slider:before { transform: translateX(18px) translateY(-50%); background: var(--green); }
-    .perm-save-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; margin-top: 8px; }
+    .perm-save-btn { width: 100%; padding: 13px; background: linear-gradient(135deg,var(--accent),#d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; margin-top: 8px; }
     .perm-save-btn:hover { opacity: 0.9; }
-
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 500; display: none; align-items: center; justify-content: center; padding: 20px; }
-    .modal-overlay.open { display: flex; }
-    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; width: 100%; max-width: 420px; }
-    .modal-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; margin-bottom: 20px; }
-    .modal-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-    .modal-field label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-    .modal-field input, .modal-field select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 10px 12px; width: 100%; appearance: none; }
-    .modal-field input:focus, .modal-field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
-    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
-    .btn-modal-save { flex: 1; padding: 12px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 10px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
-    .btn-modal-cancel { padding: 12px 20px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; }
-    .btn-modal-cancel:hover { border-color: var(--border-hover); color: var(--text); }
-    .btn-delete { padding: 5px 10px; background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.2); border-radius: 8px; color: var(--red); font-size: 11px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
-    .btn-delete:hover { background: rgba(255,68,68,0.15); }
     .btn-edit { padding: 5px 10px; background: rgba(247,195,79,0.08); border: 1px solid rgba(247,195,79,0.2); border-radius: 8px; color: var(--accent); font-size: 11px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; font-weight: 600; }
     .btn-edit:hover { background: rgba(247,195,79,0.15); }
+    .btn-delete { padding: 5px 10px; background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.2); border-radius: 8px; color: var(--red); font-size: 11px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+    .btn-delete:hover { background: rgba(255,68,68,0.15); }
 
-    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
-    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    /* ── NUMBERS TOOLBAR ── */
+    .toolbar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .search-wrap { position: relative; flex: 1; min-width: 180px; }
+    .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .num-search { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 9px 14px 9px 34px; outline: none; }
+    .num-search:focus { border-color: var(--indigo); }
+    .num-search::placeholder { color: var(--muted); opacity: 0.6; }
+    .btn-toolbar { display: flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 12px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; transition: all 0.15s; white-space: nowrap; font-family: 'DM Sans', sans-serif; }
+    .btn-toolbar:hover { border-color: var(--border-hover); color: var(--text); }
+    .btn-toolbar.primary { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+    .btn-toolbar.primary:hover { opacity: 0.9; }
+    .filter-count { background: var(--accent); color: #0a0a0a; border-radius: 50%; width: 15px; height: 15px; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .filter-wrap { position: relative; }
+    .filter-dropdown { position: absolute; right: 0; top: calc(100% + 8px); width: 280px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0,0,0,0.6); z-index: 200; padding: 16px; display: none; }
+    .filter-dropdown.open { display: block; }
+    .filter-section { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .chip { padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 500; cursor: pointer; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+    .chip:hover { color: var(--text); border-color: var(--border-hover); }
+    .chip.active { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+    .chip.active-t { background: rgba(61,214,140,0.1); color: var(--green); border-color: rgba(61,214,140,0.3); }
+    .chip.active-r { background: rgba(255,68,68,0.1); color: var(--red); border-color: rgba(255,68,68,0.3); }
+    .btn-reset { width: 100%; background: none; border: none; border-top: 1px solid var(--border); padding-top: 10px; color: var(--muted); font-size: 11px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .btn-reset:hover { color: var(--text); }
 
-    .loading { text-align: center; padding: 40px; color: var(--muted); }
-    .empty { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+    /* ── BULK ── */
+    .bulk-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .bulk-check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #333355; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; background: transparent; flex-shrink: 0; }
+    .bulk-check.on { border-color: var(--indigo); background: rgba(99,102,241,0.15); }
+    .bulk-check svg { display: none; } .bulk-check.on svg { display: block; }
+    .bulk-label { font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; user-select: none; }
+    .bulk-label.on { color: #a5b4fc; }
+    .sel-count { font-size: 11px; font-weight: 600; color: #a5b4fc; }
+    .btn-sel-all { display: flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 8px; font-size: 11px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .bulk-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+    .btn-bulk { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 14px; border-radius: 10px; border: none; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+    .btn-bulk:active { transform: scale(0.97); }
+    .bb-share{background:#059669;color:#fff;} .bb-share:hover{background:#047857;}
+    .bb-reserve{background:#2563eb;color:#fff;} .bb-reserve:hover{background:#1d4ed8;}
+    .bb-free{background:#d97706;color:#fff;} .bb-free:hover{background:#b45309;}
+    .bb-activate{background:#16a34a;color:#fff;} .bb-activate:hover{background:#15803d;}
+    .bb-hide{background:var(--surface2);color:var(--muted);border:1px solid var(--border);}
+    .bb-delete{background:#dc2626;color:#fff;} .bb-delete:hover{background:#b91c1c;}
+
+    /* ── NUM CARDS ── */
+    .count-line { font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+    .overdue-banner { background: rgba(255,68,68,0.06); border: 1px solid rgba(255,68,68,0.2); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .overdue-title { font-size: 13px; font-weight: 700; color: var(--red); margin-bottom: 10px; }
+    .overdue-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .overdue-chip { background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.2); border-radius: 8px; padding: 6px 10px; font-size: 11px; }
+    .overdue-num { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--text); }
+    .overdue-by { color: var(--red); margin-left: 6px; }
+    .overdue-time { color: rgba(255,68,68,0.5); margin-left: 4px; }
+    .numbers-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(280px,1fr)); gap: 12px; }
+    .num-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; transition: all 0.2s; }
+    .num-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.3); border-color: var(--border-hover); }
+    .num-card.selectable { cursor: pointer; }
+    .num-card.selected { border-color: var(--indigo); background: rgba(99,102,241,0.04); }
+    .num-card.overdue { border-color: rgba(255,68,68,0.5); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .card-num-wrap { display: flex; align-items: center; gap: 8px; }
+    .mini-check { width: 16px; height: 16px; border-radius: 4px; border: 2px solid #333355; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .mini-check.on { border-color: var(--indigo); background: rgba(99,102,241,0.2); }
+    .mini-check svg { display: none; } .mini-check.on svg { display: block; }
+    .card-number { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; }
+    .btn-edit-card { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 6px; }
+    .btn-edit-card:hover { color: var(--text); }
+    .card-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
+    .status-badge { padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; border: 1px solid; text-transform: uppercase; letter-spacing: 0.05em; }
+    .s-available{background:rgba(61,214,140,0.08);color:var(--green);border-color:rgba(61,214,140,0.2);}
+    .s-reserved{background:rgba(255,68,68,0.08);color:var(--red);border-color:rgba(255,68,68,0.2);}
+    .s-activated{background:rgba(79,142,247,0.08);color:var(--blue);border-color:rgba(79,142,247,0.2);}
+    .store-tag{padding:2px 8px;border-radius:6px;font-size:10px;font-weight:600;background:rgba(247,195,79,0.08);color:var(--accent);border:1px solid rgba(247,195,79,0.2);}
+    .hidden-tag{padding:2px 8px;border-radius:6px;font-size:10px;font-weight:600;background:rgba(247,195,79,0.06);color:var(--yellow);border:1px solid rgba(247,195,79,0.15);}
+    .overdue-tag{padding:2px 8px;border-radius:6px;font-size:10px;font-weight:600;background:rgba(255,68,68,0.1);color:var(--red);border:1px solid rgba(255,68,68,0.2);}
+    .card-info { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.6; }
+    .card-info .name { color: var(--text); font-weight: 600; }
+    .card-actions { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .btn-card { padding: 5px 10px; border-radius: 7px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+    .bc-reserve{background:rgba(37,99,235,0.08);color:var(--blue);border-color:rgba(37,99,235,0.2);} .bc-reserve:hover{background:rgba(37,99,235,0.18);}
+    .bc-free{background:rgba(217,119,6,0.08);color:#f59e0b;border-color:rgba(217,119,6,0.2);} .bc-free:hover{background:rgba(217,119,6,0.18);}
+    .bc-activate{background:rgba(61,214,140,0.08);color:var(--green);border-color:rgba(61,214,140,0.2);} .bc-activate:hover{background:rgba(61,214,140,0.18);}
+    .bc-deactivate{background:rgba(100,116,139,0.1);color:#94a3b8;border-color:rgba(100,116,139,0.2);} .bc-deactivate:hover{background:rgba(100,116,139,0.2);}
+    .bc-hide{background:rgba(100,116,139,0.08);color:#94a3b8;border-color:rgba(100,116,139,0.2);} .bc-hide:hover{background:rgba(100,116,139,0.18);}
+    .bc-delete{background:rgba(220,38,38,0.08);color:var(--red);border-color:rgba(220,38,38,0.2);} .bc-delete:hover{background:rgba(220,38,38,0.18);}
+    .skeleton{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);height:150px;animation:shimmer 1.4s ease-in-out infinite;}
+    @keyframes shimmer{0%,100%{opacity:.4}50%{opacity:.8}}
+    .empty-state{text-align:center;padding:60px 20px;grid-column:1/-1;}
+    .empty-icon{font-size:40px;margin-bottom:10px;}
+    .empty-text{color:var(--muted);font-size:14px;}
+    .pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:24px;}
+    .btn-page{padding:7px 16px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+    .btn-page:hover:not(:disabled){border-color:var(--border-hover);color:var(--text);}
+    .btn-page:disabled{opacity:.3;cursor:not-allowed;}
+    .page-info{font-size:13px;color:var(--muted);}
+
+    /* ── LOG DRAWER ── */
+    .drawer-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);z-index:400;}
+    .drawer-overlay.open{display:block;}
+    .drawer{position:fixed;top:0;right:0;height:100vh;width:100%;max-width:420px;background:var(--surface);border-left:1px solid var(--border);z-index:401;display:flex;flex-direction:column;transform:translateX(100%);transition:transform 0.3s ease;box-shadow:-8px 0 40px rgba(0,0,0,0.5);}
+    .drawer.open{transform:translateX(0);}
+    .drawer-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);flex-shrink:0;}
+    .drawer-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;}
+    .drawer-body{flex:1;overflow-y:auto;padding:14px;}
+    .log-item{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;}
+    .log-action{font-size:12px;font-weight:600;color:var(--text);}
+    .log-by{font-size:11px;color:var(--muted);}
+    .log-by span{color:var(--indigo);}
+    .log-time{font-size:10px;color:#3a3a5a;}
+    .btn-undo{background:rgba(249,115,22,0.1);color:#fb923c;border:1px solid rgba(249,115,22,0.25);border-radius:7px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+    .btn-undo:hover{background:rgba(249,115,22,0.2);}
+
+    /* ── INSIGHTS ── */
+    .chart-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;}
+    .chart-title{font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;}
+    .insight-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
+
+    /* ── ADD TABS ── */
+    .add-tabs{display:flex;border-bottom:1px solid var(--border);margin:-24px -24px 18px;}
+    .add-tab{flex:1;padding:12px;font-size:13px;font-weight:600;background:none;border:none;color:var(--muted);cursor:pointer;transition:all 0.15s;font-family:'DM Sans',sans-serif;}
+    .add-tab.active{color:var(--text);border-bottom:2px solid var(--indigo);}
+
+    /* ── MODALS ── */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;}
+    .modal-overlay.open{display:flex;}
+    .modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;width:100%;max-width:420px;}
+    .modal-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;margin-bottom:16px;}
+    .modal-sub{font-size:12px;color:var(--muted);margin-top:-12px;margin-bottom:14px;}
+    .field-wrap{margin-bottom:12px;}
+    .field-label{font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;display:block;}
+    .field-label .req{color:var(--red);}
+    .modal input[type="text"],.modal input[type="number"],.modal select,.modal textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;outline:none;transition:border-color 0.15s;}
+    .modal input:focus,.modal select:focus,.modal textarea:focus{border-color:var(--indigo);}
+    .modal textarea{min-height:60px;resize:vertical;}
+    .preview-line{font-size:11px;color:var(--muted);margin-top:5px;}
+    .preview-line span{color:#a5b4fc;font-weight:700;}
+    .modal-btns{display:flex;gap:10px;margin-top:16px;}
+    .modal-actions{display:flex;gap:10px;margin-top:20px;}
+    .btn-confirm{flex:1;padding:11px;border-radius:12px;border:none;background:var(--indigo);color:#fff;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+    .btn-confirm:hover:not(:disabled){opacity:.85;}
+    .btn-confirm:disabled{opacity:.4;cursor:not-allowed;}
+    .btn-confirm.danger{background:#dc2626;}
+    .btn-confirm.success{background:#16a34a;}
+    .btn-confirm.accent{background:linear-gradient(135deg,var(--accent),#d4a030);color:#0a0a0a;}
+    .btn-cancel{padding:11px 18px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+    .btn-cancel:hover{border-color:var(--border-hover);color:var(--text);}
+    .btn-ok{width:100%;padding:11px;border-radius:12px;border:1px solid rgba(99,102,241,0.3);background:rgba(99,102,241,0.1);color:#a5b4fc;font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:6px;}
+    .alert-msg{font-size:14px;color:var(--muted);margin-bottom:14px;line-height:1.6;}
+    .result-box{border-radius:10px;padding:10px 12px;margin-bottom:8px;}
+    .result-box.ok{background:rgba(61,214,140,0.07);border:1px solid rgba(61,214,140,0.2);}
+    .result-box.warn{background:rgba(247,195,79,0.07);border:1px solid rgba(247,195,79,0.2);}
+    .result-box.err{background:rgba(255,68,68,0.07);border:1px solid rgba(255,68,68,0.2);}
+    .result-lbl{font-size:11px;font-weight:700;margin-bottom:5px;}
+    .result-lbl.ok{color:var(--green);} .result-lbl.warn{color:var(--yellow);} .result-lbl.err{color:var(--red);}
+    .result-list{max-height:80px;overflow-y:auto;}
+    .result-item{font-size:11px;color:var(--muted);padding:1px 0;}
+    .import-progress{background:var(--surface2);border-radius:8px;height:6px;overflow:hidden;margin-top:8px;}
+    .import-bar{height:100%;background:var(--indigo);border-radius:8px;transition:width 0.3s;}
+
+    /* ── TOAST ── */
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 20px;font-size:14px;color:var(--text);transition:transform 0.3s,opacity 0.3s;opacity:0;z-index:9999;white-space:nowrap;box-shadow:0 8px 32px rgba(0,0,0,0.4);}
+    .toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+    .loading{text-align:center;padding:40px;color:var(--muted);}
+    .empty{text-align:center;padding:40px;color:var(--muted);font-size:14px;}
 
     @media (max-width: 768px) {
-      .rpm-main-content { margin-left: 0 !important; padding-top: 64px; }
-      .page { padding: 16px 12px 80px; }
-      .stats-grid { grid-template-columns: repeat(2, 1fr); }
-      .store-grid { grid-template-columns: 1fr 1fr; }
-      .search-bar { flex-wrap: wrap; }
-      .search-bar .filter-select { flex: 1; min-width: 100px; }
-      .perm-grid { grid-template-columns: 1fr; }
-      .perm-roles { gap: 6px; }
-      .perm-role-btn { padding: 7px 12px; font-size: 12px; }
-      table { font-size: 12px; }
-      th, td { padding: 8px; }
+      .rpm-main-content{margin-left:0!important;padding-top:64px;}
+      .page{padding:16px 12px 80px;}
+      .stats-grid{grid-template-columns:repeat(2,1fr);}
+      .num-stats{grid-template-columns:repeat(3,1fr);}
+      .store-grid{grid-template-columns:1fr 1fr;}
+      .numbers-grid{grid-template-columns:1fr;}
+      .perm-grid{grid-template-columns:1fr;}
+    }
+    @media (max-width: 480px) {
+      .num-stats{grid-template-columns:repeat(2,1fr);}
     }
   </style>
   <link rel="manifest" href="manifest.json">
@@ -173,145 +312,391 @@
 </head>
 <body>
 <div class="glow"></div>
-
 <div class="app-layout">
-  <!-- MAIN CONTENT -->
   <div class="main-content rpm-main-content">
     <div class="page">
 
-      <!-- Admin Tab Bar -->
-      <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;">
-        <button class="admin-tab-btn active" onclick="switchTab('users', this)">👥 Users</button>
-        <button class="admin-tab-btn" onclick="switchTab('stores', this)">🏪 Stores</button>
-        <button class="admin-tab-btn" onclick="switchTab('permissions', this)">🔐 Permissions</button>
-        <button class="admin-tab-btn" onclick="switchTab('notifications', this)">🔔 Notifications</button>
+      <!-- ── TOP SECTION TABS ── -->
+      <div class="section-tabs" id="sectionTabs">
+        <!-- Populated by JS based on role -->
       </div>
 
-      <div class="stats-grid" id="statsGrid">
-        <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value accent" id="statTotal">—</div></div>
-        <div class="stat-card"><div class="stat-label">Managers</div><div class="stat-value blue" id="statManagers">—</div></div>
-        <div class="stat-card"><div class="stat-label">Agents</div><div class="stat-value green" id="statEmployees">—</div></div>
-        <div class="stat-card"><div class="stat-label">Stores</div><div class="stat-value muted" id="statStores">—</div></div>
-      </div>
+      <!-- ══════════════════════════════════════════════
+           SECTION: RPM ADMIN (admin only)
+      ══════════════════════════════════════════════ -->
+      <div class="section-content active" id="section-rpm">
 
-      <!-- Users Tab -->
-      <div class="tab-content active" id="tab-users">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">👥 All Users</div>
-          </div>
-          <div class="search-bar">
-            <input class="search-input" id="searchInput" placeholder="Search by name or email..." oninput="filterUsers()">
-            <select class="filter-select" id="roleFilter" onchange="filterUsers()">
-              <option value="">All Roles</option>
-              <option value="admin">Admin</option>
-              <option value="manager">Manager</option>
-              <option value="employee">Agent</option>
-              <option value="leader">Leader</option>
-              <option value="store">Store</option>
-            </select>
-            <select class="filter-select" id="storeFilter" onchange="filterUsers()">
-              <option value="">All Stores</option>
-            </select>
-          </div>
-          <div style="overflow-x:auto">
-            <table>
-              <thead>
-                <tr>
-                  <th>User</th><th>Role</th><th>Store</th><th>Joined</th><th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="usersTable"><tr><td colspan="5" class="loading">Loading users...</td></tr></tbody>
-            </table>
-          </div>
+        <!-- Inner tabs -->
+        <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+          <button class="admin-tab-btn active" onclick="switchRpmTab('users',this)">👥 Users</button>
+          <button class="admin-tab-btn" onclick="switchRpmTab('stores',this)">🏪 Stores</button>
+          <button class="admin-tab-btn" onclick="switchRpmTab('permissions',this)">🔐 Permissions</button>
+          <button class="admin-tab-btn" onclick="switchRpmTab('notifications',this)">🔔 Notifications</button>
         </div>
-      </div>
 
-      <!-- Stores Tab -->
-      <div class="tab-content" id="tab-stores">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">🏪 Stores Overview</div>
-          </div>
-          <div class="store-grid" id="storesGrid"><div class="loading">Loading stores...</div></div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value accent" id="statTotal">—</div></div>
+          <div class="stat-card"><div class="stat-label">Managers</div><div class="stat-value blue" id="statManagers">—</div></div>
+          <div class="stat-card"><div class="stat-label">Agents</div><div class="stat-value green" id="statEmployees">—</div></div>
+          <div class="stat-card"><div class="stat-label">Stores</div><div class="stat-value muted" id="statStores">—</div></div>
         </div>
-      </div>
 
-      <!-- Notifications Tab -->
-      <div class="tab-content" id="tab-notifications">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">🔔 Send Push Notification</div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:14px;max-width:500px">
-            <div class="modal-field">
-              <label>To</label>
-              <select id="notifTarget" class="filter-select" style="width:100%">
-                <option value="all">📢 All Users</option>
+        <!-- Users Tab -->
+        <div class="tab-content active" id="tab-users">
+          <div class="card">
+            <div class="card-header"><div class="card-title">👥 All Users</div></div>
+            <div class="search-bar">
+              <input class="search-input" id="searchInput" placeholder="Search by name or email..." oninput="filterUsers()">
+              <select class="filter-select" id="roleFilter" onchange="filterUsers()">
+                <option value="">All Roles</option>
+                <option value="admin">Admin</option><option value="manager">Manager</option>
+                <option value="employee">Agent</option><option value="leader">Leader</option><option value="store">Store</option>
               </select>
+              <select class="filter-select" id="storeFilter" onchange="filterUsers()"><option value="">All Stores</option></select>
             </div>
-            <div class="modal-field">
-              <label>Title</label>
-              <input type="text" id="notifTitle" placeholder="Notification title..." style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%">
+            <div style="overflow-x:auto">
+              <table>
+                <thead><tr><th>User</th><th>Role</th><th>Store</th><th>Joined</th><th>Actions</th></tr></thead>
+                <tbody id="usersTable"><tr><td colspan="5" class="loading">Loading...</td></tr></tbody>
+              </table>
             </div>
-            <div class="modal-field">
-              <label>Message</label>
-              <textarea id="notifBody" placeholder="Notification message..." style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%;min-height:80px;resize:vertical"></textarea>
-            </div>
-            <button class="perm-save-btn" onclick="sendNotification()">🚀 Send Notification</button>
-            <div id="notifStatus" style="font-size:13px;color:var(--muted);display:none"></div>
           </div>
         </div>
-      </div>
 
-      <!-- Permissions Tab -->
-      <div class="tab-content" id="tab-permissions">
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">🔐 Role Permissions</div>
+        <!-- Stores Tab -->
+        <div class="tab-content" id="tab-stores">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🏪 Stores Overview</div></div>
+            <div class="store-grid" id="storesGrid"><div class="loading">Loading...</div></div>
           </div>
-          <div class="perm-roles">
-            <button class="perm-role-btn active" onclick="loadPermissions('admin', this)">👑 Admin</button>
-            <button class="perm-role-btn" onclick="loadPermissions('manager', this)">📊 Manager</button>
-            <button class="perm-role-btn" onclick="loadPermissions('leader', this)">🎯 Leader</button>
-            <button class="perm-role-btn" onclick="loadPermissions('employee', this)">👤 Employee</button>
-            <button class="perm-role-btn" onclick="loadPermissions('store', this)">🏪 Store</button>
-          </div>
-          <div id="permContent"><div class="loading">Select a role to view permissions</div></div>
         </div>
-      </div>
+
+        <!-- Notifications Tab -->
+        <div class="tab-content" id="tab-notifications">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🔔 Send Push Notification</div></div>
+            <div style="display:flex;flex-direction:column;gap:14px;max-width:500px">
+              <div class="field-wrap"><label class="field-label">To</label>
+                <select id="notifTarget" class="filter-select" style="width:100%"><option value="all">📢 All Users</option></select>
+              </div>
+              <div class="field-wrap"><label class="field-label">Title</label>
+                <input type="text" id="notifTitle" placeholder="Notification title..." style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%">
+              </div>
+              <div class="field-wrap"><label class="field-label">Message</label>
+                <textarea id="notifBody" placeholder="Notification message..." style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%;min-height:80px;resize:vertical"></textarea>
+              </div>
+              <button class="perm-save-btn" onclick="sendNotification()">🚀 Send Notification</button>
+              <div id="notifStatus" style="font-size:13px;color:var(--muted);display:none"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Permissions Tab -->
+        <div class="tab-content" id="tab-permissions">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🔐 Role Permissions</div></div>
+            <div class="perm-roles">
+              <button class="perm-role-btn active" onclick="loadPermissions('admin',this)">👑 Admin</button>
+              <button class="perm-role-btn" onclick="loadPermissions('manager',this)">📊 Manager</button>
+              <button class="perm-role-btn" onclick="loadPermissions('leader',this)">🎯 Leader</button>
+              <button class="perm-role-btn" onclick="loadPermissions('employee',this)">👤 Employee</button>
+              <button class="perm-role-btn" onclick="loadPermissions('store',this)">🏪 Store</button>
+            </div>
+            <div id="permContent"><div class="loading">Select a role to view permissions</div></div>
+          </div>
+        </div>
+
+      </div><!-- /section-rpm -->
+
+      <!-- ══════════════════════════════════════════════
+           SECTION: NUMBERS ADMIN (admin + manager + leader)
+      ══════════════════════════════════════════════ -->
+      <div class="section-content" id="section-numbers">
+
+        <!-- Header row -->
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px">
+          <p style="font-size:12px;color:var(--muted)" id="numAdminLabel"></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn-toolbar" onclick="openDrawer()">📋 Log</button>
+            <button class="btn-toolbar" onclick="exportCSV()">📥 Export</button>
+            <button class="btn-toolbar" id="btnShowUsers" style="display:none" onclick="toggleNumUsers()">👥 Users</button>
+            <button class="btn-toolbar" onclick="openSettings()">⚙️ Settings</button>
+          </div>
+        </div>
+
+        <!-- Numbers Stats -->
+        <div class="num-stats">
+          <div class="ns total"><div class="ns-val" id="numStatTotal">—</div><div class="ns-lbl">Total</div></div>
+          <div class="ns avail"><div class="ns-val" id="numStatAvail">—</div><div class="ns-lbl">Available</div></div>
+          <div class="ns res">  <div class="ns-val" id="numStatRes">—</div>  <div class="ns-lbl">Reserved</div></div>
+          <div class="ns act">  <div class="ns-val" id="numStatAct">—</div>  <div class="ns-lbl">Activated</div></div>
+          <div class="ns hid">  <div class="ns-val" id="numStatHid">—</div>  <div class="ns-lbl">Hidden</div></div>
+        </div>
+
+        <!-- Num Users Panel (admin only) -->
+        <div id="numUsersPanel" style="display:none;background:var(--surface);border:1px solid rgba(99,102,241,0.2);border-radius:var(--radius);padding:20px;margin-bottom:20px">
+          <p style="font-size:13px;font-weight:700;color:#a5b4fc;margin-bottom:14px">👥 Numbers Admin Users</p>
+          <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+            <input type="text" id="newUsername" placeholder="Username" style="flex:1;min-width:120px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:8px 12px;outline:none" />
+            <input type="password" id="newPassword" placeholder="Password" style="flex:1;min-width:120px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:8px 12px;outline:none" />
+            <button class="btn-toolbar primary" onclick="createNumUser()">+ Create</button>
+          </div>
+          <div id="numUsersList"></div>
+        </div>
+
+        <!-- Inner tabs -->
+        <div class="num-tabs-nav">
+          <button class="num-tab-btn active" onclick="switchNumTab('numbers',this)">📋 Numbers</button>
+          <button class="num-tab-btn" onclick="switchNumTab('insights',this)">📊 Insights</button>
+        </div>
+
+        <!-- Numbers Tab -->
+        <div class="num-tab-content active" id="num-tab-numbers">
+          <div class="toolbar">
+            <div class="search-wrap">
+              <span class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+              <input type="search" class="num-search" id="numSearchInput" placeholder="Search numbers, names, stores…" oninput="applyNumFilters()" />
+            </div>
+            <button class="btn-toolbar primary" onclick="openAddModal()">+ Add</button>
+            <div class="filter-wrap">
+              <button class="btn-toolbar" id="btnNumFilter" onclick="toggleNumFilter()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+                Filters <span class="filter-count" id="numFilterCount" style="display:none">0</span>
+              </button>
+              <div class="filter-dropdown" id="numFilterDropdown">
+                <p class="filter-section">Status</p>
+                <div class="chips" id="statusChips">
+                  <button class="chip active" onclick="setNStatus(this,'all')">All</button>
+                  <button class="chip" onclick="setNStatus(this,'available')">Available</button>
+                  <button class="chip" onclick="setNStatus(this,'reserved')">Reserved</button>
+                  <button class="chip" onclick="setNStatus(this,'activated')">Activated</button>
+                </div>
+                <p class="filter-section">Store</p>
+                <div class="chips" id="storeChips"><button class="chip active-t" onclick="setNStore(this,'all')">All</button></div>
+                <p class="filter-section">Sort</p>
+                <div class="chips" id="sortChips">
+                  <button class="chip" onclick="setNSort(this,'number')">Number</button>
+                  <button class="chip active" onclick="setNSort(this,'created_at')">Created</button>
+                  <button class="chip" onclick="setNSort(this,'updated_at')">Updated</button>
+                </div>
+                <p class="filter-section">Per page</p>
+                <div class="chips" id="ppChips">
+                  <button class="chip" onclick="setNPP(this,20)">20</button>
+                  <button class="chip active" onclick="setNPP(this,30)">30</button>
+                  <button class="chip" onclick="setNPP(this,50)">50</button>
+                </div>
+                <p class="filter-section">Overdue</p>
+                <div class="chips"><button class="chip" id="overdueChip" onclick="toggleOverdue(this)">Show overdue only</button></div>
+                <button class="btn-reset" onclick="resetNumFilters()">Reset all</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bulk-bar">
+            <div class="bulk-check" id="bulkCheck" onclick="toggleBulk()">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5L4 7.5L8.5 2.5" stroke="#a5b4fc" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <span class="bulk-label" id="bulkLabel" onclick="toggleBulk()">Bulk Select</span>
+            <button class="btn-sel-all" id="btnSelAll" style="display:none" onclick="numSelectAll()">
+              <span id="selAllIcon" style="width:13px;height:13px;border-radius:3px;border:1.5px solid #333355;display:flex;align-items:center;justify-content:center;flex-shrink:0"></span>
+              <span id="selAllLbl">Select All</span>
+            </button>
+            <span class="sel-count" id="selCount" style="display:none"></span>
+          </div>
+
+          <div class="bulk-actions" id="bulkActions" style="display:none">
+            <button class="btn-bulk bb-share"    onclick="handleShare()">📤 Share</button>
+            <button class="btn-bulk bb-reserve"  onclick="openBulkReserve()">🔒 Reserve</button>
+            <button class="btn-bulk bb-free"     onclick="bulkFree()">🟢 Free</button>
+            <button class="btn-bulk bb-activate" onclick="bulkActivate()">✅ Activate</button>
+            <button class="btn-bulk bb-hide"     onclick="bulkHide()">🙈 Hide</button>
+            <button class="btn-bulk bb-delete"   id="btnBulkDelete" onclick="bulkDelete()" style="display:none">🗑 Delete</button>
+          </div>
+
+          <p class="count-line" id="numCountLine"></p>
+          <div class="overdue-banner" id="overdueBanner" style="display:none">
+            <div class="overdue-title" id="overdueTitle"></div>
+            <div class="overdue-chips" id="overdueChips"></div>
+          </div>
+          <div class="numbers-grid" id="numGrid"></div>
+          <div class="pagination" id="numPagination" style="display:none">
+            <button class="btn-page" id="btnPrev" onclick="changeNumPage(-1)">← Prev</button>
+            <span class="page-info" id="numPageInfo"></span>
+            <button class="btn-page" id="btnNext" onclick="changeNumPage(1)">Next →</button>
+          </div>
+        </div>
+
+        <!-- Insights Tab -->
+        <div class="num-tab-content" id="num-tab-insights">
+          <div id="insightsContent"><div class="loading">Loading insights…</div></div>
+        </div>
+
+      </div><!-- /section-numbers -->
 
     </div>
   </div>
 </div>
 
-<!-- Edit Modal -->
-<div class="modal-overlay" id="editModal">
+<!-- Log Drawer -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <span class="drawer-title">📋 Activity Log</span>
+    <button onclick="closeDrawer()" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--muted);cursor:pointer;font-size:12px">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- RPM Edit User Modal -->
+<div class="modal-overlay" id="editUserModal">
   <div class="modal">
     <div class="modal-title">✏️ Edit User</div>
-    <div class="modal-field">
-      <label>Name</label>
-      <input type="text" id="editName" placeholder="User name">
-    </div>
-    <div class="modal-field">
-      <label>Role</label>
+    <div class="field-wrap"><label class="field-label">Name</label><input type="text" id="editName" /></div>
+    <div class="field-wrap"><label class="field-label">Role</label>
       <select id="editRole">
-        <option value="employee">Agent</option>
-        <option value="leader">Leader</option>
-        <option value="manager">Manager</option>
-        <option value="admin">Admin</option>
-        <option value="store">Store</option>
+        <option value="employee">Agent</option><option value="leader">Leader</option>
+        <option value="manager">Manager</option><option value="admin">Admin</option><option value="store">Store</option>
       </select>
     </div>
-    <div class="modal-field">
-      <label>Store</label>
-      <select id="editStore">
-        <option value="">No Store</option>
-      </select>
-    </div>
+    <div class="field-wrap"><label class="field-label">Store</label><select id="editStore"><option value="">No Store</option></select></div>
     <div class="modal-actions">
-      <button class="btn-modal-cancel" onclick="closeModal()">Cancel</button>
-      <button class="btn-modal-save" onclick="saveEditUser()">💾 Save Changes</button>
+      <button class="btn-cancel" onclick="closeRpmModal()">Cancel</button>
+      <button class="btn-confirm accent" onclick="saveEditUser()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Numbers Modals -->
+<div class="modal-overlay" id="modalConfirm" onclick="overlayClose(event,'modalConfirm')">
+  <div class="modal"><p class="alert-msg" id="confirmMsg"></p>
+    <div class="modal-btns">
+      <button class="btn-confirm" onclick="doConfirm()">Confirm</button>
+      <button class="btn-cancel" onclick="closeModal('modalConfirm')">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modalAlert" onclick="overlayClose(event,'modalAlert')">
+  <div class="modal"><p class="alert-msg" id="alertMsg"></p><button class="btn-ok" onclick="closeModal('modalAlert')">OK</button></div>
+</div>
+<div class="modal-overlay" id="modalReserve" onclick="overlayClose(event,'modalReserve')">
+  <div class="modal">
+    <div class="modal-title" id="mReserveTitle">Reserve</div>
+    <div class="modal-sub">Fill in your details</div>
+    <div class="field-wrap"><label class="field-label">Name <span class="req">*</span></label>
+      <input type="text" id="rName" placeholder="Enter name…" oninput="updateReservePreview()" onkeydown="if(event.key==='Enter')confirmReserveModal()" />
+    </div>
+    <div class="field-wrap"><label class="field-label">Store <span class="req">*</span></label>
+      <select id="rStore" onchange="updateReservePreview()">
+        <option value="">— Select store —</option>
+        <option>El-Menya</option><option>El Fayoum</option><option>Bany Sweif</option><option>Senores</option>
+        <option>ElShawashna</option><option>El Fayoum Atsa</option><option>Bany Sweef Nasser</option>
+        <option>Bany Sweef Sharq</option><option>Abo Qurqas</option><option>Beny Sweif Kornesh</option>
+      </select>
+    </div>
+    <p class="preview-line" id="rPreview" style="display:none">Saves as: <span id="rPreviewVal"></span></p>
+    <div class="modal-btns">
+      <button class="btn-confirm" id="btnConfirmReserve" onclick="confirmReserveModal()" disabled>Confirm</button>
+      <button class="btn-cancel" onclick="closeModal('modalReserve')">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modalEdit" onclick="overlayClose(event,'modalEdit')">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Number</div>
+    <div class="field-wrap"><label class="field-label">Number</label><input type="text" id="numEditNumber" /></div>
+    <div class="field-wrap"><label class="field-label">Store</label>
+      <select id="numEditStore">
+        <option value="">— No store —</option>
+        <option>El-Menya</option><option>El Fayoum</option><option>Bany Sweif</option><option>Senores</option>
+        <option>ElShawashna</option><option>El Fayoum Atsa</option><option>Bany Sweef Nasser</option>
+        <option>Bany Sweef Sharq</option><option>Abo Qurqas</option><option>Beny Sweif Kornesh</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-confirm success" onclick="confirmEdit()">Save</button>
+      <button class="btn-cancel" onclick="closeModal('modalEdit')">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modalDeactivate" onclick="overlayClose(event,'modalDeactivate')">
+  <div class="modal">
+    <div class="modal-title">↩️ Deactivate</div>
+    <p class="modal-sub" id="deactivateMsg"></p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn-confirm success" onclick="doDeactivate('available')">🟢 Available</button>
+      <button class="btn-confirm danger"  onclick="doDeactivate('reserved')">🔴 Reserved</button>
+      <button class="btn-cancel" onclick="closeModal('modalDeactivate')">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modalAdd" onclick="overlayClose(event,'modalAdd')">
+  <div class="modal">
+    <div class="add-tabs">
+      <button class="add-tab active" id="addTabManual" onclick="switchAddTab('manual')">✏️ Manual</button>
+      <button class="add-tab" id="addTabExcel" onclick="switchAddTab('excel')">📂 Import Excel</button>
+    </div>
+    <div id="addManual">
+      <div class="field-wrap"><label class="field-label">Number <span class="req">*</span></label>
+        <input type="text" id="addNumber" placeholder="e.g. 1012345678" onkeydown="if(event.key==='Enter')confirmAdd()" />
+      </div>
+      <div class="field-wrap"><label class="field-label">Store <span class="req">*</span></label>
+        <select id="addStore">
+          <option value="">— Select store —</option>
+          <option>El-Menya</option><option>El Fayoum</option><option>Bany Sweif</option><option>Senores</option>
+          <option>ElShawashna</option><option>El Fayoum Atsa</option><option>Bany Sweef Nasser</option>
+          <option>Bany Sweef Sharq</option><option>Abo Qurqas</option><option>Beny Sweif Kornesh</option>
+        </select>
+      </div>
+      <div class="modal-btns">
+        <button class="btn-confirm" onclick="confirmAdd()">Add Number</button>
+        <button class="btn-cancel" onclick="closeModal('modalAdd')">Cancel</button>
+      </div>
+    </div>
+    <div id="addExcel" style="display:none;text-align:center">
+      <div style="font-size:36px;margin-bottom:10px">📂</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:8px">Column A: Number · Column B: Store</p>
+      <div class="import-progress" id="importProgressWrap" style="display:none"><div class="import-bar" id="importBar" style="width:0%"></div></div>
+      <p id="importStatus" style="font-size:12px;color:var(--muted);margin:6px 0"></p>
+      <button class="btn-confirm" style="width:100%;margin-top:8px" onclick="document.getElementById('fileInput').click()" id="btnChooseFile">Choose File</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none" onchange="handleImport(event)" />
+      <button class="btn-cancel" style="width:100%;margin-top:8px" onclick="closeModal('modalAdd')">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modalBulkResult" onclick="overlayClose(event,'modalBulkResult')">
+  <div class="modal">
+    <div class="modal-title">Bulk Reserve — Results</div>
+    <div id="bulkResultContent"></div>
+    <button class="btn-ok" onclick="closeModal('modalBulkResult')">Done</button>
+  </div>
+</div>
+<div class="modal-overlay" id="modalImportResult" onclick="overlayClose(event,'modalImportResult')">
+  <div class="modal">
+    <div class="modal-title">📂 Import Results</div>
+    <div id="importResultContent"></div>
+    <button class="btn-ok" onclick="closeModal('modalImportResult')">Done</button>
+  </div>
+</div>
+<div class="modal-overlay" id="modalSettings" onclick="overlayClose(event,'modalSettings')">
+  <div class="modal">
+    <div class="modal-title">⚙️ Settings</div>
+    <div class="field-wrap"><label class="field-label">Overdue period (days)</label>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button onclick="adjustOverdue(-1)" style="width:32px;height:32px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center">−</button>
+        <input type="number" id="overdueDaysInput" min="1" max="30" style="flex:1;text-align:center;font-weight:700" />
+        <button onclick="adjustOverdue(1)"  style="width:32px;height:32px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center">+</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+      <button onclick="document.getElementById('overdueDaysInput').value=1" style="padding:4px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">1d</button>
+      <button onclick="document.getElementById('overdueDaysInput').value=2" style="padding:4px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">2d</button>
+      <button onclick="document.getElementById('overdueDaysInput').value=3" style="padding:4px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">3d</button>
+      <button onclick="document.getElementById('overdueDaysInput').value=5" style="padding:4px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">5d</button>
+      <button onclick="document.getElementById('overdueDaysInput').value=7" style="padding:4px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">7d</button>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-confirm" onclick="saveSettings()">Save</button>
+      <button class="btn-cancel" onclick="closeModal('modalSettings')">Cancel</button>
     </div>
   </div>
 </div>
@@ -319,325 +704,409 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  let sb = null;
-  let allUsers = [];
-  let allStores = [];
-  let currentUser = null;
+// ══════════════════════════════════════════════════════════════
+// SHARED STATE
+// ══════════════════════════════════════════════════════════════
+let sb = null, currentRole = null, currentUser = null, currentProfile = null;
 
-  async function init() {
-    const auth = await RPMAuth.init('admin');
-    if (!auth) return;
-    if (auth.role !== 'admin') { window.location.href = 'dashboard.html'; return; }
-    sb = auth.sb;
-    currentUser = auth.user;
-    RPMAuth.buildSidebar('admin');
-    await loadStores();
-    await loadUsers();
+// RPM Admin
+let allUsers = [], allStores = [];
+let editUserId = null;
+let currentPermRole = 'admin', currentPermData = {};
+
+// Numbers Admin
+let allNumbers = [], allLogs = [], numAdminUsers = [];
+let numProcessed = [], numPaginated = [];
+let numPage = 1, numPerPage = 30;
+let nFilterStatus = 'all', nFilterStore = 'all', nSortKey = 'created_at', nSortDir = 'desc';
+let bulkMode = false, selected = new Set();
+let showOverdueOnly = false, overdueDays = 3;
+let confirmCallback = null;
+let reserveTarget = null, editTarget = null, deactivateTarget = null;
+let insightsLoaded = false;
+
+const isAdmin   = () => currentRole === 'admin';
+const canDelete = () => currentRole === 'admin';
+const canManage = () => ['admin','manager','leader'].includes(currentRole);
+const adminName = () => currentProfile?.name || currentUser?.email?.split('@')[0] || 'Admin';
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+(async () => {
+  const ctx = await RPMAuth.init('admin');
+  if (!ctx) return;
+  sb = ctx.sb; currentUser = ctx.user; currentProfile = ctx.profile; currentRole = ctx.role;
+
+  if (!isAdmin() && !canManage()) { window.location.href = 'dashboard.html'; return; }
+
+  RPMAuth.buildSidebar('admin');
+  buildSectionTabs();
+
+  if (isAdmin()) {
+    await loadRpmData();
+  } else {
+    // manager/leader: go directly to numbers section
+    document.getElementById('section-rpm').classList.remove('active');
+    document.getElementById('section-numbers').classList.add('active');
   }
 
-  async function loadStores() {
-    const { data } = await sb.from('stores').select('*').order('name');
-    allStores = data || [];
-    const storeFilter = document.getElementById('storeFilter');
-    allStores.forEach(s => {
-      const opt = document.createElement('option');
-      opt.value = s.id; opt.textContent = s.name;
-      storeFilter.appendChild(opt);
-    });
-    document.getElementById('statStores').textContent = allStores.length;
-    renderStoresGrid();
+  await loadNumData();
+})();
+
+// ══════════════════════════════════════════════════════════════
+// SECTION TABS
+// ══════════════════════════════════════════════════════════════
+function buildSectionTabs() {
+  const tabs = document.getElementById('sectionTabs');
+  let html = '';
+  if (isAdmin()) {
+    html += `<button class="section-tab active" onclick="switchSection('rpm',this)">⚙️ RPM Admin</button>`;
   }
-
-  async function loadUsers() {
-    const { data, error } = await sb.from('profiles').select('*, stores(name)').order('created_at', { ascending: false });
-    if (error) { document.getElementById('usersTable').innerHTML = `<tr><td colspan="5" class="empty">Error loading users</td></tr>`; return; }
-    const { data: emailData } = await sb.rpc('get_users_emails');
-    const emailMap = {};
-    (emailData || []).forEach(u => { emailMap[u.id] = u.email; });
-    allUsers = (data || []).map(u => ({ ...u, email: emailMap[u.id] || '' }));
-    document.getElementById('statTotal').textContent = allUsers.length;
-    document.getElementById('statManagers').textContent = allUsers.filter(u => u.role === 'manager' || u.role === 'leader').length;
-    document.getElementById('statEmployees').textContent = allUsers.filter(u => u.role === 'employee').length;
-    renderUsers(allUsers);
-    loadNotifTargets();
+  if (canManage()) {
+    html += `<button class="section-tab ${!isAdmin()?'active':''} indigo" onclick="switchSection('numbers',this)">📱 Numbers Admin</button>`;
   }
+  tabs.innerHTML = html;
+}
 
-  function renderUsers(users) {
-    if (!users.length) { document.getElementById('usersTable').innerHTML = `<tr><td colspan="5" class="empty">No users found</td></tr>`; return; }
-    document.getElementById('usersTable').innerHTML = users.map(u => {
-      const initials = (u.name || 'U').split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase();
-      const joined = u.created_at ? new Date(u.created_at).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
-      return `<tr id="row-${u.id}">
-        <td>
-          <div class="user-info">
-            <div class="avatar">${initials}</div>
-            <div><div class="user-name">${u.email || u.name || '—'}</div></div>
-          </div>
-        </td>
-        <td><span class="role-badge ${u.role}">${u.role==='employee'?'Agent':u.role==='store'?'Store':u.role.charAt(0).toUpperCase()+u.role.slice(1)}</span></td>
-        <td style="font-size:13px;color:var(--muted)">${u.stores?.name || '—'}</td>
-        <td style="color:var(--muted);font-size:12px">${joined}</td>
-        <td>
-          <div style="display:flex;gap:6px">
-            <button class="btn-edit" onclick="openEditModal('${u.id}')">✏️ Edit</button>
-            <button class="btn-delete" onclick="deleteUser('${u.id}', '${u.email||u.name}')">🗑 Delete</button>
-          </div>
-        </td>
-      </tr>`;
-    }).join('');
-  }
+function switchSection(name, btn) {
+  document.querySelectorAll('.section-content').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.section-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`section-${name}`).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
 
-  function filterUsers() {
-    const search = document.getElementById('searchInput').value.toLowerCase();
-    const role = document.getElementById('roleFilter').value;
-    const store = document.getElementById('storeFilter').value;
-    let filtered = allUsers.filter(u => {
-      const matchSearch = !search || (u.name || '').toLowerCase().includes(search);
-      const matchRole = !role || u.role === role;
-      const matchStore = !store || u.store_id === store;
-      return matchSearch && matchRole && matchStore;
-    });
-    renderUsers(filtered);
-  }
+// ══════════════════════════════════════════════════════════════
+// RPM ADMIN
+// ══════════════════════════════════════════════════════════════
+async function loadRpmData() {
+  await loadStores();
+  await loadUsers();
+}
 
-  async function saveUser(userId) {
-    const role = document.getElementById('role-' + userId).value;
-    const storeId = document.getElementById('store-' + userId).value || null;
-    const { error } = await sb.from('profiles').update({ role, store_id: storeId }).eq('id', userId);
-    if (error) return showToast('❌ ' + error.message);
-    showToast('✓ User updated!');
-    await loadUsers();
-  }
-
-  function renderStoresGrid() {
-    document.getElementById('storesGrid').innerHTML = allStores.map(s => {
-      const count = allUsers.filter(u => u.store_id === s.id).length;
-      return `<div class="store-card">
-        <div>
-          <div class="store-name">${s.name}</div>
-          <div class="store-count">${count} user${count !== 1 ? 's' : ''}</div>
-        </div>
-        <div class="store-num">${count}</div>
-      </div>`;
-    }).join('');
-  }
-
-  function switchTab(name, btn) {
-    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-' + name).classList.add('active');
-    if (btn) btn.classList.add('active');
-    if (name === 'stores') renderStoresGrid();
-  }
-
-  function showToast(msg) {
-    const t = document.getElementById('toast');
-    t.textContent = msg; t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2500);
-  }
-
-  // ── NOTIFICATIONS ──
-  function loadNotifTargets() {
-    const sel = document.getElementById('notifTarget');
-    // Clear existing options except "All Users"
-    while (sel.options.length > 1) sel.remove(1);
-    allUsers.forEach(u => {
-      const opt = document.createElement('option');
-      opt.value = u.id;
-      opt.textContent = `👤 ${u.name || u.email}`;
-      sel.appendChild(opt);
-    });
-  }
-
-  async function sendNotification() {
-    const target = document.getElementById('notifTarget').value;
-    const title  = document.getElementById('notifTitle').value.trim();
-    const body   = document.getElementById('notifBody').value.trim();
-    const status = document.getElementById('notifStatus');
-
-    if (!title || !body) return showToast('⚠️ Please fill in title and message');
-
-    status.style.display = 'block';
-    status.textContent = 'Sending...';
-
-    let query = sb.from('fcm_tokens').select('token');
-    if (target !== 'all') query = query.eq('user_id', target);
-    const { data: tokens } = await query;
-
-    if (!tokens || tokens.length === 0) {
-      status.textContent = '⚠️ No tokens found for selected users';
-      return;
-    }
-
-    const tokenList = tokens.map(t => t.token);
-    const { data: { session } } = await sb.auth.getSession();
-
-    const res = await fetch('https://sipudzdeouzqjigyoazg.supabase.co/functions/v1/send-notification', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${session.access_token}`
-      },
-      body: JSON.stringify({ tokens: tokenList, title, body })
-    });
-
-    const result = await res.json();
-    if (result.error) {
-      status.textContent = `❌ Error: ${result.error}`;
-      return;
-    }
-    status.textContent = `✅ Sent to ${result.sent}/${result.total} devices`;
-    showToast(`✅ Sent to ${result.sent} devices`);
-  }
-
-  // ── PERMISSIONS ──
-  const PAGE_LABELS = {
-    dashboard:   { label: 'Dashboard',   desc: 'Main dashboard page' },
-    form:        { label: 'Form',        desc: 'Daily sales report form' },
-    reports:     { label: 'Reports',     desc: 'North Upper Sales reports' },
-    submissions: { label: 'Submissions', desc: 'Submissions manager' },
-    admin:       { label: 'Admin',       desc: 'Admin panel' },
-  };
-  const FEATURE_LABELS = {
-    view_store_data:    { label: 'View Store Data',    desc: 'See store performance data' },
-    view_reports:       { label: 'View Reports',       desc: 'Access reports page' },
-    submit_form:        { label: 'Submit Form',        desc: 'Submit daily sales reports' },
-    manage_targets:     { label: 'Manage Targets',     desc: 'Set monthly targets' },
-    manage_adjustments: { label: 'Manage Adjustments', desc: 'Edit store adjustments' },
-    manage_users:       { label: 'Manage Users',       desc: 'Edit users and roles' },
-    view_analytics:     { label: 'View Analytics',     desc: 'Access analytics & charts' },
-    delete_entries:     { label: 'Delete Entries',     desc: 'Delete daily entries' },
-    export_data:        { label: 'Export Data',        desc: 'Export reports as image' },
-  };
-
-  let currentPermRole = 'admin';
-  let currentPermData = {};
-
-  async function loadPermissions(role, btn) {
-    currentPermRole = role;
-    document.querySelectorAll('.perm-role-btn').forEach(b => b.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-    document.getElementById('permContent').innerHTML = '<div class="loading">Loading...</div>';
-    const { data } = await sb.from('role_permissions').select('*').eq('role', role);
-    currentPermData = {};
-    (data || []).forEach(p => {
-      const key = p.page ? `page:${p.page}` : `feature:${p.feature}`;
-      currentPermData[key] = p.allowed;
-    });
-    renderPermissions();
-  }
-
-  function renderPermissions() {
-    const pagesHTML = Object.entries(PAGE_LABELS).map(([key, info]) => {
-      const val = currentPermData[`page:${key}`] !== false;
-      return `<div class="perm-item ${val ? 'allowed' : 'denied'}">
-        <div class="perm-name">${info.label}<small>${info.desc}</small></div>
-        <label class="toggle">
-          <input type="checkbox" id="perm_page_${key}" ${val ? 'checked' : ''} onchange="updatePermItem(this)">
-          <span class="toggle-slider"></span>
-        </label>
-      </div>`;
-    }).join('');
-
-    const featuresHTML = Object.entries(FEATURE_LABELS).map(([key, info]) => {
-      const val = currentPermData[`feature:${key}`] !== false;
-      return `<div class="perm-item ${val ? 'allowed' : 'denied'}" id="permitem_feature_${key}">
-        <div class="perm-name">${info.label}<small>${info.desc}</small></div>
-        <label class="toggle">
-          <input type="checkbox" id="perm_feature_${key}" ${val ? 'checked' : ''} onchange="updatePermItem(this)">
-          <span class="toggle-slider"></span>
-        </label>
-      </div>`;
-    }).join('');
-
-    document.getElementById('permContent').innerHTML = `
-      <div class="perm-section">
-        <div class="perm-section-title">📄 Pages Access</div>
-        <div class="perm-grid">${pagesHTML}</div>
-      </div>
-      <div class="perm-section">
-        <div class="perm-section-title">⚡ Features</div>
-        <div class="perm-grid">${featuresHTML}</div>
-      </div>
-      <button class="perm-save-btn" onclick="savePermissions()">💾 Save Permissions</button>
-    `;
-  }
-
-  function updatePermItem(checkbox) {
-    const id = checkbox.id;
-    const parts = id.replace('perm_', '').split('_');
-    const type = parts[0];
-    const key = parts.slice(1).join('_');
-    currentPermData[`${type}:${key}`] = checkbox.checked;
-    const item = checkbox.closest('.perm-item');
-    item.classList.toggle('allowed', checkbox.checked);
-    item.classList.toggle('denied', !checkbox.checked);
-  }
-
-  async function savePermissions() {
-    const upserts = [];
-    Object.entries(PAGE_LABELS).forEach(([key]) => {
-      upserts.push({ role: currentPermRole, page: key, feature: null, allowed: currentPermData[`page:${key}`] !== false });
-    });
-    Object.entries(FEATURE_LABELS).forEach(([key]) => {
-      upserts.push({ role: currentPermRole, page: null, feature: key, allowed: currentPermData[`feature:${key}`] !== false });
-    });
-    const { error } = await sb.from('role_permissions').upsert(upserts, { onConflict: 'role,page,feature' });
-    if (error) return showToast('❌ ' + error.message);
-    showToast('✓ Permissions saved!');
-  }
-
-  // ── EDIT MODAL ──
-  let editUserId = null;
-
-  function openEditModal(userId) {
-    const u = allUsers.find(u => u.id === userId);
-    if (!u) return;
-    editUserId = userId;
-    document.getElementById('editName').value = u.name || '';
-    document.getElementById('editRole').value = u.role || 'employee';
-    const sel = document.getElementById('editStore');
-    sel.innerHTML = '<option value="">No Store</option>' +
-      allStores.map(s => `<option value="${s.id}" ${u.store_id === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
-    document.getElementById('editModal').classList.add('open');
-  }
-
-  function closeModal() {
-    document.getElementById('editModal').classList.remove('open');
-    editUserId = null;
-  }
-
-  async function saveEditUser() {
-    if (!editUserId) return;
-    const name    = document.getElementById('editName').value.trim();
-    const role    = document.getElementById('editRole').value;
-    const storeId = document.getElementById('editStore').value || null;
-    const { error } = await sb.from('profiles').update({ name, role, store_id: storeId }).eq('id', editUserId);
-    if (error) return showToast('❌ ' + error.message);
-    showToast('✓ User updated!');
-    closeModal();
-    await loadUsers();
-  }
-
-  async function deleteUser(userId, label) {
-    if (!confirm(`Delete user "${label}"?\nThis cannot be undone.`)) return;
-    const { error } = await sb.from('profiles').delete().eq('id', userId);
-    if (error) return showToast('❌ ' + error.message);
-    showToast('✓ User deleted');
-    await loadUsers();
-  }
-
-  document.getElementById('editModal').addEventListener('click', function(e) {
-    if (e.target === this) closeModal();
+async function loadStores() {
+  const {data} = await sb.from('stores').select('*').order('name');
+  allStores = data || [];
+  const storeFilter = document.getElementById('storeFilter');
+  allStores.forEach(s => {
+    const opt = document.createElement('option'); opt.value=s.id; opt.textContent=s.name;
+    storeFilter.appendChild(opt);
   });
+  document.getElementById('statStores').textContent = allStores.length;
+  renderStoresGrid();
+}
 
-  init();
+async function loadUsers() {
+  const {data,error} = await sb.from('profiles').select('*, stores(name)').order('created_at',{ascending:false});
+  if (error) { document.getElementById('usersTable').innerHTML=`<tr><td colspan="5" class="empty">Error</td></tr>`; return; }
+  const {data:emailData} = await sb.rpc('get_users_emails');
+  const emailMap = {}; (emailData||[]).forEach(u=>{emailMap[u.id]=u.email;});
+  allUsers = (data||[]).map(u=>({...u,email:emailMap[u.id]||''}));
+  document.getElementById('statTotal').textContent    = allUsers.length;
+  document.getElementById('statManagers').textContent = allUsers.filter(u=>u.role==='manager'||u.role==='leader').length;
+  document.getElementById('statEmployees').textContent= allUsers.filter(u=>u.role==='employee').length;
+  renderRpmUsers(allUsers);
+  loadNotifTargets();
+}
+
+function renderRpmUsers(users) {
+  if (!users.length) { document.getElementById('usersTable').innerHTML=`<tr><td colspan="5" class="empty">No users found</td></tr>`; return; }
+  document.getElementById('usersTable').innerHTML = users.map(u => {
+    const initials=(u.name||'U').split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
+    const joined=u.created_at?new Date(u.created_at).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'}):'—';
+    return `<tr>
+      <td><div class="user-info"><div class="avatar">${initials}</div><div><div style="font-weight:500">${u.email||u.name||'—'}</div></div></div></td>
+      <td><span class="role-badge ${u.role}">${u.role==='employee'?'Agent':u.role.charAt(0).toUpperCase()+u.role.slice(1)}</span></td>
+      <td style="font-size:13px;color:var(--muted)">${u.stores?.name||'—'}</td>
+      <td style="color:var(--muted);font-size:12px">${joined}</td>
+      <td><div style="display:flex;gap:6px">
+        <button class="btn-edit" onclick="openEditModal('${u.id}')">✏️ Edit</button>
+        <button class="btn-delete" onclick="deleteRpmUser('${u.id}','${u.email||u.name}')">🗑 Delete</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterUsers() {
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const role=document.getElementById('roleFilter').value;
+  const store=document.getElementById('storeFilter').value;
+  renderRpmUsers(allUsers.filter(u=>(!q||(u.name||'').toLowerCase().includes(q))&&(!role||u.role===role)&&(!store||u.store_id===store)));
+}
+
+function renderStoresGrid() {
+  document.getElementById('storesGrid').innerHTML = allStores.map(s => {
+    const count=allUsers.filter(u=>u.store_id===s.id).length;
+    return `<div class="store-card"><div><div class="store-name">${s.name}</div><div class="store-count">${count} user${count!==1?'s':''}</div></div><div class="store-num">${count}</div></div>`;
+  }).join('');
+}
+
+function switchRpmTab(name,btn) {
+  document.querySelectorAll('#section-rpm .tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.admin-tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name==='stores') renderStoresGrid();
+}
+
+// ── Notifications ──
+function loadNotifTargets() {
+  const sel=document.getElementById('notifTarget');
+  while(sel.options.length>1) sel.remove(1);
+  allUsers.forEach(u=>{ const o=document.createElement('option'); o.value=u.id; o.textContent=`👤 ${u.name||u.email}`; sel.appendChild(o); });
+}
+async function sendNotification() {
+  const target=document.getElementById('notifTarget').value;
+  const title=document.getElementById('notifTitle').value.trim();
+  const body=document.getElementById('notifBody').value.trim();
+  const status=document.getElementById('notifStatus');
+  if (!title||!body) return showToast('⚠️ Please fill in title and message');
+  status.style.display='block'; status.textContent='Sending...';
+  let query=sb.from('fcm_tokens').select('token');
+  if (target!=='all') query=query.eq('user_id',target);
+  const {data:tokens}=await query;
+  if (!tokens||!tokens.length) { status.textContent='⚠️ No tokens found'; return; }
+  const {data:{session}}=await sb.auth.getSession();
+  const res=await fetch('https://sipudzdeouzqjigyoazg.supabase.co/functions/v1/send-notification',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session.access_token}`},body:JSON.stringify({tokens:tokens.map(t=>t.token),title,body})});
+  const result=await res.json();
+  if (result.error) { status.textContent=`❌ ${result.error}`; return; }
+  status.textContent=`✅ Sent to ${result.sent}/${result.total} devices`;
+  showToast(`✅ Sent to ${result.sent} devices`);
+}
+
+// ── Permissions ──
+const PAGE_LABELS = {
+  dashboard:{label:'Dashboard',desc:'Main dashboard page'},form:{label:'Form',desc:'Daily sales form'},
+  reports:{label:'Reports',desc:'Sales reports'},submissions:{label:'Submissions',desc:'Submissions manager'},
+  admin:{label:'Admin',desc:'Admin panel'},numbers:{label:'Numbers',desc:'Mobile numbers page'},
+};
+const FEATURE_LABELS = {
+  view_store_data:{label:'View Store Data',desc:'Store performance data'},view_reports:{label:'View Reports',desc:'Reports page'},
+  submit_form:{label:'Submit Form',desc:'Submit daily reports'},manage_targets:{label:'Manage Targets',desc:'Set monthly targets'},
+  manage_adjustments:{label:'Manage Adjustments',desc:'Edit store adjustments'},manage_users:{label:'Manage Users',desc:'Edit users'},
+  view_analytics:{label:'View Analytics',desc:'Analytics & charts'},delete_entries:{label:'Delete Entries',desc:'Delete daily entries'},
+  export_data:{label:'Export Data',desc:'Export reports'},
+};
+
+async function loadPermissions(role,btn) {
+  currentPermRole=role;
+  document.querySelectorAll('.perm-role-btn').forEach(b=>b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('permContent').innerHTML='<div class="loading">Loading...</div>';
+  const {data}=await sb.from('role_permissions').select('*').eq('role',role);
+  currentPermData={};
+  (data||[]).forEach(p=>{ const key=p.page?`page:${p.page}`:`feature:${p.feature}`; currentPermData[key]=p.allowed; });
+  renderPermissions();
+}
+function renderPermissions() {
+  const pagesHTML=Object.entries(PAGE_LABELS).map(([key,info])=>{
+    const val=currentPermData[`page:${key}`]!==false;
+    return `<div class="perm-item ${val?'allowed':'denied'}"><div class="perm-name">${info.label}<small>${info.desc}</small></div>
+      <label class="toggle"><input type="checkbox" id="perm_page_${key}" ${val?'checked':''} onchange="updatePermItem(this)"><span class="toggle-slider"></span></label></div>`;
+  }).join('');
+  const featuresHTML=Object.entries(FEATURE_LABELS).map(([key,info])=>{
+    const val=currentPermData[`feature:${key}`]!==false;
+    return `<div class="perm-item ${val?'allowed':'denied'}"><div class="perm-name">${info.label}<small>${info.desc}</small></div>
+      <label class="toggle"><input type="checkbox" id="perm_feature_${key}" ${val?'checked':''} onchange="updatePermItem(this)"><span class="toggle-slider"></span></label></div>`;
+  }).join('');
+  document.getElementById('permContent').innerHTML=`
+    <div class="perm-section"><div class="perm-section-title">📄 Pages</div><div class="perm-grid">${pagesHTML}</div></div>
+    <div class="perm-section"><div class="perm-section-title">⚡ Features</div><div class="perm-grid">${featuresHTML}</div></div>
+    <button class="perm-save-btn" onclick="savePermissions()">💾 Save Permissions</button>`;
+}
+function updatePermItem(cb) {
+  const parts=cb.id.replace('perm_','').split('_'); const type=parts[0]; const key=parts.slice(1).join('_');
+  currentPermData[`${type}:${key}`]=cb.checked;
+  const item=cb.closest('.perm-item'); item.classList.toggle('allowed',cb.checked); item.classList.toggle('denied',!cb.checked);
+}
+async function savePermissions() {
+  const upserts=[];
+  Object.entries(PAGE_LABELS).forEach(([key])=>upserts.push({role:currentPermRole,page:key,feature:null,allowed:currentPermData[`page:${key}`]!==false}));
+  Object.entries(FEATURE_LABELS).forEach(([key])=>upserts.push({role:currentPermRole,page:null,feature:key,allowed:currentPermData[`feature:${key}`]!==false}));
+  const {error}=await sb.from('role_permissions').upsert(upserts,{onConflict:'role,page,feature'});
+  if (error) return showToast('❌ '+error.message);
+  showToast('✓ Permissions saved!');
+}
+
+// ── Edit User Modal ──
+function openEditModal(userId) {
+  const u=allUsers.find(u=>u.id===userId); if (!u) return;
+  editUserId=userId;
+  document.getElementById('editName').value=u.name||'';
+  document.getElementById('editRole').value=u.role||'employee';
+  const sel=document.getElementById('editStore');
+  sel.innerHTML='<option value="">No Store</option>'+allStores.map(s=>`<option value="${s.id}" ${u.store_id===s.id?'selected':''}>${s.name}</option>`).join('');
+  document.getElementById('editUserModal').classList.add('open');
+}
+function closeRpmModal() { document.getElementById('editUserModal').classList.remove('open'); editUserId=null; }
+async function saveEditUser() {
+  if (!editUserId) return;
+  const name=document.getElementById('editName').value.trim();
+  const role=document.getElementById('editRole').value;
+  const storeId=document.getElementById('editStore').value||null;
+  const {error}=await sb.from('profiles').update({name,role,store_id:storeId}).eq('id',editUserId);
+  if (error) return showToast('❌ '+error.message);
+  showToast('✓ User updated!'); closeRpmModal(); await loadUsers();
+}
+async function deleteRpmUser(userId,label) {
+  if (!confirm(`Delete "${label}"?`)) return;
+  const {error}=await sb.from('profiles').delete().eq('id',userId);
+  if (error) return showToast('❌ '+error.message);
+  showToast('✓ Deleted'); await loadUsers();
+}
+document.getElementById('editUserModal').addEventListener('click',function(e){if(e.target===this)closeRpmModal();});
+
+// ══════════════════════════════════════════════════════════════
+// NUMBERS ADMIN
+// ══════════════════════════════════════════════════════════════
+async function loadNumData() {
+  renderNumSkeleton();
+  const [n,l,u,cfg] = await Promise.all([
+    sb.from('mobile_numbers').select('*'),
+    sb.from('numbers_activity_log').select('*').order('at',{ascending:false}).limit(300),
+    isAdmin() ? sb.from('admin_users').select('*') : Promise.resolve({data:[]}),
+    sb.from('admin_config').select('*').eq('id','settings').single(),
+  ]);
+  allNumbers=n.data||[]; allLogs=l.data||[]; numAdminUsers=u.data||[];
+  if (cfg.data?.overdue_days) overdueDays=cfg.data.overdue_days;
+  document.getElementById('overdueDaysInput').value=overdueDays;
+  document.getElementById('numAdminLabel').textContent=`${adminName()} · ${currentRole}`;
+  if (isAdmin()) {
+    document.getElementById('btnShowUsers').style.display='flex';
+    document.getElementById('btnBulkDelete').style.display='flex';
+  }
+  renderNumUsers();
+  buildStoreChips();
+  applyNumFilters();
+  renderDrawer();
+
+  // Realtime
+  sb.channel('merged_admin_numbers').on('postgres_changes',{event:'*',schema:'public',table:'mobile_numbers'},async()=>{
+    const {data}=await sb.from('mobile_numbers').select('*'); allNumbers=data||[]; applyNumFilters();
+  }).subscribe();
+  sb.channel('merged_admin_logs').on('postgres_changes',{event:'INSERT',schema:'public',table:'numbers_activity_log'},async()=>{
+    const {data}=await sb.from('numbers_activity_log').select('*').order('at',{ascending:false}).limit(300);
+    allLogs=data||[]; renderDrawer();
+  }).subscribe();
+}
+
+async function logActivity(action,number,by,snapshot,numberId) {
+  try { await sb.from('numbers_activity_log').insert({action,number,by,...(snapshot?{snapshot:JSON.stringify(snapshot)}:{}),...(numberId?{number_id:numberId}:{})}); } catch(_){}
+}
+const snapOf=item=>({number:item.number,store:item.store,status:item.status,reservedBy:item.reserved_by,hidden:item.hidden});
+const isOverdue=iso=>iso&&(Date.now()-new Date(iso).getTime())>overdueDays*86400000;
+const timeAgo=iso=>{if(!iso)return'';const s=Math.floor((Date.now()-new Date(iso).getTime())/1000);if(s<60)return'just now';if(s<3600)return`${Math.floor(s/60)}m ago`;if(s<86400)return`${Math.floor(s/3600)}h ago`;if(s<604800)return`${Math.floor(s/86400)}d ago`;return`${Math.floor(s/604800)}w ago`;};
+const fmtDate=iso=>iso?new Date(iso).toLocaleString():'—';
+
+// ── Num Filters ──
+function applyNumFilters() {
+  const q=document.getElementById('numSearchInput').value.trim().toLowerCase();
+  let list=[...allNumbers];
+  if(nFilterStatus!=='all')list=list.filter(n=>n.status===nFilterStatus);
+  if(nFilterStore!=='all') list=list.filter(n=>n.store===nFilterStore);
+  if(showOverdueOnly)list=list.filter(n=>n.status==='reserved'&&isOverdue(n.updated_at));
+  if(q)list=list.filter(n=>n.number?.toLowerCase().includes(q)||n.reserved_by?.toLowerCase().includes(q)||n.status?.toLowerCase().includes(q)||n.store?.toLowerCase().includes(q));
+  list.sort((a,b)=>{let vA,vB;if(nSortKey==='number'){vA=a.number||'';vB=b.number||'';}else if(nSortKey==='updated_at'){vA=a.updated_at||'';vB=b.updated_at||'';}else{vA=a.created_at||'';vB=b.created_at||'';}if(vA<vB)return nSortDir==='asc'?-1:1;if(vA>vB)return nSortDir==='asc'?1:-1;return 0;});
+  numProcessed=list; numPage=1; renderNum(); updateNumStats(); renderOverdueBanner(); updateNumFilterCount();
+}
+function setNStatus(el,val){nFilterStatus=val;document.querySelectorAll('#statusChips .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');applyNumFilters();}
+function setNStore(el,val){nFilterStore=val;document.querySelectorAll('#storeChips .chip').forEach(c=>c.classList.remove('active-t'));el.classList.add('active-t');applyNumFilters();}
+function setNSort(el,val){if(nSortKey===val)nSortDir=nSortDir==='asc'?'desc':'asc';else{nSortKey=val;nSortDir='asc';}document.querySelectorAll('#sortChips .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');applyNumFilters();}
+function setNPP(el,val){numPerPage=val;document.querySelectorAll('#ppChips .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');applyNumFilters();}
+function toggleOverdue(el){showOverdueOnly=!showOverdueOnly;el.classList.toggle('active-r',showOverdueOnly);applyNumFilters();}
+function resetNumFilters(){nFilterStatus='all';nFilterStore='all';nSortKey='created_at';nSortDir='desc';showOverdueOnly=false;document.getElementById('numSearchInput').value='';document.querySelectorAll('#statusChips .chip').forEach((c,i)=>c.classList.toggle('active',i===0));document.querySelectorAll('#storeChips .chip').forEach((c,i)=>c.classList.toggle('active-t',i===0));document.querySelectorAll('#sortChips .chip').forEach((c,i)=>c.classList.toggle('active',i===1));document.querySelectorAll('#ppChips .chip').forEach((c,i)=>c.classList.toggle('active',i===1));document.getElementById('overdueChip').classList.remove('active-r');document.getElementById('numFilterDropdown').classList.remove('open');applyNumFilters();}
+function toggleNumFilter(){document.getElementById('numFilterDropdown').classList.toggle('open');}
+document.addEventListener('mousedown',e=>{if(!e.target.closest('.filter-wrap'))document.getElementById('numFilterDropdown').classList.remove('open');});
+function updateNumFilterCount(){const count=(nFilterStatus!=='all'?1:0)+(nFilterStore!=='all'?1:0)+(showOverdueOnly?1:0)+(nSortKey!=='created_at'?1:0);const fc=document.getElementById('numFilterCount');fc.style.display=count?'flex':'none';fc.textContent=count;document.getElementById('btnNumFilter').classList.toggle('primary',count>0);}
+function buildStoreChips(){const stores=[...new Set(allNumbers.map(n=>n.store).filter(Boolean))].sort();const wrap=document.getElementById('storeChips');wrap.innerHTML=`<button class="chip active-t" onclick="setNStore(this,'all')">All</button>`;stores.forEach(s=>{const b=document.createElement('button');b.className='chip';b.textContent=s;b.onclick=()=>setNStore(b,s);wrap.appendChild(b);});}
+function updateNumStats(){document.getElementById('numStatTotal').textContent=allNumbers.length;document.getElementById('numStatAvail').textContent=allNumbers.filter(n=>n.status==='available').length;document.getElementById('numStatRes').textContent=allNumbers.filter(n=>n.status==='reserved').length;document.getElementById('numStatAct').textContent=allNumbers.filter(n=>n.status==='activated').length;document.getElementById('numStatHid').textContent=allNumbers.filter(n=>n.hidden).length;}
+function renderOverdueBanner(){const overdue=allNumbers.filter(n=>n.status==='reserved'&&isOverdue(n.updated_at));const banner=document.getElementById('overdueBanner');if(!overdue.length||showOverdueOnly){banner.style.display='none';return;}banner.style.display='block';document.getElementById('overdueTitle').textContent=`🔴 Overdue (${overdue.length}) — reserved more than ${overdueDays} days`;document.getElementById('overdueChips').innerHTML=overdue.map(n=>`<div class="overdue-chip"><span class="overdue-num">${n.number}</span><span class="overdue-by">${n.reserved_by||''}</span><span class="overdue-time">${timeAgo(n.updated_at)}</span></div>`).join('');}
+
+// ── Num Render ──
+function renderNum(){const total=numProcessed.length;const totalPages=Math.max(1,Math.ceil(total/numPerPage));numPage=Math.min(numPage,totalPages);numPaginated=numProcessed.slice((numPage-1)*numPerPage,numPage*numPerPage);const q=document.getElementById('numSearchInput').value.trim();const filtered=q||nFilterStatus!=='all'||nFilterStore!=='all'||showOverdueOnly;document.getElementById('numCountLine').textContent=`${numPaginated.length} of ${total} numbers${filtered?' (filtered)':''}`;renderNumCards();renderNumPagination(totalPages);updateBulkUI();}
+function renderNumSkeleton(){document.getElementById('numGrid').innerHTML=Array(6).fill('<div class="skeleton"></div>').join('');}
+function renderNumCards(){const g=document.getElementById('numGrid');if(!numPaginated.length){g.innerHTML=`<div class="empty-state"><div class="empty-icon">📭</div><p class="empty-text">No numbers found.</p></div>`;return;}g.innerHTML=numPaginated.map(item=>{const isSel=selected.has(item.id);const od=isOverdue(item.updated_at)&&item.status==='reserved';const checkHTML=bulkMode?`<div class="mini-check ${isSel?'on':''}"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5L4 7.5L8.5 2.5" stroke="#a5b4fc" stroke-width="1.5" stroke-linecap="round"/></svg></div>`:'';const editBtn=!bulkMode?`<button class="btn-edit-card" onclick="event.stopPropagation();openEdit('${item.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>`:'';const info=item.status==='reserved'?`By <span class="name">${item.reserved_by||''}</span>${item.updated_at?` · <span style="color:var(--muted)">${timeAgo(item.updated_at)}</span>`:''}`:(item.status==='activated'?`<span style="color:var(--muted)">${item.reserved_by||'Activated'}</span>`:`<span style="color:var(--muted)">No reservation</span>`);const actions=!bulkMode?`<div class="card-actions">${item.status!=='activated'?`<button class="btn-card bc-reserve" onclick="openReserve('${item.id}')">Reserve</button>`:''}<button class="btn-card bc-free" onclick="doFree('${item.id}')">Free</button><button class="btn-card ${item.status==='activated'?'bc-deactivate':'bc-activate'}" onclick="${item.status==='activated'?`openDeactivate('${item.id}')`:`doActivate('${item.id}')`}">${item.status==='activated'?'Deactivate':'Activate'}</button><button class="btn-card bc-hide" onclick="doHide('${item.id}')">${item.hidden?'Show':'Hide'}</button>${canDelete()?`<button class="btn-card bc-delete" onclick="doDelete('${item.id}')">Delete</button>`:''}</div>`:'';return`<div class="num-card ${bulkMode?'selectable':''} ${isSel?'selected':''} ${od?'overdue':''}" onclick="cardClick('${item.id}')"><div class="card-top"><div class="card-num-wrap">${checkHTML}<span class="card-number">${item.number}</span></div>${editBtn}</div><div class="card-badges"><span class="status-badge s-${item.status}">${item.status}</span>${item.store?`<span class="store-tag">${item.store}</span>`:''}${item.hidden?`<span class="hidden-tag">Hidden</span>`:''}${od?`<span class="overdue-tag">🔴 Overdue</span>`:''}</div><div class="card-info">${info}</div><div style="font-size:10px;color:var(--muted)">${fmtDate(item.created_at)}</div>${actions}</div>`;}).join('');}
+function renderNumPagination(totalPages){const p=document.getElementById('numPagination');if(totalPages<=1){p.style.display='none';return;}p.style.display='flex';document.getElementById('numPageInfo').textContent=`Page ${numPage} of ${totalPages}`;document.getElementById('btnPrev').disabled=numPage===1;document.getElementById('btnNext').disabled=numPage===totalPages;}
+function changeNumPage(dir){numPage+=dir;renderNum();window.scrollTo({top:0,behavior:'smooth'});}
+
+// ── Bulk ──
+function toggleBulk(){bulkMode=!bulkMode;selected.clear();document.getElementById('bulkCheck').classList.toggle('on',bulkMode);document.getElementById('bulkLabel').classList.toggle('on',bulkMode);document.getElementById('btnSelAll').style.display=bulkMode?'flex':'none';renderNum();}
+function cardClick(id){if(!bulkMode)return;selected.has(id)?selected.delete(id):selected.add(id);renderNum();}
+function numSelectAll(){const allSel=numPaginated.every(n=>selected.has(n.id));if(allSel)numPaginated.forEach(n=>selected.delete(n.id));else numPaginated.forEach(n=>selected.add(n.id));renderNum();}
+function updateBulkUI(){const count=selected.size;const allSel=numPaginated.length>0&&numPaginated.every(n=>selected.has(n.id));document.getElementById('bulkActions').style.display=(bulkMode&&count>0)?'flex':'none';document.getElementById('selCount').style.display=count>0?'inline':'none';document.getElementById('selCount').textContent=`${count} selected`;const icon=document.getElementById('selAllIcon');icon.style.borderColor=allSel?'var(--indigo)':'#333355';icon.style.background=allSel?'rgba(99,102,241,0.2)':'transparent';icon.innerHTML=allSel?`<svg width="8" height="8" viewBox="0 0 10 10" fill="none"><path d="M1.5 5L4 7.5L8.5 2.5" stroke="#a5b4fc" stroke-width="1.8" stroke-linecap="round"/></svg>`:'';document.getElementById('selAllLbl').textContent=allSel?'Deselect All':'Select All';}
+
+// ── CRUD ──
+function validateNumber(num){return !/^10\d{8}$/.test(num.trim())?`"${num.trim()}" — Must start with 10, exactly 10 digits`:null;}
+function openAddModal(){document.getElementById('addNumber').value='';document.getElementById('addStore').value='';switchAddTab('manual');openModal('modalAdd');setTimeout(()=>document.getElementById('addNumber').focus(),100);}
+function switchAddTab(tab){document.getElementById('addManual').style.display=tab==='manual'?'block':'none';document.getElementById('addExcel').style.display=tab==='excel'?'block':'none';document.getElementById('addTabManual').classList.toggle('active',tab==='manual');document.getElementById('addTabExcel').classList.toggle('active',tab==='excel');}
+async function confirmAdd(){const num=document.getElementById('addNumber').value.trim();const store=document.getElementById('addStore').value;const err=validateNumber(num);if(err){showAlert(err);return;}if(!store){showAlert('Please select a store.');return;}confirm(`Add "${num}"?`,async()=>{await sb.from('mobile_numbers').insert({number:num,store,status:'available',reserved_by:'',hidden:false,updated_by:adminName()});await logActivity('Added',num,adminName());closeModal('modalAdd');showToast('✅ Number added!');});}
+function openReserve(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;if(item.status==='reserved'){showAlert(`Already reserved by "${item.reserved_by}".`);return;}if(item.status==='activated'){showAlert('Number is already activated.');return;}reserveTarget=id;document.getElementById('mReserveTitle').textContent=`Reserve — ${item.number}`;document.getElementById('rName').value='';document.getElementById('rStore').value='';document.getElementById('rPreview').style.display='none';document.getElementById('btnConfirmReserve').disabled=true;openModal('modalReserve');setTimeout(()=>document.getElementById('rName').focus(),100);}
+function openBulkReserve(){if(!selected.size)return;reserveTarget=null;document.getElementById('mReserveTitle').textContent=`Bulk Reserve (${selected.size} numbers)`;document.getElementById('rName').value='';document.getElementById('rStore').value='';document.getElementById('rPreview').style.display='none';document.getElementById('btnConfirmReserve').disabled=true;openModal('modalReserve');setTimeout(()=>document.getElementById('rName').focus(),100);}
+function updateReservePreview(){const name=document.getElementById('rName').value.trim();const store=document.getElementById('rStore').value;const valid=name&&store;document.getElementById('btnConfirmReserve').disabled=!valid;const prev=document.getElementById('rPreview');if(valid){document.getElementById('rPreviewVal').textContent=`${name} — ${store}`;prev.style.display='block';}else prev.style.display='none';}
+async function confirmReserveModal(){const name=document.getElementById('rName').value.trim();const store=document.getElementById('rStore').value;if(!name||!store)return;const val=`${name} — ${store}`;const btn=document.getElementById('btnConfirmReserve');btn.disabled=true;btn.textContent='Saving…';if(reserveTarget){const fresh=allNumbers.find(n=>n.id===reserveTarget);if(fresh?.status==='reserved'){closeModal('modalReserve');showAlert(`Just reserved by "${fresh.reserved_by}".`);return;}await sb.from('mobile_numbers').update({status:'reserved',reserved_by:val,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',reserveTarget);await logActivity(`Reserved by ${val}`,fresh.number,adminName(),snapOf(fresh),reserveTarget);closeModal('modalReserve');showToast(`✅ Reserved for "${val}"`);}else{const success=[],skipped=[];for(const id of selected){const item=allNumbers.find(n=>n.id===id);if(!item)continue;if(item.status==='reserved'){skipped.push(`${item.number} (by "${item.reserved_by}")`);continue;}const{error}=await sb.from('mobile_numbers').update({status:'reserved',reserved_by:val,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);if(!error){await logActivity(`Bulk Reserved by ${val}`,item.number,adminName(),snapOf(item),id);success.push(item.number);}else skipped.push(`${item.number} (error)`);}selected.clear();closeModal('modalReserve');let html='';if(success.length)html+=`<div class="result-box ok"><p class="result-lbl ok">✅ Reserved (${success.length})</p><div class="result-list">${success.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;if(skipped.length)html+=`<div class="result-box err"><p class="result-lbl err">❌ Skipped (${skipped.length})</p><div class="result-list">${skipped.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;document.getElementById('bulkResultContent').innerHTML=html;openModal('modalBulkResult');}}
+function doFree(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;if(item.status==='available'){showAlert('Already free.');return;}confirm(`Free "${item.number}"?`,async()=>{await sb.from('mobile_numbers').update({status:'available',reserved_by:'',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity('Freed',item.number,adminName(),snapOf(item),id);showToast('🟢 Freed.');});}
+function doActivate(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;confirm(`Activate "${item.number}"?`,async()=>{await sb.from('mobile_numbers').update({status:'activated',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity('Activated',item.number,adminName(),snapOf(item),id);showToast('✅ Activated.');});}
+function openDeactivate(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;deactivateTarget=id;document.getElementById('deactivateMsg').textContent=`Set "${item.number}" back to:`;openModal('modalDeactivate');}
+async function doDeactivate(targetStatus){if(!deactivateTarget)return;const item=allNumbers.find(n=>n.id===deactivateTarget);if(!item)return;if(targetStatus==='reserved'){closeModal('modalDeactivate');openReserve(deactivateTarget);return;}await sb.from('mobile_numbers').update({status:'available',reserved_by:'',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',deactivateTarget);await logActivity('Deactivated → available',item.number,adminName(),snapOf(item),deactivateTarget);closeModal('modalDeactivate');showToast('🟢 Set to available.');}
+function doHide(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;confirm(`${item.hidden?'Show':'Hide'} "${item.number}"?`,async()=>{await sb.from('mobile_numbers').update({hidden:!item.hidden,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity(item.hidden?'Shown':'Hidden',item.number,adminName(),snapOf(item),id);showToast(item.hidden?'👁 Visible.':'🙈 Hidden.');});}
+function doDelete(id){if(!canDelete())return;const item=allNumbers.find(n=>n.id===id);if(!item)return;confirm(`Delete "${item.number}"?`,async()=>{await sb.from('mobile_numbers').delete().eq('id',id);await logActivity('Deleted',item.number,adminName(),snapOf(item),id);showToast('🗑 Deleted.');});}
+function openEdit(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;editTarget=id;document.getElementById('numEditNumber').value=item.number;document.getElementById('numEditStore').value=item.store||'';openModal('modalEdit');}
+async function confirmEdit(){const num=document.getElementById('numEditNumber').value.trim();const store=document.getElementById('numEditStore').value;if(!num||!editTarget)return;const item=allNumbers.find(n=>n.id===editTarget);await sb.from('mobile_numbers').update({number:num,store,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',editTarget);await logActivity(`Edited to ${num}`,item?.number||num,adminName(),snapOf(item),editTarget);closeModal('modalEdit');showToast('✏️ Updated.');}
+
+// ── Bulk ops ──
+function bulkFree(){if(!selected.size)return;confirm(`Free ${selected.size} numbers?`,async()=>{for(const id of selected){const item=allNumbers.find(n=>n.id===id);if(!item||item.status==='available')continue;await sb.from('mobile_numbers').update({status:'available',reserved_by:'',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity('Bulk Freed',item.number,adminName(),snapOf(item),id);}selected.clear();showToast('🟢 Freed.');});}
+function bulkActivate(){if(!selected.size)return;confirm(`Activate ${selected.size} numbers?`,async()=>{for(const id of selected){const item=allNumbers.find(n=>n.id===id);if(!item||item.status==='activated')continue;await sb.from('mobile_numbers').update({status:'activated',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity('Bulk Activated',item.number,adminName(),snapOf(item),id);}selected.clear();showToast('✅ Activated.');});}
+function bulkHide(){if(!selected.size)return;confirm(`Toggle hide for ${selected.size} numbers?`,async()=>{for(const id of selected){const item=allNumbers.find(n=>n.id===id);if(!item)continue;await sb.from('mobile_numbers').update({hidden:!item.hidden,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity(item.hidden?'Bulk Shown':'Bulk Hidden',item.number,adminName(),snapOf(item),id);}selected.clear();showToast('Done.');});}
+function bulkDelete(){if(!selected.size||!canDelete())return;confirm(`Delete ${selected.size} numbers?`,async()=>{for(const id of selected){const item=allNumbers.find(n=>n.id===id);await sb.from('mobile_numbers').delete().eq('id',id);if(item)await logActivity('Bulk Deleted',item.number,adminName(),snapOf(item),id);}selected.clear();showToast('🗑 Deleted.');});}
+async function handleShare(){const nums=[...selected].map(id=>allNumbers.find(n=>n.id===id)?.number).filter(Boolean).join('\n');if(!nums)return;if(navigator.share){try{await navigator.share({title:'Mobile Numbers',text:nums});}catch(e){if(e?.name!=='AbortError')showToast('Share failed.');}}else{try{await navigator.clipboard.writeText(nums);showToast('📋 Copied!');}catch{showToast('Could not copy.');}}}
+function exportCSV(){const esc=v=>`"${String(v).replace(/"/g,'""')}"`;const rows=allNumbers.map(n=>[n.number,n.store||'',n.status,n.reserved_by||'',n.hidden?'Yes':'No',fmtDate(n.created_at),fmtDate(n.updated_at),n.updated_by||'']);const csv=[['Number','Store','Status','Reserved By','Hidden','Created At','Updated At','Updated By'],...rows].map(r=>r.map(esc).join(',')).join('\n');const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`numbers_${Date.now()}.csv`;a.click();URL.revokeObjectURL(url);showToast('📥 Exported!');}
+async function handleImport(e){const file=e.target.files?.[0];if(!file)return;const btn=document.getElementById('btnChooseFile');btn.disabled=true;document.getElementById('importProgressWrap').style.display='block';document.getElementById('importStatus').textContent='Reading file…';const buffer=await file.arrayBuffer();const wb=XLSX.read(buffer,{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});const raw=rows.map(r=>({number:String(r[0]??'').trim(),store:String(r[1]??'').trim()})).filter(v=>v.number&&v.number!=='undefined');if(!raw.length){showToast('No numbers found.');btn.disabled=false;e.target.value='';return;}const invalid=[],valid=[];for(const item of raw){if(validateNumber(item.number))invalid.push(item.number);else valid.push(item);}const existing=new Set(allNumbers.map(n=>n.number));const dups=[],total=valid.length;let added=0;for(let i=0;i<total;i++){const{number:num,store}=valid[i];document.getElementById('importBar').style.width=Math.round((i+1)/total*100)+'%';document.getElementById('importStatus').textContent=`Importing… ${i+1}/${total}`;if(existing.has(num)){dups.push(num);continue;}await sb.from('mobile_numbers').insert({number:num,store:store||'',status:'available',reserved_by:'',hidden:false,updated_by:adminName()});await logActivity('Imported',num,adminName());existing.add(num);added++;}btn.disabled=false;e.target.value='';closeModal('modalAdd');let html=`<div class="result-box ok"><p class="result-lbl ok">✅ Added: ${added}</p></div>`;if(dups.length)html+=`<div class="result-box warn"><p class="result-lbl warn">⚠️ Duplicates: ${dups.length}</p><div class="result-list">${dups.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;if(invalid.length)html+=`<div class="result-box err"><p class="result-lbl err">❌ Invalid: ${invalid.length}</p><div class="result-list">${invalid.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;document.getElementById('importResultContent').innerHTML=html;openModal('modalImportResult');}
+
+// ── Undo ──
+function handleUndo(log){if(!log.snapshot){showToast('No snapshot.');return;}closeDrawer();confirm(`Undo "${log.action}" for "${log.number}"?`,async()=>{try{const s=typeof log.snapshot==='string'?JSON.parse(log.snapshot):log.snapshot;const action=log.action.toLowerCase();if(action.includes('deleted')){await sb.from('mobile_numbers').insert({number:s.number,store:s.store||'',status:s.status||'available',reserved_by:s.reservedBy||'',hidden:s.hidden||false,updated_by:adminName()});}else if(log.number_id){await sb.from('mobile_numbers').update({number:s.number,store:s.store||'',status:s.status||'available',reserved_by:s.reservedBy||'',hidden:s.hidden||false,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',log.number_id);}await logActivity(`Undo: ${log.action}`,log.number,adminName());showToast(`↩️ Undo done for "${log.number}"`);}catch{showToast('Undo failed.');}});}
+
+// ── Log Drawer ──
+function openDrawer(){document.getElementById('drawer').classList.add('open');document.getElementById('drawerOverlay').classList.add('open');}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('drawerOverlay').classList.remove('open');}
+function renderDrawer(){const body=document.getElementById('drawerBody');if(!allLogs.length){body.innerHTML=`<div style="text-align:center;padding:40px;color:var(--muted)">No activity yet.</div>`;return;}body.innerHTML=allLogs.map(log=>`<div class="log-item"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><div><p class="log-action">${log.action}</p><p class="log-by">by <span>${log.by||'—'}</span></p></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0"><span class="log-time">${timeAgo(log.at)}</span>${log.snapshot&&!log.action.toLowerCase().startsWith('undo')?`<button class="btn-undo" onclick="handleUndo(${JSON.stringify(log).replace(/"/g,'&quot;')})">↩️ Undo</button>`:''}</div></div><p class="log-time" style="margin-top:4px">${fmtDate(log.at)}</p></div>`).join('');}
+
+// ── Num Users ──
+function toggleNumUsers(){const p=document.getElementById('numUsersPanel');p.style.display=p.style.display==='none'?'block':'none';}
+function renderNumUsers(){if(!isAdmin())return;document.getElementById('numUsersList').innerHTML=numAdminUsers.map(u=>`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border-radius:8px;padding:10px 14px;margin-bottom:6px"><div><span style="font-size:13px;font-weight:600">${u.username}</span>${u.require_password_change?`<span style="font-size:10px;background:rgba(247,195,79,0.1);color:var(--yellow);border:1px solid rgba(247,195,79,0.2);border-radius:20px;padding:1px 8px;margin-left:8px">Must change password</span>`:''}</div><button onclick="deleteNumUser('${u.id}','${u.username}')" style="font-size:12px;color:var(--red);background:none;border:none;cursor:pointer">Delete</button></div>`).join('');}
+async function createNumUser(){const username=document.getElementById('newUsername').value.trim();const password=document.getElementById('newPassword').value.trim();if(!username||!password){showToast('Username and password required.');return;}if(numAdminUsers.find(u=>u.username===username)){showToast('Username already exists.');return;}await sb.from('admin_users').insert({username,password,require_password_change:true});const{data}=await sb.from('admin_users').select('*');numAdminUsers=data||[];renderNumUsers();document.getElementById('newUsername').value='';document.getElementById('newPassword').value='';showToast(`✅ User "${username}" created!`);}
+function deleteNumUser(id,username){confirm(`Delete user "${username}"?`,async()=>{await sb.from('admin_users').delete().eq('id',id);const{data}=await sb.from('admin_users').select('*');numAdminUsers=data||[];renderNumUsers();showToast(`🗑 "${username}" deleted.`);});}
+
+// ── Settings ──
+function openSettings(){document.getElementById('overdueDaysInput').value=overdueDays;openModal('modalSettings');}
+function adjustOverdue(delta){const inp=document.getElementById('overdueDaysInput');inp.value=Math.max(1,Math.min(30,parseInt(inp.value||'3')+delta));}
+async function saveSettings(){const days=parseInt(document.getElementById('overdueDaysInput').value);if(!days||days<1)return;await sb.from('admin_config').upsert({id:'settings',overdue_days:days});overdueDays=days;closeModal('modalSettings');renderOverdueBanner();showToast(`✅ Overdue set to ${days} days!`);}
+
+// ── Num Tabs ──
+function switchNumTab(name,btn){document.querySelectorAll('.num-tab-content').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.num-tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById(`num-tab-${name}`).classList.add('active');if(btn)btn.classList.add('active');if(name==='insights'&&!insightsLoaded){insightsLoaded=true;renderInsights();}}
+
+// ══════════════════════════════════════════════════════════════
+// INSIGHTS
+// ══════════════════════════════════════════════════════════════
+function computeInsights(){const categorize=action=>{const a=action.toLowerCase();if(a.includes('reserved')||a.includes('bulk reserved'))return'Reserve';if(a.includes('freed')||a.includes('free'))return'Free';if(a.includes('activated'))return'Activate';if(a.includes('deleted'))return'Delete';if(a.includes('hidden')||a.includes('shown'))return'Hide/Show';if(a.includes('edited'))return'Edit';if(a.includes('imported'))return'Import';if(a.includes('added'))return'Add';if(a.includes('undo'))return'Undo';if(a.includes('deactivated'))return'Deactivate';return'Other';};const actionCount={};allLogs.forEach(l=>{const c=categorize(l.action);actionCount[c]=(actionCount[c]||0)+1;});const topActions=Object.entries(actionCount).sort((a,b)=>b[1]-a[1]).slice(0,8);const storeCount={};allLogs.forEach(l=>{if(!l.store)return;if(l.action.toLowerCase().includes('reserved'))storeCount[l.store]=(storeCount[l.store]||0)+1;});const topStores=Object.entries(storeCount).sort((a,b)=>b[1]-a[1]).slice(0,10);const userCount={};allLogs.forEach(l=>{if(!l.by)return;if(l.action.toLowerCase().includes('reserved')){const name=l.by.split(' — ')[0].trim();userCount[name]=(userCount[name]||0)+1;}});const topUsers=Object.entries(userCount).sort((a,b)=>b[1]-a[1]).slice(0,10);const numResCount={};allLogs.forEach(l=>{if(!l.number)return;if(l.action.toLowerCase().includes('reserved')&&!l.action.toLowerCase().includes('undo')){numResCount[l.number]=(numResCount[l.number]||0)+1;}});const multiReserved=Object.entries(numResCount).filter(([,v])=>v>1).sort((a,b)=>b[1]-a[1]).slice(0,10);const days7={};for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days7[d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})]=0;}allLogs.forEach(l=>{if(!l.at)return;const d=new Date(l.at),diff=Math.floor((Date.now()-d.getTime())/86400000);if(diff>6)return;const key=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'});if(key in days7)days7[key]++;});const statusCount={available:allNumbers.filter(n=>n.status==='available').length,reserved:allNumbers.filter(n=>n.status==='reserved').length,activated:allNumbers.filter(n=>n.status==='activated').length,hidden:allNumbers.filter(n=>n.hidden).length};const storeDistrib={};allNumbers.forEach(n=>{if(!n.store)return;storeDistrib[n.store]=(storeDistrib[n.store]||0)+1;});const storeDistribSorted=Object.entries(storeDistrib).sort((a,b)=>b[1]-a[1]);const totalReservations=allLogs.filter(l=>l.action.toLowerCase().includes('reserved')&&!l.action.toLowerCase().includes('undo')).length;const uniqueUsers=new Set(allLogs.map(l=>l.by?.split(' — ')[0]).filter(Boolean)).size;return{topActions,topStores,topUsers,multiReserved,days7,statusCount,storeDistribSorted,totalReservations,uniqueUsers};}
+function bar(label,value,max,color,sublabel=''){const pct=max>0?Math.round(value/max*100):0;return`<div style="margin-bottom:10px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><span style="font-size:12px;font-weight:500;color:var(--text);max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${label}</span><div style="display:flex;align-items:center;gap:8px;flex-shrink:0">${sublabel?`<span style="font-size:10px;color:var(--muted)">${sublabel}</span>`:''}<span style="font-size:12px;font-weight:700;color:var(--text)">${value}</span></div></div><div style="height:8px;border-radius:20px;background:var(--surface2);overflow:hidden"><div style="height:100%;border-radius:20px;background:${color};width:${pct}%;transition:width 0.5s ease"></div></div></div>`;}
+function sectionCard(title,icon,content){return`<div class="chart-wrap"><div class="chart-title">${icon} ${title}</div>${content}</div>`;}
+function renderInsights(){const container=document.getElementById('insightsContent');const ins=computeInsights();const total=allNumbers.length;const maxAction=ins.topActions[0]?.[1]||1;const maxStore=ins.topStores[0]?.[1]||1;const maxUser=ins.topUsers[0]?.[1]||1;const maxMulti=ins.multiReserved[0]?.[1]||1;const maxDay=Math.max(...Object.values(ins.days7),1);const maxDistrib=ins.storeDistribSorted[0]?.[1]||1;const aColors={Reserve:'rgba(79,142,247,0.15)',Free:'rgba(247,195,79,0.15)',Activate:'rgba(61,214,140,0.15)',Delete:'rgba(255,68,68,0.15)','Hide/Show':'rgba(148,163,184,0.15)',Edit:'rgba(168,85,247,0.15)',Import:'rgba(20,184,166,0.15)',Add:'rgba(99,102,241,0.15)',Undo:'rgba(249,115,22,0.15)',Deactivate:'rgba(236,72,153,0.15)'};const aTc={Reserve:'#4f8ef7',Free:'#f7c34f',Activate:'#3dd68c',Delete:'#FF4444','Hide/Show':'#94a3b8',Edit:'#a855f7',Import:'#14b8a6',Add:'#6366f1',Undo:'#fb923c',Deactivate:'#ec4899'};const aBc={Reserve:'rgba(79,142,247,0.3)',Free:'rgba(247,195,79,0.3)',Activate:'rgba(61,214,140,0.3)',Delete:'rgba(255,68,68,0.3)','Hide/Show':'rgba(148,163,184,0.3)',Edit:'rgba(168,85,247,0.3)',Import:'rgba(20,184,166,0.3)',Add:'rgba(99,102,241,0.3)',Undo:'rgba(249,115,22,0.3)',Deactivate:'rgba(236,72,153,0.3)'};container.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:14px">${[{label:'Total Actions',value:allLogs.length,color:'var(--indigo)',icon:'⚡'},{label:'Total Reservations',value:ins.totalReservations,color:'var(--blue)',icon:'🔒'},{label:'Unique Users',value:ins.uniqueUsers,color:'#a855f7',icon:'👤'},{label:'Total Numbers',value:total,color:'var(--accent)',icon:'📱'}].map(s=>`<div class="insight-card" style="display:flex;align-items:center;gap:12px;border-color:${s.color}22"><div style="width:36px;height:36px;border-radius:10px;background:${s.color}22;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${s.icon}</div><div><div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${s.color};line-height:1">${s.value}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">${s.label}</div></div></div>`).join('')}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:20px">${[{label:'Available',value:ins.statusCount.available,color:'var(--green)',bg:'rgba(61,214,140,0.08)',border:'rgba(61,214,140,0.2)'},{label:'Reserved',value:ins.statusCount.reserved,color:'var(--red)',bg:'rgba(255,68,68,0.08)',border:'rgba(255,68,68,0.2)'},{label:'Activated',value:ins.statusCount.activated,color:'var(--blue)',bg:'rgba(79,142,247,0.08)',border:'rgba(79,142,247,0.2)'},{label:'Hidden',value:ins.statusCount.hidden,color:'var(--yellow)',bg:'rgba(247,195,79,0.08)',border:'rgba(247,195,79,0.2)'}].map(s=>`<div style="background:${s.bg};border:1px solid ${s.border};border-radius:12px;padding:14px;text-align:center"><div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:${s.color};line-height:1">${s.value}</div><div style="font-size:10px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:0.06em">${s.label}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">${total?Math.round(s.value/total*100):0}%</div></div>`).join('')}</div>${sectionCard('Activity — Last 7 Days','📅',Object.entries(ins.days7).map(([day,count])=>bar(day,count,maxDay,'var(--indigo)')).join('')||'<p style="font-size:13px;color:var(--muted);text-align:center;padding:16px">No activity in the last 7 days.</p>')}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:14px">${sectionCard('Most Used Functions','⚡',ins.topActions.length?ins.topActions.map(([a,c])=>bar(a,c,maxAction,'#a855f7')).join(''):'<p style="font-size:13px;color:var(--muted)">No data yet.</p>')}${sectionCard('Most Reserving Stores','🏪',ins.topStores.length?ins.topStores.map(([s,c])=>bar(s,c,maxStore,'var(--green)','reservations')).join(''):'<p style="font-size:13px;color:var(--muted)">No reservation data yet.</p>')}${sectionCard('Most Active Users','👤',ins.topUsers.length?ins.topUsers.map(([u,c],i)=>bar(`${i===0?'🥇 ':i===1?'🥈 ':i===2?'🥉 ':''}${u}`,c,maxUser,'var(--blue)','reservations')).join(''):'<p style="font-size:13px;color:var(--muted)">No user data yet.</p>')}${sectionCard('Numbers per Store','📊',ins.storeDistribSorted.length?ins.storeDistribSorted.map(([s,c])=>bar(s,c,maxDistrib,'var(--green)','numbers')).join(''):'<p style="font-size:13px;color:var(--muted)">No data yet.</p>')}</div>${sectionCard('Numbers Reserved More Than Once','🔁',ins.multiReserved.length?ins.multiReserved.map(([n,c])=>bar(n,c,maxMulti,'var(--red)','times')).join(''):'<p style="font-size:13px;color:var(--muted);text-align:center;padding:16px">No number has been reserved more than once yet.</p>')}${sectionCard('Action Breakdown','🗂',ins.topActions.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px">${ins.topActions.map(([a,c])=>{const pct2=allLogs.length>0?Math.round(c/allLogs.length*100):0;const bg=aColors[a]||'rgba(148,163,184,0.1)';const tc=aTc[a]||'#94a3b8';const bc=aBc[a]||'rgba(148,163,184,0.2)';return`<div style="background:${bg};border:1px solid ${bc};border-radius:12px;padding:12px;text-align:center"><div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:${tc};line-height:1">${c}</div><div style="font-size:11px;font-weight:600;color:${tc};margin-top:4px">${a}</div><div style="font-size:10px;color:var(--muted);margin-top:2px;opacity:0.7">${pct2}%</div></div>`;}).join('')}</div>`:'<p style="font-size:13px;color:var(--muted)">No data yet.</p>')}`;};
+
+// ══════════════════════════════════════════════════════════════
+// SHARED MODAL/TOAST HELPERS
+// ══════════════════════════════════════════════════════════════
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function overlayClose(e,id){if(e.target===e.currentTarget)closeModal(id);}
+function showAlert(msg){document.getElementById('alertMsg').textContent=msg;openModal('modalAlert');}
+function confirm(msg,cb){confirmCallback=cb;document.getElementById('confirmMsg').textContent=msg;openModal('modalConfirm');}
+async function doConfirm(){closeModal('modalConfirm');if(confirmCallback){await confirmCallback();confirmCallback=null;}}
+let toastTimer;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3000);}
 </script>
 <script>
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('service-worker.js');
-    });
+    window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js'));
   }
 </script>
 </body>
