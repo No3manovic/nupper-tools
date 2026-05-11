@@ -248,6 +248,7 @@ const allLinks = [
     : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
   ),
   { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
+  { href: 'draw.html', icon: '🎯', label: 'Draw', page: 'draw' },
   ...(isApp ? [{ href: 'about.html', icon: 'ℹ️', label: 'About', page: 'about' }] : []),
 ].filter(l => _perms.pages?.[l.page] !== false);
 
