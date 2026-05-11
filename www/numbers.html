@@ -367,6 +367,8 @@
         <input type="search" id="searchInput" placeholder="Search numbers, names, stores…" oninput="applyFilters()" />
       </div>
 
+      <button class="btn-filter" onclick="exportCSV()" style="white-space:nowrap">📥 Export</button>
+
       <div class="filter-wrap">
         <button class="btn-filter" id="btnFilter" onclick="toggleFilterDropdown()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
@@ -746,6 +748,42 @@ function updateBulkUI() {
   sac.style.background  = allSel ? '#6366f1' : 'transparent';
   sac.innerHTML = allSel ? `<svg width="8" height="8" viewBox="0 0 10 10" fill="none"><path d="M1.5 5L4 7.5L8.5 2.5" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>` : '';
   document.getElementById('selectAllLabel').textContent = allSel ? 'Deselect All' : 'Select All';
+}
+
+// ── Export CSV ────────────────────────────────────────────────────────────
+async function exportCSV() {
+  const esc = v => `"${String(v).replace(/"/g,'""')}"`;
+  const rows = allNumbers.map(n => [n.number,n.store||'',n.status,n.reserved_by||'',n.hidden?'Yes':'No']);
+  const csv = '\uFEFF' + [['Number','Store','Status','Reserved By','Hidden'],...rows].map(r=>r.map(esc).join(',')).join('\n');
+  const isNative = !!(window.Capacitor?.isNativePlatform?.());
+
+  if (isNative && window.Capacitor?.Plugins?.Filesystem && window.Capacitor?.Plugins?.Share) {
+    const { Filesystem, Share } = window.Capacitor.Plugins;
+    try {
+      // تحويل لـ Base64 بشكل صح
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      await Filesystem.writeFile({ path: 'numbers.csv', data: base64, directory: 'CACHE', recursive: true });
+      const uriResult = await Filesystem.getUri({ path: 'numbers.csv', directory: 'CACHE' });
+      await Share.share({ title: 'Mobile Numbers', url: uriResult.uri, dialogTitle: 'Share CSV' });
+      showToast('📤 Shared!');
+    } catch(e) {
+      console.error('Export failed:', e);
+      showToast('❌ Export failed', 'error');
+    }
+  } else {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `numbers_${Date.now()}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    showToast('📥 Exported!');
+  }
 }
 
 // ── Share ──────────────────────────────────────────────────────────────────

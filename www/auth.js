@@ -40,7 +40,7 @@ const RPMAuth = (() => {
     const { data: { session } } = await sb.auth.getSession();
 
     // Version check
-    const APP_VERSION = '2026.5.10';
+    const APP_VERSION = '2026.5.12';
     try {
       const { data: vConfig } = await sb.from('app_config')
         .select('value').eq('key', 'min_version').single();
@@ -241,7 +241,9 @@ const RPMAuth = (() => {
         ? { href: 'admin.html?tab=numbers', icon: '📱', label: 'Numbers', page: 'numbers' }
         : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
       ),
-      ...(isApp ? [{ href: 'about.html', icon: 'ℹ️', label: 'About', page: 'about' }] : []),
+      { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
+      { href: 'draw.html',  icon: '🎯', label: 'Draw',       page: 'draw'  },
+      ...(isApp ? [{ href: 'About.html', icon: 'ℹ️', label: 'About', page: 'about' }] : []),
     ].filter(l => _perms.pages?.[l.page] !== false);
 
     const navHTML = allLinks.map(l =>

@@ -6,7 +6,7 @@
   <title>Mobile Numbers — RPM</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="updater.js"></script>
-<script src="auth.js"></script>
+  <script src="auth.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
   <style>
@@ -366,6 +366,8 @@
         </span>
         <input type="search" id="searchInput" placeholder="Search numbers, names, stores…" oninput="applyFilters()" />
       </div>
+
+      <button class="btn-filter" onclick="exportCSV()" style="white-space:nowrap">📥 Export</button>
 
       <div class="filter-wrap">
         <button class="btn-filter" id="btnFilter" onclick="toggleFilterDropdown()">
@@ -748,17 +750,46 @@ function updateBulkUI() {
   document.getElementById('selectAllLabel').textContent = allSel ? 'Deselect All' : 'Select All';
 }
 
+// ── Export CSV ────────────────────────────────────────────────────────────
+async function exportCSV() {
+  const esc = v => `"${String(v).replace(/"/g,'""')}"`;
+  const rows = allNumbers.map(n => [n.number,n.store||'',n.status,n.reserved_by||'',n.hidden?'Yes':'No']);
+  const csv = '\uFEFF' + [['Number','Store','Status','Reserved By','Hidden'],...rows].map(r=>r.map(esc).join(',')).join('\n');
+  const isNative = !!(window.Capacitor?.isNativePlatform?.());
+
+  if (isNative && window.Capacitor?.Plugins?.Filesystem && window.Capacitor?.Plugins?.Share) {
+    const { Filesystem, Share } = window.Capacitor.Plugins;
+    try {
+      // تحويل لـ Base64 بشكل صح
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      await Filesystem.writeFile({ path: 'numbers.csv', data: base64, directory: 'CACHE', recursive: true });
+      const uriResult = await Filesystem.getUri({ path: 'numbers.csv', directory: 'CACHE' });
+      await Share.share({ title: 'Mobile Numbers', url: uriResult.uri, dialogTitle: 'Share CSV' });
+      showToast('📤 Shared!');
+    } catch(e) {
+      console.error('Export failed:', e);
+      showToast('❌ Export failed', 'error');
+    }
+  } else {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `numbers_${Date.now()}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    showToast('📥 Exported!');
+  }
+}
+
 // ── Share ──────────────────────────────────────────────────────────────────
 async function handleShare() {
   const nums = [...selected].map(id => allNumbers.find(n=>n.id===id)?.number).filter(Boolean).join('\n');
   if (!nums) return;
-  if (window.Capacitor?.isNativePlatform?.()) {
-    try {
-      const { Share } = window.Capacitor.Plugins;
-      await Share.share({ title: 'Mobile Numbers', text: nums, dialogTitle: 'Share Numbers' });
-    } catch(e) { if(!e?.message?.includes('cancel')) showToast('Share failed.', 'error'); }
-    return;
-  }
   if (navigator.share) {
     try { await navigator.share({ title: 'Mobile Numbers', text: nums }); }
     catch(e) { if (e?.name !== 'AbortError') showToast('Share failed.', 'error'); }
@@ -870,6 +901,9 @@ function showToast(msg, type='success') {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
 }
+</script>
+<script>
+  window.addEventListener('load', () => NUUpdater.check());
 </script>
 </body>
 </html>

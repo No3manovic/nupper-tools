@@ -40,7 +40,7 @@ const RPMAuth = (() => {
     const { data: { session } } = await sb.auth.getSession();
 
     // Version check
-    const APP_VERSION = '2026.5.10';
+    const APP_VERSION = '2026.5.12';
     try {
       const { data: vConfig } = await sb.from('app_config')
         .select('value').eq('key', 'min_version').single();
@@ -89,11 +89,6 @@ const RPMAuth = (() => {
     // Init push notifications
     if (typeof initPushNotifications === 'function') {
       initPushNotifications(_user.id, sb);
-    }
-
-    // Check for updates (APK only)
-    if (typeof NUUpdater !== 'undefined') {
-      NUUpdater.check();
     }
 
     return { user: _user, profile: _profile, role: _role, perms: _perms, sb };
@@ -233,24 +228,23 @@ const RPMAuth = (() => {
     const store      = _profile?.stores?.name || '';
     const roleLabel  = role === 'employee' ? 'Agent' : role === 'branch' ? 'Branch' : role.charAt(0).toUpperCase() + role.slice(1);
 
-    const isApp = !!(window.Capacitor?.isNativePlatform?.()) ||
-                  window.matchMedia('(display-mode: standalone)').matches ||
+    const isApp = window.matchMedia('(display-mode: standalone)').matches ||
                   navigator.standalone === true ||
                   document.referrer.includes('android-app://');
 
-const allLinks = [
-  { href: 'dashboard.html',   icon: '📊', label: 'Dashboard',   page: 'dashboard' },
-  { href: 'form.html',        icon: '📋', label: 'Form',        page: 'form' },
-  { href: 'reports.html',     icon: '📑', label: 'Reports',     page: 'reports' },
-  { href: 'submissions.html', icon: '🗂',  label: 'Submissions', page: 'submissions' },
-  (['admin','manager','leader'].includes(_role)
-    ? { href: 'admin.html?tab=numbers', icon: '📱', label: 'Numbers', page: 'numbers' }
-    : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
-  ),
-  { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
-  { href: 'draw.html', icon: '🎯', label: 'Draw', page: 'draw' },
-  ...(isApp ? [{ href: 'about.html', icon: 'ℹ️', label: 'About', page: 'about' }] : []),
-].filter(l => _perms.pages?.[l.page] !== false);
+    const allLinks = [
+      { href: 'dashboard.html',   icon: '📊', label: 'Dashboard',   page: 'dashboard' },
+      { href: 'form.html',        icon: '📋', label: 'Form',        page: 'form' },
+      { href: 'reports.html',     icon: '📑', label: 'Reports',     page: 'reports' },
+      { href: 'submissions.html', icon: '🗂',  label: 'Submissions', page: 'submissions' },
+      (['admin','manager','leader'].includes(_role)
+        ? { href: 'admin.html?tab=numbers', icon: '📱', label: 'Numbers', page: 'numbers' }
+        : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
+      ),
+      { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
+      { href: 'draw.html',  icon: '🎯', label: 'Draw',       page: 'draw'  },
+      ...(isApp ? [{ href: 'About.html', icon: 'ℹ️', label: 'About', page: 'about' }] : []),
+    ].filter(l => _perms.pages?.[l.page] !== false);
 
     const navHTML = allLinks.map(l =>
       `<a href="${l.href}" class="rpm-nav-btn${activePage === l.page ? ' active' : ''}" onclick="rpmCloseSidebar()">
