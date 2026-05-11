@@ -40,7 +40,7 @@ const RPMAuth = (() => {
     const { data: { session } } = await sb.auth.getSession();
 
     // Version check
-    const APP_VERSION = '2026.5.10';
+    const APP_VERSION = '2026.5.11';
     try {
       const { data: vConfig } = await sb.from('app_config')
         .select('value').eq('key', 'min_version').single();
