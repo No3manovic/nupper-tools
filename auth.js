@@ -237,7 +237,10 @@ const RPMAuth = (() => {
       { href: 'form.html',        icon: '📋', label: 'Form',        page: 'form' },
       { href: 'reports.html',     icon: '📑', label: 'Reports',     page: 'reports' },
       { href: 'submissions.html', icon: '🗂',  label: 'Submissions', page: 'submissions' },
-      { href: 'numbers.html',     icon: '📱', label: 'Numbers',     page: 'numbers' },
+      (['admin','manager','leader'].includes(_role)
+        ? { href: 'admin.html?tab=numbers', icon: '📱', label: 'Numbers', page: 'numbers' }
+        : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
+      ),
       ...(isApp ? [{ href: 'about.html', icon: 'ℹ️', label: 'About', page: 'about' }] : []),
     ].filter(l => _perms.pages?.[l.page] !== false);
 
