@@ -7,7 +7,7 @@ android {
         applicationId "com.nuppertools.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 20260510
+        versionCode 20260511
         versionName "2026.5.11"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
