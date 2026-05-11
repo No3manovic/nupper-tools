@@ -1,5 +1,5 @@
 // =============================================
-// Realtime RPM — Shared Auth Module
+// NU tools — Shared Auth Module
 // Include this in every page AFTER supabase.js
 // Usage: await RPMAuth.init('dashboard')
 // =============================================
@@ -397,7 +397,7 @@ function rpmCloseSidebar() {
     <div class="rpm-offline-glow"></div>
     <div class="rpm-offline-icon">📡</div>
     <div class="rpm-offline-title">No Connection</div>
-    <div class="rpm-offline-sub">You need an internet connection to use Realtime RPM.</div>
+    <div class="rpm-offline-sub">You need an internet connection to use NU tools.</div>
     <div class="rpm-offline-dots">
       <div class="rpm-offline-dot"></div>
       <div class="rpm-offline-dot"></div>

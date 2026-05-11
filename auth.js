@@ -1,5 +1,5 @@
 // =============================================
-// Realtime RPM — Shared Auth Module
+// NU tools — Shared Auth Module
 // Include this in every page AFTER supabase.js
 // Usage: await RPMAuth.init('dashboard')
 // =============================================
@@ -233,7 +233,8 @@ const RPMAuth = (() => {
     const store      = _profile?.stores?.name || '';
     const roleLabel  = role === 'employee' ? 'Agent' : role === 'branch' ? 'Branch' : role.charAt(0).toUpperCase() + role.slice(1);
 
-    const isApp = window.matchMedia('(display-mode: standalone)').matches ||
+    const isApp = !!(window.Capacitor?.isNativePlatform?.()) ||
+                  window.matchMedia('(display-mode: standalone)').matches ||
                   navigator.standalone === true ||
                   document.referrer.includes('android-app://');
 
@@ -402,7 +403,7 @@ function rpmCloseSidebar() {
     <div class="rpm-offline-glow"></div>
     <div class="rpm-offline-icon">📡</div>
     <div class="rpm-offline-title">No Connection</div>
-    <div class="rpm-offline-sub">You need an internet connection to use Realtime RPM.</div>
+    <div class="rpm-offline-sub">You need an internet connection to use NU tools.</div>
     <div class="rpm-offline-dots">
       <div class="rpm-offline-dot"></div>
       <div class="rpm-offline-dot"></div>
