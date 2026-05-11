@@ -238,17 +238,18 @@ const RPMAuth = (() => {
                   navigator.standalone === true ||
                   document.referrer.includes('android-app://');
 
-    const allLinks = [
-      { href: 'dashboard.html',   icon: '📊', label: 'Dashboard',   page: 'dashboard' },
-      { href: 'form.html',        icon: '📋', label: 'Form',        page: 'form' },
-      { href: 'reports.html',     icon: '📑', label: 'Reports',     page: 'reports' },
-      { href: 'submissions.html', icon: '🗂',  label: 'Submissions', page: 'submissions' },
-      (['admin','manager','leader'].includes(_role)
-        ? { href: 'admin.html?tab=numbers', icon: '📱', label: 'Numbers', page: 'numbers' }
-        : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
-      ),
-      ...(isApp ? [{ href: 'about.html', icon: 'ℹ️', label: 'About', page: 'about' }] : []),
-    ].filter(l => _perms.pages?.[l.page] !== false);
+const allLinks = [
+  { href: 'dashboard.html',   icon: '📊', label: 'Dashboard',   page: 'dashboard' },
+  { href: 'form.html',        icon: '📋', label: 'Form',        page: 'form' },
+  { href: 'reports.html',     icon: '📑', label: 'Reports',     page: 'reports' },
+  { href: 'submissions.html', icon: '🗂',  label: 'Submissions', page: 'submissions' },
+  (['admin','manager','leader'].includes(_role)
+    ? { href: 'admin.html?tab=numbers', icon: '📱', label: 'Numbers', page: 'numbers' }
+    : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
+  ),
+  { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
+  ...(isApp ? [{ href: 'about.html', icon: 'ℹ️', label: 'About', page: 'about' }] : []),
+].filter(l => _perms.pages?.[l.page] !== false);
 
     const navHTML = allLinks.map(l =>
       `<a href="${l.href}" class="rpm-nav-btn${activePage === l.page ? ' active' : ''}" onclick="rpmCloseSidebar()">

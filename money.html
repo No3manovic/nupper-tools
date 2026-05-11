@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NU Tools · Money Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
+  <script src="firebase-init.js"></script>
+  <script src="updater.js"></script>
+  <script src="auth.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
+      --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
+      --text: #f0f0f5; --muted: #5a5a7a; --accent: #f7c34f;
+      --green: #3dd68c; --red: #FF4444; --radius: 16px;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+    .glow { position: fixed; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.05) 0%, transparent 70%); top: -200px; right: -100px; pointer-events: none; z-index: 0; }
+
+    .app-layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+    .main-content { flex: 1; }
+    .page { padding: 24px 24px 80px; max-width: 560px; margin: 0 auto; }
+
+    /* ── HEADER ── */
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 10px; }
+    .page-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+
+    /* ── CARD ── */
+    .calc-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+
+    /* ── TABLE ── */
+    .calc-table { width: 100%; border-collapse: collapse; }
+    .calc-table thead tr { background: var(--surface2); }
+    .calc-table th { padding: 12px 16px; font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); text-align: center; border-bottom: 1px solid var(--border); }
+    .calc-table th:first-child { text-align: left; }
+    .calc-table tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+    .calc-table tbody tr:last-child { border-bottom: none; }
+    .calc-table tbody tr:hover { background: rgba(247,195,79,0.03); }
+    .calc-table td { padding: 10px 16px; text-align: center; vertical-align: middle; }
+    .calc-table td:first-child { text-align: left; }
+
+    /* denomination badge */
+    .denom-badge { display: inline-flex; align-items: center; gap: 6px; }
+    .denom-val { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--text); }
+    .denom-unit { font-size: 10px; color: var(--muted); font-weight: 400; }
+    .denom-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .d-200  { background: #f7c34f; } .d-100  { background: #4f8ef7; }
+    .d-50   { background: #3dd68c; } .d-20   { background: #a855f7; }
+    .d-10   { background: #f97316; } .d-5    { background: #ec4899; }
+    .d-1    { background: #94a3b8; } .d-05   { background: #14b8a6; }
+    .d-025  { background: #84cc16; }
+
+    /* qty input */
+    .qty-input { width: 70px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 7px 10px; text-align: center; outline: none; transition: border-color 0.15s; }
+    .qty-input:focus { border-color: var(--accent); }
+    .qty-input::placeholder { color: var(--muted); opacity: 0.5; }
+    .qty-input.error { border-color: var(--red); }
+
+    /* row total */
+    .row-total { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); transition: color 0.15s; }
+    .row-total.active { color: var(--accent); }
+
+    /* ── FOOTER ── */
+    .calc-footer { background: var(--surface2); border-top: 1px solid var(--border); padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .grand-label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .grand-total { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--accent); line-height: 1; transition: all 0.2s; }
+    .grand-total.pulse { animation: pulse 0.3s ease; }
+    @keyframes pulse { 0%{transform:scale(1)} 50%{transform:scale(1.04)} 100%{transform:scale(1)} }
+    .egp-label { font-size: 13px; color: var(--muted); margin-left: 4px; }
+
+    /* ── ACTIONS ── */
+    .calc-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 16px; border-top: 1px solid var(--border); }
+    .btn-action { display: flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+    .btn-action:hover { border-color: var(--border-hover); color: var(--text); }
+    .btn-action.danger { background: rgba(255,68,68,0.08); color: var(--red); border-color: rgba(255,68,68,0.2); }
+    .btn-action.danger:hover { background: rgba(255,68,68,0.15); }
+    .btn-action.copy { background: rgba(247,195,79,0.08); color: var(--accent); border-color: rgba(247,195,79,0.2); }
+    .btn-action.copy:hover { background: rgba(247,195,79,0.15); }
+
+    /* ── TOAST ── */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    @media (max-width: 768px) {
+      .rpm-main-content { margin-left: 0 !important; padding-top: 64px; }
+      .page { padding: 16px 12px 80px; }
+      .qty-input { width: 60px; }
+    }
+  </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div class="glow"></div>
+<div class="app-layout">
+  <div class="main-content rpm-main-content">
+    <div class="page" id="mainApp">
+
+      <div class="page-header">
+        <div class="page-title"><span>💵</span> Money Calculator</div>
+      </div>
+
+      <div class="calc-card">
+        <table class="calc-table">
+          <thead>
+            <tr>
+              <th>Denomination</th>
+              <th>Qty</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody id="calcBody">
+            <!-- Rows injected by JS -->
+          </tbody>
+        </table>
+
+        <div class="calc-footer">
+          <div>
+            <div class="grand-label">Grand Total</div>
+          </div>
+          <div style="text-align:right">
+            <span class="grand-total" id="grandTotal">0.00</span>
+            <span class="egp-label">EGP</span>
+          </div>
+        </div>
+
+        <div class="calc-actions">
+          <button class="btn-action copy" onclick="copyTotal()">📋 Copy Total</button>
+          <button class="btn-action danger" onclick="resetAll()">🗑 Reset</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DENOMS = [
+  { val: 200,  dot: 'd-200',  label: '200' },
+  { val: 100,  dot: 'd-100',  label: '100' },
+  { val: 50,   dot: 'd-50',   label: '50'  },
+  { val: 20,   dot: 'd-20',   label: '20'  },
+  { val: 10,   dot: 'd-10',   label: '10'  },
+  { val: 5,    dot: 'd-5',    label: '5'   },
+  { val: 1,    dot: 'd-1',    label: '1'   },
+  { val: 0.5,  dot: 'd-05',   label: '0.5' },
+  { val: 0.25, dot: 'd-025',  label: '0.25'},
+];
+
+// Build rows
+const tbody = document.getElementById('calcBody');
+DENOMS.forEach((d, i) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td>
+      <div class="denom-badge">
+        <span class="denom-dot ${d.dot}"></span>
+        <span class="denom-val">${d.label}</span>
+        <span class="denom-unit">EGP</span>
+      </div>
+    </td>
+    <td>
+      <input class="qty-input" type="text" inputmode="decimal" placeholder="0"
+        autocomplete="off" data-index="${i}" id="qty-${i}" />
+    </td>
+    <td><span class="row-total" id="total-${i}">—</span></td>
+  `;
+  tbody.appendChild(tr);
+});
+
+// Calculate
+function fmt(n) {
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function calculate() {
+  let grand = 0;
+  DENOMS.forEach((d, i) => {
+    const input = document.getElementById(`qty-${i}`);
+    const qty = parseFloat(input.value) || 0;
+    const total = d.val * qty;
+    grand += total;
+    const cell = document.getElementById(`total-${i}`);
+    if (qty === 0) {
+      cell.textContent = '—';
+      cell.classList.remove('active');
+    } else {
+      cell.textContent = fmt(total);
+      cell.classList.add('active');
+    }
+  });
+
+  const el = document.getElementById('grandTotal');
+  el.textContent = fmt(grand);
+  el.classList.remove('pulse');
+  void el.offsetWidth;
+  el.classList.add('pulse');
+}
+
+// Input events
+DENOMS.forEach((_, i) => {
+  const input = document.getElementById(`qty-${i}`);
+
+  input.addEventListener('input', (e) => {
+    const val = e.target.value;
+    if (/[^0-9.]/.test(val)) {
+      input.classList.add('error');
+    } else {
+      input.classList.remove('error');
+    }
+    calculate();
+  });
+
+  input.addEventListener('keydown', (e) => {
+    let target = null;
+    if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); target = i + 1; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); target = i - 1; }
+    if (target !== null && target >= 0 && target < DENOMS.length) {
+      const t = document.getElementById(`qty-${target}`);
+      t.focus(); t.select();
+    }
+  });
+});
+
+// Reset
+function resetAll() {
+  if (!confirm('Clear all values?')) return;
+  DENOMS.forEach((_, i) => {
+    document.getElementById(`qty-${i}`).value = '';
+    document.getElementById(`qty-${i}`).classList.remove('error');
+    const cell = document.getElementById(`total-${i}`);
+    cell.textContent = '—';
+    cell.classList.remove('active');
+  });
+  const el = document.getElementById('grandTotal');
+  el.textContent = '0.00';
+}
+
+// Copy
+function copyTotal() {
+  const total = document.getElementById('grandTotal').textContent + ' EGP';
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(total).then(() => showToast('📋 Copied: ' + total));
+  } else {
+    showToast('📋 ' + total);
+  }
+}
+
+// Toast
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Auth
+async function init() {
+  const auth = await RPMAuth.init('money');
+  if (!auth) return;
+  RPMAuth.buildSidebar('money');
+}
+init();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('service-worker.js'); });
+  }
+</script>
+</body>
+</html>
