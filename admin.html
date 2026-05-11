@@ -1055,8 +1055,45 @@ function bulkFree(){if(!selected.size)return;confirm(`Free ${selected.size} numb
 function bulkActivate(){if(!selected.size)return;confirm(`Activate ${selected.size} numbers?`,async()=>{for(const id of selected){const item=allNumbers.find(n=>n.id===id);if(!item||item.status==='activated')continue;await sb.from('mobile_numbers').update({status:'activated',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity('Bulk Activated',item.number,adminName(),snapOf(item),id);}selected.clear();showToast('✅ Activated.');});}
 function bulkHide(){if(!selected.size)return;confirm(`Toggle hide for ${selected.size} numbers?`,async()=>{for(const id of selected){const item=allNumbers.find(n=>n.id===id);if(!item)continue;await sb.from('mobile_numbers').update({hidden:!item.hidden,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity(item.hidden?'Bulk Shown':'Bulk Hidden',item.number,adminName(),snapOf(item),id);}selected.clear();showToast('Done.');});}
 function bulkDelete(){if(!selected.size||!canDelete())return;confirm(`Delete ${selected.size} numbers?`,async()=>{for(const id of selected){const item=allNumbers.find(n=>n.id===id);await sb.from('mobile_numbers').delete().eq('id',id);if(item)await logActivity('Bulk Deleted',item.number,adminName(),snapOf(item),id);}selected.clear();showToast('🗑 Deleted.');});}
-async function handleShare(){const nums=[...selected].map(id=>allNumbers.find(n=>n.id===id)?.number).filter(Boolean).join('\n');if(!nums)return;if(navigator.share){try{await navigator.share({title:'Mobile Numbers',text:nums});}catch(e){if(e?.name!=='AbortError')showToast('Share failed.');}}else{try{await navigator.clipboard.writeText(nums);showToast('📋 Copied!');}catch{showToast('Could not copy.');}}}
-function exportCSV(){const esc=v=>`"${String(v).replace(/"/g,'""')}"`;const rows=allNumbers.map(n=>[n.number,n.store||'',n.status,n.reserved_by||'',n.hidden?'Yes':'No',fmtDate(n.created_at),fmtDate(n.updated_at),n.updated_by||'']);const csv=[['Number','Store','Status','Reserved By','Hidden','Created At','Updated At','Updated By'],...rows].map(r=>r.map(esc).join(',')).join('\n');const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`numbers_${Date.now()}.csv`;a.click();URL.revokeObjectURL(url);showToast('📥 Exported!');}
+async function handleShare(){
+  const nums=[...selected].map(id=>allNumbers.find(n=>n.id===id)?.number).filter(Boolean).join('\n');
+  if(!nums)return;
+  if (window.Capacitor?.isNativePlatform?.()) {
+    try {
+      const { Share } = window.Capacitor.Plugins;
+      await Share.share({ title: 'Mobile Numbers', text: nums, dialogTitle: 'Share Numbers' });
+    } catch(e) { if(e?.message?.includes('cancel')) return; showToast('Share failed.'); }
+    return;
+  }
+  if(navigator.share){try{await navigator.share({title:'Mobile Numbers',text:nums});}catch(e){if(e?.name!=='AbortError')showToast('Share failed.');}}
+  else{try{await navigator.clipboard.writeText(nums);showToast('📋 Copied!');}catch{showToast('Could not copy.');}}
+}
+async function exportCSV(){
+  const esc=v=>`"${String(v).replace(/"/g,'""')}"`;
+  const rows=allNumbers.map(n=>[n.number,n.store||'',n.status,n.reserved_by||'',n.hidden?'Yes':'No',fmtDate(n.created_at),fmtDate(n.updated_at),n.updated_by||'']);
+  const csv=[['Number','Store','Status','Reserved By','Hidden','Created At','Updated At','Updated By'],...rows].map(r=>r.map(esc).join(',')).join('\n');
+  const csvContent = '\uFEFF' + csv;
+  const fileName = `numbers_${Date.now()}.csv`;
+
+  if (window.Capacitor?.isNativePlatform?.()) {
+    try {
+      const { Filesystem, Share } = window.Capacitor.Plugins;
+      // Convert to base64
+      const base64 = btoa(unescape(encodeURIComponent(csvContent)));
+      await Filesystem.writeFile({ path: fileName, data: base64, directory: 'CACHE' });
+      const { uri } = await Filesystem.getUri({ path: fileName, directory: 'CACHE' });
+      await Share.share({ title: 'Numbers Export', url: uri, dialogTitle: 'Save or Share CSV' });
+      showToast('📥 Exported!');
+    } catch(e) { console.error(e); showToast('Export failed.'); }
+    return;
+  }
+
+  // Web fallback
+  const blob=new Blob([csvContent],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=fileName;a.click();URL.revokeObjectURL(url);
+  showToast('📥 Exported!');
+}
 async function handleImport(e){const file=e.target.files?.[0];if(!file)return;const btn=document.getElementById('btnChooseFile');btn.disabled=true;document.getElementById('importProgressWrap').style.display='block';document.getElementById('importStatus').textContent='Reading file…';const buffer=await file.arrayBuffer();const wb=XLSX.read(buffer,{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});const raw=rows.map(r=>({number:String(r[0]??'').trim(),store:String(r[1]??'').trim()})).filter(v=>v.number&&v.number!=='undefined');if(!raw.length){showToast('No numbers found.');btn.disabled=false;e.target.value='';return;}const invalid=[],valid=[];for(const item of raw){if(validateNumber(item.number))invalid.push(item.number);else valid.push(item);}const existing=new Set(allNumbers.map(n=>n.number));const dups=[],total=valid.length;let added=0;for(let i=0;i<total;i++){const{number:num,store}=valid[i];document.getElementById('importBar').style.width=Math.round((i+1)/total*100)+'%';document.getElementById('importStatus').textContent=`Importing… ${i+1}/${total}`;if(existing.has(num)){dups.push(num);continue;}await sb.from('mobile_numbers').insert({number:num,store:store||'',status:'available',reserved_by:'',hidden:false,updated_by:adminName()});await logActivity('Imported',num,adminName());existing.add(num);added++;}btn.disabled=false;e.target.value='';closeModal('modalAdd');let html=`<div class="result-box ok"><p class="result-lbl ok">✅ Added: ${added}</p></div>`;if(dups.length)html+=`<div class="result-box warn"><p class="result-lbl warn">⚠️ Duplicates: ${dups.length}</p><div class="result-list">${dups.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;if(invalid.length)html+=`<div class="result-box err"><p class="result-lbl err">❌ Invalid: ${invalid.length}</p><div class="result-list">${invalid.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;document.getElementById('importResultContent').innerHTML=html;openModal('modalImportResult');}
 
 // ── Undo ──

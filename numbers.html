@@ -752,6 +752,13 @@ function updateBulkUI() {
 async function handleShare() {
   const nums = [...selected].map(id => allNumbers.find(n=>n.id===id)?.number).filter(Boolean).join('\n');
   if (!nums) return;
+  if (window.Capacitor?.isNativePlatform?.()) {
+    try {
+      const { Share } = window.Capacitor.Plugins;
+      await Share.share({ title: 'Mobile Numbers', text: nums, dialogTitle: 'Share Numbers' });
+    } catch(e) { if(!e?.message?.includes('cancel')) showToast('Share failed.', 'error'); }
+    return;
+  }
   if (navigator.share) {
     try { await navigator.share({ title: 'Mobile Numbers', text: nums }); }
     catch(e) { if (e?.name !== 'AbortError') showToast('Share failed.', 'error'); }

@@ -11,7 +11,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
 <script src="firebase-init.js"></script>
-<script src="updater.js"></script>
 <script src="auth.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -129,7 +128,7 @@
     <div class="topbar-title">⚡ North Upper Sales</div>
     <div class="topbar-right">
       <span style="font-size:12px;color:var(--muted)" id="userName"></span>
-      <button class="btn btn-logout" onclick="handleLogout()">🚪 Logout</button>
+
     </div>
   </div>
 
@@ -449,6 +448,38 @@
 
       canvas.toBlob(async blob => {
         const file = new File([blob], 'north-upper-sales.png', { type: 'image/png' });
+
+        // Capacitor native share
+        if (window.Capacitor?.isNativePlatform?.()) {
+          try {
+            const reader = new FileReader();
+            reader.onloadend = async () => {
+              const base64 = reader.result.split(',')[1];
+              // Save to temp file then share
+              const { Filesystem, Share } = window.Capacitor.Plugins;
+              if (Filesystem && Share) {
+                await Filesystem.writeFile({
+                  path: 'north-upper-sales.png',
+                  data: base64,
+                  directory: 'CACHE',
+                });
+                const { uri } = await Filesystem.getUri({ path: 'north-upper-sales.png', directory: 'CACHE' });
+                await Share.share({ title: 'North Upper Sales Report', url: uri });
+              } else {
+                // Fallback: download
+                const a = document.createElement('a');
+                a.download = 'north-upper-sales.png';
+                a.href = canvas.toDataURL('image/png');
+                a.click();
+                showToast('✓ Image saved');
+              }
+            };
+            reader.readAsDataURL(blob);
+            return;
+          } catch(e) { console.error('Native share failed:', e); }
+        }
+
+        // Web share
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
           try { await navigator.share({ title: 'North Upper Sales Report', files: [file] }); return; }
           catch (e) { if (e.name === 'AbortError') return; }
