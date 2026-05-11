@@ -91,6 +91,11 @@ const RPMAuth = (() => {
       initPushNotifications(_user.id, sb);
     }
 
+    // Check for updates (APK only)
+    if (typeof NUUpdater !== 'undefined') {
+      NUUpdater.check();
+    }
+
     return { user: _user, profile: _profile, role: _role, perms: _perms, sb };
   }
 
