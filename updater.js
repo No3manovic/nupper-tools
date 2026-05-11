@@ -8,11 +8,8 @@ const NUUpdater = (() => {
   const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
   const APP_VERSION  = '2026.5.12';
 
-  // Check if running as native app
+  // Check if running as native app (APK only)
   const isNative = () =>
-    window.matchMedia('(display-mode: standalone)').matches ||
-    navigator.standalone === true ||
-    document.referrer.includes('android-app://') ||
     !!(window.Capacitor?.isNativePlatform?.());
 
   async function check() {
