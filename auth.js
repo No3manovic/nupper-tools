@@ -228,13 +228,17 @@ const RPMAuth = (() => {
     const store      = _profile?.stores?.name || '';
     const roleLabel  = role === 'employee' ? 'Agent' : role === 'branch' ? 'Branch' : role.charAt(0).toUpperCase() + role.slice(1);
 
+    const isApp = window.matchMedia('(display-mode: standalone)').matches ||
+                  navigator.standalone === true ||
+                  document.referrer.includes('android-app://');
+
     const allLinks = [
       { href: 'dashboard.html',   icon: '📊', label: 'Dashboard',   page: 'dashboard' },
       { href: 'form.html',        icon: '📋', label: 'Form',        page: 'form' },
       { href: 'reports.html',     icon: '📑', label: 'Reports',     page: 'reports' },
       { href: 'submissions.html', icon: '🗂',  label: 'Submissions', page: 'submissions' },
       { href: 'numbers.html',     icon: '📱', label: 'Numbers',     page: 'numbers' },
-      { href: 'about.html',       icon: 'ℹ️',  label: 'About',       page: 'about' },
+      ...(isApp ? [{ href: 'about.html', icon: 'ℹ️', label: 'About', page: 'about' }] : []),
     ].filter(l => _perms.pages?.[l.page] !== false);
 
     const navHTML = allLinks.map(l =>
