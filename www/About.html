@@ -7,6 +7,7 @@
   <title>NU Tools · About</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="updater.js"></script>
   <script src="auth.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -57,7 +58,7 @@
         <div class="app-icon">⚡</div>
         <div class="app-name">NU Tools</div>
         <div class="app-tagline">Performance Tracker</div>
-        <div class="version-badge">⚡ Version 2026.5.13</div>
+        <div class="version-badge">⚡ Version 2026.5.10</div>
       </div>
 
       <!-- App Info -->
@@ -69,7 +70,7 @@
         </div>
         <div class="info-row">
           <span class="info-label">🔖 Version</span>
-          <span class="info-value">2026.5.13</span>
+          <span class="info-value">2026.5.10</span>
         </div>
         <div class="info-row">
           <span class="info-label">🏢 Organization</span>
@@ -123,6 +124,9 @@ async function init() {
   RPMAuth.buildSidebar('about');
 }
 init();
+</script>
+<script>
+  window.addEventListener('load', () => NUUpdater.check());
 </script>
 </body>
 </html>
