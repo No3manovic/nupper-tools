@@ -26,108 +26,166 @@
 
     .app-layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
     .main-content { flex: 1; }
-    .page { padding: 24px 24px 80px; max-width: 900px; margin: 0 auto; }
-
-    /* ── HEADER ── */
+    .page { padding: 24px 24px 80px; max-width: 960px; margin: 0 auto; }
     .page-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
 
-    /* ── LAYOUT ── */
-    .draw-layout { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; }
+    /* MODE TABS */
+    .mode-tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; width: 100%; max-width: 340px; margin: 0 auto 24px; }
+    .mode-tab { flex: 1; padding: 9px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+    .mode-tab.active { background: var(--accent); color: #0a0a0a; box-shadow: 0 2px 12px rgba(247,195,79,0.3); }
 
-    /* ── WHEEL SECTION ── */
+    /* LAYOUT */
+    .draw-layout { display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: start; }
+
+    /* WHEEL */
     .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 20px; }
-    .wheel-container { position: relative; width: 340px; height: 340px; flex-shrink: 0; }
-    .wheel-canvas { border-radius: 50%; box-shadow: 0 0 40px rgba(247,195,79,0.15); }
+    .wheel-outer {
+      position: relative; padding: 5px; border-radius: 50%;
+      background: conic-gradient(from 0deg, #f7c34f, #4f8ef7, #3dd68c, #a855f7, #f97316, #f7c34f);
+      box-shadow: 0 0 50px rgba(247,195,79,0.18), 0 0 100px rgba(79,142,247,0.08);
+    }
+    .wheel-outer::before {
+      content: ''; position: absolute; inset: 3px; border-radius: 50%;
+      background: var(--bg); z-index: 0;
+    }
+    .wheel-container { position: relative; width: 340px; height: 340px; border-radius: 50%; z-index: 1; }
+    .wheel-canvas { border-radius: 50%; display: block; }
 
     /* pointer */
-    .wheel-pointer { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 28px solid var(--accent); filter: drop-shadow(0 2px 8px rgba(247,195,79,0.6)); z-index: 10; }
+    .wheel-pointer-wrap {
+      position: absolute; top: -20px; left: 50%;
+      transform: translateX(-50%); z-index: 20;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .wheel-pointer-body {
+      width: 22px; height: 34px;
+      background: linear-gradient(180deg, #ffffff 0%, #f7c34f 55%, #d4a030 100%);
+      clip-path: polygon(50% 100%, 0% 0%, 100% 0%);
+      filter: drop-shadow(0 3px 10px rgba(247,195,79,0.8));
+    }
+    .wheel-pointer-base {
+      width: 13px; height: 13px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff, #f7c34f);
+      box-shadow: 0 0 14px rgba(247,195,79,1);
+      margin-top: -3px;
+    }
 
-    /* spin button */
-    .btn-spin { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 70px; height: 70px; border-radius: 50%; background: var(--accent); border: 4px solid var(--bg); color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 800; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 20px rgba(247,195,79,0.4); z-index: 10; }
-    .btn-spin:hover { transform: translate(-50%,-50%) scale(1.08); box-shadow: 0 6px 28px rgba(247,195,79,0.6); }
-    .btn-spin:disabled { opacity: 0.5; cursor: not-allowed; transform: translate(-50%,-50%); }
+    /* spin btn */
+    .btn-spin {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 78px; height: 78px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fffae0, #f7c34f 55%, #b8860b);
+      border: 5px solid var(--bg);
+      color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 800;
+      cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 4px 24px rgba(247,195,79,0.5), 0 0 0 2px rgba(247,195,79,0.2), inset 0 2px 4px rgba(255,255,255,0.6);
+      z-index: 10; letter-spacing: 0.05em;
+    }
+    .btn-spin:hover:not(:disabled) { transform: translate(-50%,-50%) scale(1.1); box-shadow: 0 6px 32px rgba(247,195,79,0.7), 0 0 0 3px rgba(247,195,79,0.3), inset 0 2px 4px rgba(255,255,255,0.6); }
+    .btn-spin:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* ── MODE TABS ── */
-    .mode-tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; width: 100%; }
-    .mode-tab { flex: 1; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 600; border: none; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
-    .mode-tab.active { background: var(--accent); color: #0a0a0a; }
+    /* result */
+    .result-card { background: var(--surface); border: 1px solid rgba(247,195,79,0.2); border-radius: var(--radius); padding: 20px; text-align: center; display: none; width: 100%; }
+    .result-card.show { display: block; animation: fadeUp 0.4s ease; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+    .result-label { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .result-name { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--accent); }
 
-    /* ── SIDEBAR ── */
+    /* SIDEBAR */
     .sidebar-panel { display: flex; flex-direction: column; gap: 14px; }
-
     .panel-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
     .panel-title { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
-
-    /* names input */
     .names-textarea { width: 100%; min-height: 160px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 10px 12px; outline: none; resize: vertical; line-height: 1.8; transition: border-color 0.15s; }
     .names-textarea:focus { border-color: var(--accent); }
     .names-textarea::placeholder { color: var(--muted); opacity: 0.5; }
     .names-hint { font-size: 10px; color: var(--muted); margin-top: 6px; }
     .names-count { font-size: 10px; color: var(--accent); font-weight: 700; margin-top: 4px; }
-
-    /* names list */
     .names-list { display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto; }
     .name-chip { display: flex; align-items: center; justify-content: space-between; background: var(--surface2); border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 500; }
     .name-chip .num { font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 700; color: var(--muted); margin-right: 8px; }
     .name-chip .remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 2px; transition: color 0.15s; }
     .name-chip .remove:hover { color: var(--red); }
-
-    /* result */
-    .result-card { background: var(--surface); border: 2px solid rgba(247,195,79,0.3); border-radius: var(--radius); padding: 20px; text-align: center; display: none; }
-    .result-card.show { display: block; animation: fadeUp 0.4s ease; }
-    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
-    .result-label { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
-    .result-name { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--accent); line-height: 1.2; margin-bottom: 8px; }
-    .result-emoji { font-size: 36px; margin-bottom: 8px; }
-
-    /* order result */
-    .order-list { display: flex; flex-direction: column; gap: 6px; }
-    .order-item { display: flex; align-items: center; gap: 10px; background: var(--surface2); border-radius: 10px; padding: 10px 14px; animation: fadeUp 0.3s ease both; }
-    .order-num { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); width: 28px; flex-shrink: 0; }
-    .order-name { font-size: 14px; font-weight: 500; }
-    .order-item:nth-child(1) .order-num { color: #f7c34f; }
-    .order-item:nth-child(2) .order-num { color: #94a3b8; }
-    .order-item:nth-child(3) .order-num { color: #cd7c2f; }
-
-    /* Slot machine */
-    .slot-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    .slot-row { border-bottom: 1px solid var(--border); transition: background 0.2s; }
-    .slot-row.locked { background: rgba(247,195,79,0.05); }
-    .slot-num { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); padding: 10px 14px; width: 44px; text-align: center; }
-    .slot-name { font-size: 14px; font-weight: 500; padding: 10px 8px; color: var(--muted); transition: color 0.1s; min-width: 120px; }
-    .slot-name.spinning { color: var(--muted); font-family: monospace; }
-    .slot-name.locked { color: var(--text); font-weight: 700; }
-    .slot-lock { padding: 10px 12px; font-size: 16px; width: 36px; text-align: center; opacity: 0; transition: opacity 0.3s; }
-    .slot-lock.show { opacity: 1; }
-
-    /* btn */
     .btn-action { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; margin-top: 8px; }
     .btn-action:hover { border-color: var(--border-hover); color: var(--text); }
-    .btn-action.primary { background: var(--accent); color: #0a0a0a; border-color: var(--accent); }
-    .btn-action.primary:hover { opacity: 0.9; }
+    .btn-action.primary { background: linear-gradient(135deg, var(--accent), #c9960a); color: #0a0a0a; border-color: transparent; font-family: 'Syne', sans-serif; font-weight: 700; box-shadow: 0 4px 16px rgba(247,195,79,0.25); }
+    .btn-action.primary:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 6px 22px rgba(247,195,79,0.35); }
+    .btn-action:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
 
-    /* toast */
-    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; }
-    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    /* CARDS ORDER MODE */
+    #orderSection { width: 100%; display: none; flex-direction: column; align-items: center; gap: 20px; }
 
-    /* win overlay */
-    .win-overlay { position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+    /* pile */
+    .cards-stage { position: relative; width: 100%; min-height: 200px; display: flex; align-items: center; justify-content: center; }
+    .card-pile { position: relative; width: 130px; height: 170px; }
+    .pile-card {
+      position: absolute; width: 120px; height: 160px; border-radius: 14px;
+      background: linear-gradient(145deg, #1c1c30 0%, #12121e 100%);
+      border: 1px solid rgba(247,195,79,0.18);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+    .pile-card-pattern {
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(247,195,79,0.025) 10px, rgba(247,195,79,0.025) 20px);
+    }
+    .pile-card-logo { font-size: 40px; opacity: 0.08; position: relative; z-index: 1; }
+    .pile-empty-msg { text-align: center; color: var(--muted); font-size: 13px; line-height: 1.7; }
+
+    /* order results */
+    .order-cards-grid { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+    .order-card-row {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 13px; padding: 13px 16px;
+      opacity: 0; transform: translateX(-24px);
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.34,1.3,0.64,1);
+    }
+    .order-card-row.revealed { opacity: 1; transform: translateX(0); }
+    .order-card-row:nth-child(1) { border-color: rgba(247,195,79,0.35); background: rgba(247,195,79,0.04); }
+    .order-card-row:nth-child(2) { border-color: rgba(148,163,184,0.25); }
+    .order-card-row:nth-child(3) { border-color: rgba(205,124,47,0.25); }
+    .ocr-num { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; width: 30px; flex-shrink: 0; }
+    .ocr-num.p1 { color: #f7c34f; } .ocr-num.p2 { color: #94a3b8; } .ocr-num.p3 { color: #cd7c2f; } .ocr-num.pn { color: var(--muted); font-size: 15px; }
+    .ocr-name { font-size: 15px; font-weight: 600; flex: 1; }
+    .ocr-medal { font-size: 20px; }
+
+    @keyframes cardFly {
+      0%   { transform: rotate(var(--base-rot)); }
+      40%  { transform: translate(var(--tx), var(--ty)) rotate(var(--tr)) scale(0.88); }
+      100% { transform: rotate(var(--base-rot)); }
+    }
+
+    /* WIN OVERLAY */
+    .win-overlay { position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.88); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
     .win-overlay.show { opacity: 1; pointer-events: all; }
-    .win-card { background: var(--surface); border: 2px solid rgba(247,195,79,0.4); border-radius: 24px; padding: 40px 32px; text-align: center; max-width: 340px; width: 100%; box-shadow: 0 24px 80px rgba(247,195,79,0.15); transform: scale(0.8); transition: transform 0.3s; }
-    .win-overlay.show .win-card { transform: scale(1); }
-    .win-emoji { font-size: 64px; margin-bottom: 16px; display: block; animation: bounce 0.6s ease 0.3s both; }
-    @keyframes bounce { 0%{transform:scale(0)} 60%{transform:scale(1.2)} 100%{transform:scale(1)} }
-    .win-label { font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
-    .win-name { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; color: var(--accent); line-height: 1.1; margin-bottom: 24px; }
+    .win-card {
+      background: var(--surface); border: 1px solid rgba(247,195,79,0.25); border-radius: 28px;
+      padding: 44px 36px; text-align: center; max-width: 360px; width: 100%;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 60px rgba(247,195,79,0.08);
+      transform: scale(0.82) translateY(24px);
+      transition: transform 0.4s cubic-bezier(0.34,1.4,0.64,1);
+    }
+    .win-overlay.show .win-card { transform: scale(1) translateY(0); }
+    .win-emoji { font-size: 72px; margin-bottom: 16px; display: block; animation: popIn 0.5s cubic-bezier(0.34,1.6,0.64,1) 0.2s both; }
+    @keyframes popIn { from{transform:scale(0) rotate(-15deg)} to{transform:scale(1) rotate(0)} }
+    .win-label { font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+    .win-name { font-family: 'Syne', sans-serif; font-size: 38px; font-weight: 800; color: var(--accent); line-height: 1.1; margin-bottom: 28px; text-shadow: 0 0 50px rgba(247,195,79,0.35); }
+
+    /* confetti */
     .confetti-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 501; overflow: hidden; }
-    .confetti-piece { position: absolute; width: 8px; height: 8px; border-radius: 2px; animation: confettiFall linear forwards; }
+    .confetti-piece { position: absolute; border-radius: 2px; animation: confettiFall linear forwards; }
     @keyframes confettiFall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(110vh) rotate(720deg);opacity:0} }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
     @media (max-width: 768px) {
       .rpm-main-content { margin-left: 0 !important; padding-top: 64px; }
       .draw-layout { grid-template-columns: 1fr; }
       .wheel-container { width: 280px; height: 280px; }
-      .wheel-canvas { width: 280px !important; height: 280px !important; }
+      .wheel-outer { padding: 4px; }
     }
   </style>
   <link rel="manifest" href="manifest.json">
@@ -143,58 +201,65 @@
 
       <div class="page-title"><span>🎯</span> Draw</div>
 
-      <!-- Mode tabs -->
-      <div class="mode-tabs" style="max-width:340px;margin:0 auto 20px">
+      <div class="mode-tabs">
         <button class="mode-tab active" id="tab-single" onclick="setMode('single')">🎯 Pick One</button>
-        <button class="mode-tab" id="tab-order" onclick="setMode('order')">🔢 Order</button>
+        <button class="mode-tab"        id="tab-order"  onclick="setMode('order')">🃏 Order</button>
       </div>
 
       <div class="draw-layout">
 
-        <!-- WHEEL -->
+        <!-- LEFT -->
         <div class="wheel-wrap">
-          <div class="wheel-container" id="wheelContainer">
-            <canvas id="wheelCanvas" width="340" height="340" class="wheel-canvas"></canvas>
-            <div class="wheel-pointer"></div>
-            <button class="btn-spin" id="btnSpin" onclick="spin()" disabled>SPIN</button>
-          </div>
 
-          <!-- Result -->
-          <div class="result-card" id="resultCard">
-            <div class="result-emoji" id="resultEmoji">🎉</div>
-            <div class="result-label" id="resultLabel">Winner</div>
-            <div class="result-name" id="resultName"></div>
-          </div>
-
-          <!-- Order result -->
-          <div id="orderResult" style="width:100%;display:none">
-            <div style="font-size:9px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Order Result</div>
-            <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden">
-              <table class="slot-table" id="slotTable"></table>
+          <!-- WHEEL -->
+          <div id="wheelSection" style="display:flex;flex-direction:column;align-items:center;gap:20px;width:100%">
+            <div class="wheel-outer">
+              <div class="wheel-container" id="wheelContainer">
+                <canvas id="wheelCanvas" width="340" height="340" class="wheel-canvas"></canvas>
+                <div class="wheel-pointer-wrap">
+                  <div class="wheel-pointer-body"></div>
+                  <div class="wheel-pointer-base"></div>
+                </div>
+                <button class="btn-spin" id="btnSpin" onclick="spin()" disabled>SPIN</button>
+              </div>
+            </div>
+            <div class="result-card" id="resultCard">
+              <div class="result-label">🎯 Winner</div>
+              <div class="result-name" id="resultName"></div>
             </div>
           </div>
+
+          <!-- CARDS -->
+          <div id="orderSection">
+            <div class="cards-stage">
+              <div class="card-pile" id="cardPile">
+                <div class="pile-empty-msg">Add names &<br>press Shuffle!</div>
+              </div>
+            </div>
+            <div class="order-cards-grid" id="orderCardsGrid"></div>
+            <button class="btn-action primary" id="btnShuffle" onclick="spinOrder()" disabled style="margin-top:16px;padding:14px;font-size:15px">🃏 Shuffle Cards</button>
+          </div>
+
         </div>
 
         <!-- SIDEBAR -->
         <div class="sidebar-panel">
-
-          <!-- Input -->
           <div class="panel-card">
             <div class="panel-title">Add Names</div>
-            <textarea class="names-textarea" id="namesInput" placeholder="Enter names, one per line:&#10;Ahmed&#10;Mohamed&#10;Sara&#10;Ali" oninput="updateNames()"></textarea>
+            <textarea class="names-textarea" id="namesInput"
+              placeholder="Enter names, one per line:&#10;Ahmed&#10;Mohamed&#10;Sara&#10;Ali"
+              oninput="updateNames()"></textarea>
             <div class="names-hint">One name per line</div>
             <div class="names-count" id="namesCount">0 names</div>
             <button class="btn-action primary" style="margin-top:10px" onclick="applyNames()">✅ Apply Names</button>
           </div>
-
-          <!-- Names list -->
           <div class="panel-card" id="namesListCard" style="display:none">
             <div class="panel-title">Names on Wheel</div>
             <div class="names-list" id="namesList"></div>
             <button class="btn-action" onclick="clearAll()">🗑 Clear All</button>
           </div>
-
         </div>
+
       </div>
     </div>
   </div>
@@ -204,59 +269,62 @@
 <div class="win-overlay" id="winOverlay" onclick="closeWin()">
   <div class="win-card" onclick="event.stopPropagation()">
     <span class="win-emoji">🎉</span>
-    <div class="win-label" id="winLabel">Winner!</div>
+    <div class="win-label">Winner!</div>
     <div class="win-name" id="winName"></div>
-    <button class="btn-action primary" onclick="closeWin()">Awesome! 🎊</button>
+    <button class="btn-action primary" onclick="closeWin()" style="margin-top:0">Awesome! 🎊</button>
   </div>
 </div>
 <div class="confetti-wrap" id="confettiWrap"></div>
-
 <div class="toast" id="toast"></div>
 
 <script>
 // ── State ──────────────────────────────────────────────────────────────────
-let names = [];
-let mode = 'single'; // 'single' | 'order'
+let names   = [];
+let mode    = 'single';
 let spinning = false;
 let currentAngle = 0;
 
-const COLORS = [
-  '#f7c34f','#4f8ef7','#3dd68c','#a855f7',
-  '#f97316','#ec4899','#14b8a6','#84cc16',
-  '#6366f1','#fb923c','#38bdf8','#f43f5e',
+const PALETTES = [
+  ['#f7c34f','#c49020'], ['#4f8ef7','#2a5fd4'], ['#3dd68c','#1fa864'],
+  ['#a855f7','#7c22d4'], ['#f97316','#c45810'], ['#ec4899','#b81868'],
+  ['#14b8a6','#0a8a7c'], ['#84cc16','#5a9210'], ['#6366f1','#3c3eb8'],
+  ['#fb923c','#c45f10'], ['#38bdf8','#0e8fc8'], ['#f43f5e','#b80e2c'],
 ];
+const MEDALS = ['🥇','🥈','🥉'];
 
 // ── Mode ───────────────────────────────────────────────────────────────────
 function setMode(m) {
   mode = m;
   document.getElementById('tab-single').classList.toggle('active', m==='single');
-  document.getElementById('tab-order').classList.toggle('active', m==='order');
+  document.getElementById('tab-order').classList.toggle('active',  m==='order');
+  document.getElementById('wheelSection').style.display  = m==='single' ? 'flex'  : 'none';
+  document.getElementById('orderSection').style.display  = m==='order'  ? 'block' : 'none';
   document.getElementById('resultCard').classList.remove('show');
-  document.getElementById('orderResult').style.display = 'none';
+  if (m==='order') buildCardPile();
 }
 
 // ── Names ──────────────────────────────────────────────────────────────────
 function updateNames() {
-  const val = document.getElementById('namesInput').value;
-  const parsed = val.split('\n').map(s=>s.trim()).filter(Boolean);
+  const parsed = document.getElementById('namesInput').value.split('\n').map(s=>s.trim()).filter(Boolean);
   document.getElementById('namesCount').textContent = `${parsed.length} name${parsed.length!==1?'s':''}`;
 }
 
 function applyNames() {
-  const val = document.getElementById('namesInput').value;
-  names = val.split('\n').map(s=>s.trim()).filter(Boolean);
+  names = document.getElementById('namesInput').value.split('\n').map(s=>s.trim()).filter(Boolean);
   if (!names.length) { showToast('Add at least one name!'); return; }
   renderNamesList();
   drawWheel();
-  document.getElementById('btnSpin').disabled = false;
+  document.getElementById('btnSpin').disabled    = false;
+  document.getElementById('btnShuffle').disabled = false;
   document.getElementById('namesListCard').style.display = 'block';
   document.getElementById('resultCard').classList.remove('show');
-  document.getElementById('orderResult').style.display = 'none';
+  document.getElementById('orderCardsGrid').innerHTML = '';
+  if (mode==='order') buildCardPile();
   showToast(`✅ ${names.length} names loaded!`);
 }
 
 function renderNamesList() {
-  document.getElementById('namesList').innerHTML = names.map((n,i) => `
+  document.getElementById('namesList').innerHTML = names.map((n,i)=>`
     <div class="name-chip">
       <div><span class="num">${i+1}.</span>${n}</div>
       <button class="remove" onclick="removeName(${i})">✕</button>
@@ -267,10 +335,11 @@ function removeName(i) {
   names.splice(i,1);
   document.getElementById('namesInput').value = names.join('\n');
   document.getElementById('namesCount').textContent = `${names.length} name${names.length!==1?'s':''}`;
-  renderNamesList();
-  drawWheel();
+  renderNamesList(); drawWheel();
+  if (mode==='order') buildCardPile();
   if (!names.length) {
-    document.getElementById('btnSpin').disabled = true;
+    document.getElementById('btnSpin').disabled    = true;
+    document.getElementById('btnShuffle').disabled = true;
     document.getElementById('namesListCard').style.display = 'none';
   }
 }
@@ -281,183 +350,197 @@ function clearAll() {
   document.getElementById('namesCount').textContent = '0 names';
   document.getElementById('namesList').innerHTML = '';
   document.getElementById('namesListCard').style.display = 'none';
-  document.getElementById('btnSpin').disabled = true;
+  document.getElementById('btnSpin').disabled    = true;
+  document.getElementById('btnShuffle').disabled = true;
   document.getElementById('resultCard').classList.remove('show');
-  document.getElementById('orderResult').style.display = 'none';
-  currentAngle = 0;
-  drawWheel();
+  document.getElementById('orderCardsGrid').innerHTML = '';
+  currentAngle = 0; drawWheel(); buildCardPile();
 }
 
-// ── Wheel Drawing ──────────────────────────────────────────────────────────
+// ── Wheel ──────────────────────────────────────────────────────────────────
 function drawWheel(rotation) {
   const canvas = document.getElementById('wheelCanvas');
   const isMobile = window.innerWidth <= 768;
   const size = isMobile ? 280 : 340;
   canvas.width = size; canvas.height = size;
   const ctx = canvas.getContext('2d');
-  const cx = size/2, cy = size/2, r = size/2 - 4;
+  const cx = size/2, cy = size/2, r = size/2 - 2;
   ctx.clearRect(0,0,size,size);
 
   if (!names.length) {
-    // Empty state
     ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
-    ctx.fillStyle = '#0f0f1a'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#5a5a7a'; ctx.font = `bold 14px DM Sans`;
+    const eg = ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+    eg.addColorStop(0,'#1c1c30'); eg.addColorStop(1,'#0f0f1a');
+    ctx.fillStyle = eg; ctx.fill();
+    ctx.strokeStyle = 'rgba(247,195,79,0.08)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#5a5a7a'; ctx.font = '500 14px DM Sans';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('Add names to spin!', cx, cy);
     return;
   }
 
-  const slice = (Math.PI * 2) / names.length;
-  const rot = rotation !== undefined ? rotation : currentAngle;
+  const slice = (Math.PI*2) / names.length;
+  const rot   = rotation !== undefined ? rotation : currentAngle;
 
   names.forEach((name, i) => {
-    const startAngle = rot + i * slice;
-    const endAngle   = startAngle + slice;
+    const a0 = rot + i * slice, a1 = a0 + slice;
+    const mid = a0 + slice/2;
+    const [c1,c2] = PALETTES[i % PALETTES.length];
 
-    // Slice
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, r, startAngle, endAngle);
-    ctx.closePath();
-    ctx.fillStyle = COLORS[i % COLORS.length];
-    ctx.fill();
-    ctx.strokeStyle = '#080810'; ctx.lineWidth = 2; ctx.stroke();
+    // gradient
+    const gx1 = cx + Math.cos(mid)*r*0.25, gy1 = cy + Math.sin(mid)*r*0.25;
+    const gx2 = cx + Math.cos(mid)*r*0.95, gy2 = cy + Math.sin(mid)*r*0.95;
+    const grad = ctx.createLinearGradient(gx1,gy1,gx2,gy2);
+    grad.addColorStop(0,c1); grad.addColorStop(1,c2);
 
-    // Text
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(startAngle + slice/2);
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,a0,a1); ctx.closePath();
+    ctx.fillStyle = grad; ctx.fill();
+
+    // divider
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+Math.cos(a0)*r, cy+Math.sin(a0)*r);
+    ctx.strokeStyle = 'rgba(8,8,16,0.55)'; ctx.lineWidth = names.length>12?1:2; ctx.stroke();
+
+    // rim shine
+    ctx.save(); ctx.beginPath();
+    ctx.arc(cx,cy,r-4, a0+0.03, a1-0.03);
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+
+    // text
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(mid);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#0a0a0a';
-    ctx.font = `bold ${names.length > 8 ? 11 : 13}px DM Sans`;
-    const maxLen = 12;
-    const label = name.length > maxLen ? name.slice(0,maxLen)+'…' : name;
-    ctx.fillText(label, r - 12, 5);
+    const fs = names.length>10?10:names.length>6?12:14;
+    ctx.font = `700 ${fs}px DM Sans`;
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 5;
+    ctx.fillStyle = '#fff';
+    const maxL = names.length>8?10:14;
+    ctx.fillText(name.length>maxL?name.slice(0,maxL)+'…':name, r-14, 4);
     ctx.restore();
   });
 
-  // Center circle
-  ctx.beginPath(); ctx.arc(cx,cy,36,0,Math.PI*2);
-  ctx.fillStyle = '#080810'; ctx.fill();
-  ctx.strokeStyle = 'rgba(247,195,79,0.3)'; ctx.lineWidth = 2; ctx.stroke();
+  // outer ring
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.strokeStyle='rgba(8,8,16,0.7)'; ctx.lineWidth=3; ctx.stroke();
+
+  // center shadow
+  const cg = ctx.createRadialGradient(cx,cy,26,cx,cy,50);
+  cg.addColorStop(0,'rgba(8,8,16,1)'); cg.addColorStop(1,'rgba(8,8,16,0)');
+  ctx.beginPath(); ctx.arc(cx,cy,50,0,Math.PI*2);
+  ctx.fillStyle=cg; ctx.fill();
 }
 
-// ── Spin ───────────────────────────────────────────────────────────────────
+// ── Spin (Pick One) ────────────────────────────────────────────────────────
 function spin() {
   if (spinning || !names.length) return;
-
-  if (mode === 'order') { spinOrder(); return; }
-
   spinning = true;
   document.getElementById('btnSpin').disabled = true;
   document.getElementById('resultCard').classList.remove('show');
 
-  const extraSpins = 5 + Math.random() * 5;
-  const targetSlice = Math.floor(Math.random() * names.length);
-  const sliceAngle = (Math.PI * 2) / names.length;
-
-  // Target angle: pointer is at top (-π/2), so we need winner slice to be there
-  const targetAngle = -Math.PI/2 - (targetSlice * sliceAngle + sliceAngle/2);
-  const totalRotation = extraSpins * Math.PI * 2 + ((targetAngle - currentAngle) % (Math.PI*2));
-
-  const duration = 4000 + Math.random() * 1000;
-  const start = performance.now();
-  const startAngle = currentAngle;
-
+  const totalRotation = (5 + Math.random()*5) * Math.PI*2 + Math.random()*Math.PI*2;
+  const duration      = 4000 + Math.random()*1000;
+  const startAngle    = currentAngle;
+  const start         = performance.now();
   function easeOut(t) { return 1 - Math.pow(1-t, 4); }
 
-  function animate(now) {
-    const elapsed = now - start;
-    const t = Math.min(elapsed / duration, 1);
+  (function animate(now) {
+    const t = Math.min((now-start)/duration, 1);
     currentAngle = startAngle + totalRotation * easeOut(t);
     drawWheel(currentAngle);
+    if (t < 1) { requestAnimationFrame(animate); return; }
 
-    if (t < 1) {
-      requestAnimationFrame(animate);
-    } else {
-      spinning = false;
-      document.getElementById('btnSpin').disabled = false;
-      showWinner(names[targetSlice]);
-    }
+    spinning = false;
+    document.getElementById('btnSpin').disabled = false;
+
+    // ── read winner from actual angle ──
+    const sliceAngle = (Math.PI*2) / names.length;
+    let norm = ((-Math.PI/2) - currentAngle) % (Math.PI*2);
+    if (norm < 0) norm += Math.PI*2;
+    const idx = Math.floor(norm / sliceAngle) % names.length;
+    showWinner(names[idx]);
+  })(performance.now());
+}
+
+// ── Cards (Order) ──────────────────────────────────────────────────────────
+function buildCardPile() {
+  const pile = document.getElementById('cardPile');
+  pile.innerHTML = '';
+  if (!names.length) {
+    pile.innerHTML = `<div class="pile-empty-msg">Add names &<br>press Shuffle!</div>`;
+    return;
   }
-  requestAnimationFrame(animate);
+  const count = Math.min(names.length, 7);
+  for (let i = 0; i < count; i++) {
+    const card = document.createElement('div');
+    card.className = 'pile-card';
+    const rot = (i - count/2) * 5;
+    const ty  = i * -2;
+    card.style.cssText = `
+      transform: rotate(${rot}deg) translateY(${ty}px);
+      z-index: ${i};
+      --base-rot: ${rot}deg;
+    `;
+    card.innerHTML = `<div class="pile-card-pattern"></div><div class="pile-card-logo">⚡</div>`;
+    pile.appendChild(card);
+  }
 }
 
 function spinOrder() {
+  if (spinning || !names.length) return;
   spinning = true;
-  document.getElementById('btnSpin').disabled = true;
+  document.getElementById('btnShuffle').disabled = true;
+  document.getElementById('orderCardsGrid').innerHTML = '';
 
   const shuffled = [...names].sort(() => Math.random() - 0.5);
-  const n = names.length;
 
-  // Build slot table
-  const table = document.getElementById('slotTable');
-  table.innerHTML = '';
-  for (let i = 0; i < n; i++) {
-    const tr = document.createElement('tr');
-    tr.className = 'slot-row';
-    tr.id = `slot-row-${i}`;
-    tr.innerHTML = `
-      <td class="slot-num">${i+1}</td>
-      <td class="slot-name spinning" id="slot-name-${i}">—</td>
-      <td class="slot-lock" id="slot-lock-${i}">✅</td>
-    `;
-    table.appendChild(tr);
-  }
-  document.getElementById('orderResult').style.display = 'block';
+  // shuffle animation on pile
+  const pileCards = document.querySelectorAll('#cardPile .pile-card');
+  pileCards.forEach((card, i) => {
+    const tx = (Math.random()-0.5)*100;
+    const ty = (Math.random()-0.5)*80;
+    const tr = `${(Math.random()-0.5)*50}deg`;
+    card.style.setProperty('--tx', tx+'px');
+    card.style.setProperty('--ty', ty+'px');
+    card.style.setProperty('--tr', tr);
+    card.style.animation = `cardFly 0.55s cubic-bezier(0.4,0,0.2,1) ${i*0.055}s both`;
+  });
 
-  // Spin wheel animation
-  const spinDuration = 800 + n * 500;
-  const startAngle = currentAngle;
-  const totalRot = (2 + Math.random()*2) * Math.PI * 2;
-  const spinStart = performance.now();
-  function easeOut(t) { return 1 - Math.pow(1-t, 3); }
-  function animWheel(now) {
-    const t = Math.min((now - spinStart) / spinDuration, 1);
-    currentAngle = startAngle + totalRot * easeOut(t);
-    drawWheel(currentAngle);
-    if (t < 1) requestAnimationFrame(animWheel);
-  }
-  requestAnimationFrame(animWheel);
-
-  // Slot machine — lock one by one
-  names.forEach((_, slotIdx) => {
-    const lockDelay = 400 + slotIdx * 520;
-    const spinTimer = setInterval(() => {
-      const cell = document.getElementById(`slot-name-${slotIdx}`);
-      if (cell && !cell.classList.contains('locked')) {
-        cell.textContent = names[Math.floor(Math.random() * names.length)];
-      }
-    }, 60 + slotIdx * 8);
-
+  // reveal cards one by one
+  const DELAY = 550;
+  shuffled.forEach((name, idx) => {
     setTimeout(() => {
-      clearInterval(spinTimer);
-      const cell = document.getElementById(`slot-name-${slotIdx}`);
-      const lock = document.getElementById(`slot-lock-${slotIdx}`);
-      const row  = document.getElementById(`slot-row-${slotIdx}`);
-      if (cell) { cell.textContent = shuffled[slotIdx]; cell.classList.remove('spinning'); cell.classList.add('locked'); }
-      if (lock) lock.classList.add('show');
-      if (row)  row.classList.add('locked');
-      if (slotIdx === n - 1) {
-        setTimeout(() => { spinning = false; document.getElementById('btnSpin').disabled = false; }, 300);
+      const grid = document.getElementById('orderCardsGrid');
+      const row  = document.createElement('div');
+      row.className = 'order-card-row';
+
+      const numCls = idx===0?'p1':idx===1?'p2':idx===2?'p3':'pn';
+      const medal  = idx < 3 ? `<span class="ocr-medal">${MEDALS[idx]}</span>` : '';
+      row.innerHTML = `
+        <div class="ocr-num ${numCls}">${idx+1}</div>
+        <div class="ocr-name">${name}</div>
+        ${medal}
+      `;
+      grid.appendChild(row);
+      requestAnimationFrame(() => requestAnimationFrame(() => row.classList.add('revealed')));
+
+      if (idx === shuffled.length-1) {
+        setTimeout(() => {
+          spinning = false;
+          document.getElementById('btnShuffle').disabled = false;
+          showToast('🃏 Order revealed!');
+        }, 400);
       }
-    }, lockDelay);
+    }, DELAY + idx * 300);
   });
 }
 
+// ── Winner ─────────────────────────────────────────────────────────────────
 function showWinner(name) {
   document.getElementById('winName').textContent = name;
-  document.getElementById('winLabel').textContent = '🎯 Winner!';
   document.getElementById('winOverlay').classList.add('show');
   launchConfetti();
-
-  // Also show in result card
   document.getElementById('resultName').textContent = name;
   document.getElementById('resultCard').classList.add('show');
 }
-
 function closeWin() {
   document.getElementById('winOverlay').classList.remove('show');
   document.getElementById('confettiWrap').innerHTML = '';
@@ -467,19 +550,23 @@ function closeWin() {
 function launchConfetti() {
   const wrap = document.getElementById('confettiWrap');
   wrap.innerHTML = '';
-  const colors = ['#f7c34f','#3dd68c','#4f8ef7','#a855f7','#f97316','#ec4899'];
-  for (let i=0; i<60; i++) {
-    const el = document.createElement('div');
+  const colors = ['#f7c34f','#3dd68c','#4f8ef7','#a855f7','#f97316','#ec4899','#ffffff'];
+  for (let i=0; i<90; i++) {
+    const el   = document.createElement('div');
     el.className = 'confetti-piece';
-    el.style.left = Math.random()*100+'vw';
-    el.style.background = colors[Math.floor(Math.random()*colors.length)];
-    el.style.animationDuration = (2+Math.random()*2)+'s';
-    el.style.animationDelay = Math.random()*0.5+'s';
-    el.style.width = (6+Math.random()*6)+'px';
-    el.style.height = (6+Math.random()*6)+'px';
+    const size = 5 + Math.random()*9;
+    el.style.cssText = `
+      left:${Math.random()*100}vw;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${2.5+Math.random()*2.5}s;
+      animation-delay:${Math.random()*0.7}s;
+      width:${size}px;
+      height:${size*(Math.random()>0.5?1:2.4)}px;
+      border-radius:${Math.random()>0.4?'50%':'3px'};
+    `;
     wrap.appendChild(el);
   }
-  setTimeout(() => { wrap.innerHTML = ''; }, 4000);
+  setTimeout(()=>{ wrap.innerHTML=''; }, 5500);
 }
 
 // ── Toast ──────────────────────────────────────────────────────────────────
@@ -493,6 +580,7 @@ function showToast(msg) {
 
 // ── Init ───────────────────────────────────────────────────────────────────
 drawWheel();
+buildCardPile();
 
 async function init() {
   const auth = await RPMAuth.init('draw');

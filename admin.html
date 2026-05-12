@@ -31,7 +31,6 @@
     .rpm-main-content { margin-left: 200px !important; }
     .page { position: relative; z-index: 1; padding: 24px 24px 80px; max-width: 1200px; }
 
-    /* ── SECTION TABS (top-level) ── */
     .section-tabs { display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap; }
     .section-tab { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
     .section-tab:hover { border-color: var(--border-hover); color: var(--text); }
@@ -40,14 +39,12 @@
     .section-content { display: none; }
     .section-content.active { display: block; }
 
-    /* ── RPM ADMIN INNER TABS ── */
     .admin-tab-btn { padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
     .admin-tab-btn:hover { border-color: var(--border-hover); color: var(--text); }
     .admin-tab-btn.active { background: rgba(247,195,79,0.1); border-color: rgba(247,195,79,0.4); color: var(--accent); }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
-    /* ── NUMBERS INNER TABS ── */
     .num-tabs-nav { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin-bottom: 20px; width: fit-content; }
     .num-tab-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; white-space: nowrap; }
     .num-tab-btn:hover { color: var(--text); }
@@ -55,25 +52,21 @@
     .num-tab-content { display: none; }
     .num-tab-content.active { display: block; }
 
-    /* ── STATS ── */
     .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 24px; }
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; line-height: 1; }
     .stat-value.accent{color:var(--accent);} .stat-value.green{color:var(--green);} .stat-value.blue{color:var(--blue);} .stat-value.muted{color:var(--text);}
     .stat-label { font-size: 10px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
 
-    /* ── NUMBERS STATS ── */
     .num-stats { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-bottom: 20px; }
     .ns { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
     .ns-val { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; line-height: 1; }
-    .ns.total .ns-val{color:var(--indigo);border-color:rgba(99,102,241,0.2);}
-    .ns.avail .ns-val{color:var(--green);}  .ns.avail{border-color:rgba(61,214,140,0.2);}
-    .ns.res   .ns-val{color:var(--red);}    .ns.res{border-color:rgba(255,68,68,0.2);}
-    .ns.act   .ns-val{color:var(--blue);}   .ns.act{border-color:rgba(79,142,247,0.2);}
-    .ns.hid   .ns-val{color:var(--yellow);} .ns.hid{border-color:rgba(247,195,79,0.2);}
+    .ns.total .ns-val{color:var(--indigo);} .ns.avail .ns-val{color:var(--green);} .ns.avail{border-color:rgba(61,214,140,0.2);}
+    .ns.res .ns-val{color:var(--red);} .ns.res{border-color:rgba(255,68,68,0.2);}
+    .ns.act .ns-val{color:var(--blue);} .ns.act{border-color:rgba(79,142,247,0.2);}
+    .ns.hid .ns-val{color:var(--yellow);} .ns.hid{border-color:rgba(247,195,79,0.2);}
     .ns-lbl { font-size: 9px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
 
-    /* ── CARD (RPM admin) ── */
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
     .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
     .card-title { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
@@ -125,7 +118,6 @@
     .btn-delete { padding: 5px 10px; background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.2); border-radius: 8px; color: var(--red); font-size: 11px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
     .btn-delete:hover { background: rgba(255,68,68,0.15); }
 
-    /* ── NUMBERS TOOLBAR ── */
     .toolbar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
     .search-wrap { position: relative; flex: 1; min-width: 180px; }
     .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
@@ -150,7 +142,6 @@
     .btn-reset { width: 100%; background: none; border: none; border-top: 1px solid var(--border); padding-top: 10px; color: var(--muted); font-size: 11px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
     .btn-reset:hover { color: var(--text); }
 
-    /* ── BULK ── */
     .bulk-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
     .bulk-check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #333355; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; background: transparent; flex-shrink: 0; }
     .bulk-check.on { border-color: var(--indigo); background: rgba(99,102,241,0.15); }
@@ -169,7 +160,6 @@
     .bb-hide{background:var(--surface2);color:var(--muted);border:1px solid var(--border);}
     .bb-delete{background:#dc2626;color:#fff;} .bb-delete:hover{background:#b91c1c;}
 
-    /* ── NUM CARDS ── */
     .count-line { font-size: 11px; color: var(--muted); margin-bottom: 12px; }
     .overdue-banner { background: rgba(255,68,68,0.06); border: 1px solid rgba(255,68,68,0.2); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
     .overdue-title { font-size: 13px; font-weight: 700; color: var(--red); margin-bottom: 10px; }
@@ -221,7 +211,6 @@
     .btn-page:disabled{opacity:.3;cursor:not-allowed;}
     .page-info{font-size:13px;color:var(--muted);}
 
-    /* ── LOG DRAWER ── */
     .drawer-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);z-index:400;}
     .drawer-overlay.open{display:block;}
     .drawer{position:fixed;top:0;right:0;height:100vh;width:100%;max-width:420px;background:var(--surface);border-left:1px solid var(--border);z-index:401;display:flex;flex-direction:column;transform:translateX(100%);transition:transform 0.3s ease;box-shadow:-8px 0 40px rgba(0,0,0,0.5);}
@@ -237,17 +226,14 @@
     .btn-undo{background:rgba(249,115,22,0.1);color:#fb923c;border:1px solid rgba(249,115,22,0.25);border-radius:7px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:'DM Sans',sans-serif;}
     .btn-undo:hover{background:rgba(249,115,22,0.2);}
 
-    /* ── INSIGHTS ── */
     .chart-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;}
     .chart-title{font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;}
     .insight-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
 
-    /* ── ADD TABS ── */
     .add-tabs{display:flex;border-bottom:1px solid var(--border);margin:-24px -24px 18px;}
     .add-tab{flex:1;padding:12px;font-size:13px;font-weight:600;background:none;border:none;color:var(--muted);cursor:pointer;transition:all 0.15s;font-family:'DM Sans',sans-serif;}
     .add-tab.active{color:var(--text);border-bottom:2px solid var(--indigo);}
 
-    /* ── MODALS ── */
     .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;}
     .modal-overlay.open{display:flex;}
     .modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;width:100%;max-width:420px;}
@@ -284,7 +270,6 @@
     .import-progress{background:var(--surface2);border-radius:8px;height:6px;overflow:hidden;margin-top:8px;}
     .import-bar{height:100%;background:var(--indigo);border-radius:8px;transition:width 0.3s;}
 
-    /* ── TOAST ── */
     .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 20px;font-size:14px;color:var(--text);transition:transform 0.3s,opacity 0.3s;opacity:0;z-index:9999;white-space:nowrap;box-shadow:0 8px 32px rgba(0,0,0,0.4);}
     .toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
     .loading{text-align:center;padding:40px;color:var(--muted);}
@@ -317,32 +302,24 @@
   <div class="main-content rpm-main-content">
     <div class="page">
 
-      <!-- ══════════════════════════════════════════════
-           SECTION: RPM ADMIN (admin only)
-      ══════════════════════════════════════════════ -->
       <div class="section-content active" id="section-rpm">
-
-        <!-- Inner tabs -->
         <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
           <button class="admin-tab-btn active" onclick="switchRpmTab('users',this)">👥 Users</button>
           <button class="admin-tab-btn" onclick="switchRpmTab('stores',this)">🏪 Stores</button>
           <button class="admin-tab-btn" onclick="switchRpmTab('permissions',this)">🔐 Permissions</button>
           <button class="admin-tab-btn" onclick="switchRpmTab('notifications',this)">🔔 Notifications</button>
         </div>
-
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value accent" id="statTotal">—</div></div>
           <div class="stat-card"><div class="stat-label">Managers</div><div class="stat-value blue" id="statManagers">—</div></div>
           <div class="stat-card"><div class="stat-label">Agents</div><div class="stat-value green" id="statEmployees">—</div></div>
           <div class="stat-card"><div class="stat-label">Stores</div><div class="stat-value muted" id="statStores">—</div></div>
         </div>
-
-        <!-- Users Tab -->
         <div class="tab-content active" id="tab-users">
           <div class="card">
             <div class="card-header"><div class="card-title">👥 All Users</div></div>
             <div class="search-bar">
-              <input class="search-input" id="searchInput" placeholder="Search by name or email..." oninput="filterUsers()">
+              <input class="search-input" id="searchInput" placeholder="Search by name or email..." oninput="filterUsers()" autocomplete="off">
               <select class="filter-select" id="roleFilter" onchange="filterUsers()">
                 <option value="">All Roles</option>
                 <option value="admin">Admin</option><option value="manager">Manager</option>
@@ -358,16 +335,12 @@
             </div>
           </div>
         </div>
-
-        <!-- Stores Tab -->
         <div class="tab-content" id="tab-stores">
           <div class="card">
             <div class="card-header"><div class="card-title">🏪 Stores Overview</div></div>
             <div class="store-grid" id="storesGrid"><div class="loading">Loading...</div></div>
           </div>
         </div>
-
-        <!-- Notifications Tab -->
         <div class="tab-content" id="tab-notifications">
           <div class="card">
             <div class="card-header"><div class="card-title">🔔 Send Push Notification</div></div>
@@ -386,8 +359,6 @@
             </div>
           </div>
         </div>
-
-        <!-- Permissions Tab -->
         <div class="tab-content" id="tab-permissions">
           <div class="card">
             <div class="card-header"><div class="card-title">🔐 Role Permissions</div></div>
@@ -401,15 +372,9 @@
             <div id="permContent"><div class="loading">Select a role to view permissions</div></div>
           </div>
         </div>
+      </div>
 
-      </div><!-- /section-rpm -->
-
-      <!-- ══════════════════════════════════════════════
-           SECTION: NUMBERS ADMIN (admin + manager + leader)
-      ══════════════════════════════════════════════ -->
       <div class="section-content" id="section-numbers">
-
-        <!-- Header row -->
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px">
           <p style="font-size:12px;color:var(--muted)" id="numAdminLabel"></p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -419,8 +384,6 @@
             <button class="btn-toolbar" onclick="openSettings()">⚙️ Settings</button>
           </div>
         </div>
-
-        <!-- Numbers Stats -->
         <div class="num-stats">
           <div class="ns total"><div class="ns-val" id="numStatTotal">—</div><div class="ns-lbl">Total</div></div>
           <div class="ns avail"><div class="ns-val" id="numStatAvail">—</div><div class="ns-lbl">Available</div></div>
@@ -428,8 +391,6 @@
           <div class="ns act">  <div class="ns-val" id="numStatAct">—</div>  <div class="ns-lbl">Activated</div></div>
           <div class="ns hid">  <div class="ns-val" id="numStatHid">—</div>  <div class="ns-lbl">Hidden</div></div>
         </div>
-
-        <!-- Num Users Panel (admin only) -->
         <div id="numUsersPanel" style="display:none;background:var(--surface);border:1px solid rgba(99,102,241,0.2);border-radius:var(--radius);padding:20px;margin-bottom:20px">
           <p style="font-size:13px;font-weight:700;color:#a5b4fc;margin-bottom:14px">👥 Numbers Admin Users</p>
           <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
@@ -439,14 +400,10 @@
           </div>
           <div id="numUsersList"></div>
         </div>
-
-        <!-- Inner tabs -->
         <div class="num-tabs-nav">
           <button class="num-tab-btn active" onclick="switchNumTab('numbers',this)">📋 Numbers</button>
           <button class="num-tab-btn" onclick="switchNumTab('insights',this)">📊 Insights</button>
         </div>
-
-        <!-- Numbers Tab -->
         <div class="num-tab-content active" id="num-tab-numbers">
           <div class="toolbar">
             <div class="search-wrap">
@@ -487,7 +444,6 @@
               </div>
             </div>
           </div>
-
           <div class="bulk-bar">
             <div class="bulk-check" id="bulkCheck" onclick="toggleBulk()">
               <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5L4 7.5L8.5 2.5" stroke="#a5b4fc" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -499,7 +455,6 @@
             </button>
             <span class="sel-count" id="selCount" style="display:none"></span>
           </div>
-
           <div class="bulk-actions" id="bulkActions" style="display:none">
             <button class="btn-bulk bb-share"    onclick="handleShare()">📤 Share</button>
             <button class="btn-bulk bb-reserve"  onclick="openBulkReserve()">🔒 Reserve</button>
@@ -508,7 +463,6 @@
             <button class="btn-bulk bb-hide"     onclick="bulkHide()">🙈 Hide</button>
             <button class="btn-bulk bb-delete"   id="btnBulkDelete" onclick="bulkDelete()" style="display:none">🗑 Delete</button>
           </div>
-
           <p class="count-line" id="numCountLine"></p>
           <div class="overdue-banner" id="overdueBanner" style="display:none">
             <div class="overdue-title" id="overdueTitle"></div>
@@ -521,13 +475,10 @@
             <button class="btn-page" id="btnNext" onclick="changeNumPage(1)">Next →</button>
           </div>
         </div>
-
-        <!-- Insights Tab -->
         <div class="num-tab-content" id="num-tab-insights">
           <div id="insightsContent"><div class="loading">Loading insights…</div></div>
         </div>
-
-      </div><!-- /section-numbers -->
+      </div>
 
     </div>
   </div>
@@ -704,13 +655,9 @@
 // SHARED STATE
 // ══════════════════════════════════════════════════════════════
 let sb = null, currentRole = null, currentUser = null, currentProfile = null;
-
-// RPM Admin
 let allUsers = [], allStores = [];
 let editUserId = null;
 let currentPermRole = 'admin', currentPermData = {};
-
-// Numbers Admin
 let allNumbers = [], allLogs = [], numAdminUsers = [];
 let numProcessed = [], numPaginated = [];
 let numPage = 1, numPerPage = 30;
@@ -734,39 +681,25 @@ const adminName = () => currentProfile?.name || currentUser?.email?.split('@')[0
   const ctx = await RPMAuth.init(urlTab === 'numbers' ? 'numbers' : 'admin');
   if (!ctx) return;
   sb = ctx.sb; currentUser = ctx.user; currentProfile = ctx.profile; currentRole = ctx.role;
-
   if (!isAdmin() && !canManage()) { window.location.href = 'dashboard.html'; return; }
-
   RPMAuth.buildSidebar('admin');
-
-  // ?tab=numbers → Numbers Admin section
   if (urlTab === 'numbers' && canManage()) {
     document.getElementById('section-rpm').classList.remove('active');
     document.getElementById('section-numbers').classList.add('active');
     await loadNumData();
     return;
   }
-
-  // Default: RPM Admin (admin only)
   if (!isAdmin()) { window.location.href = 'dashboard.html'; return; }
   await loadRpmData();
 })();
 
-// ══════════════════════════════════════════════════════════════
-// SECTION TABS
-// ══════════════════════════════════════════════════════════════
 function buildSectionTabs() {
-  const tabs = document.getElementById('sectionTabs');
+  const tabs = document.getElementById('sectionTabs'); if(!tabs) return;
   let html = '';
-  if (isAdmin()) {
-    html += `<button class="section-tab active" onclick="switchSection('rpm',this)">⚙️ RPM Admin</button>`;
-  }
-  if (canManage()) {
-    html += `<button class="section-tab ${!isAdmin()?'active':''} indigo" onclick="switchSection('numbers',this)">📱 Numbers Admin</button>`;
-  }
+  if (isAdmin()) html += `<button class="section-tab active" onclick="switchSection('rpm',this)">⚙️ RPM Admin</button>`;
+  if (canManage()) html += `<button class="section-tab ${!isAdmin()?'active':''} indigo" onclick="switchSection('numbers',this)">📱 Numbers Admin</button>`;
   tabs.innerHTML = html;
 }
-
 function switchSection(name, btn) {
   document.querySelectorAll('.section-content').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.section-tab').forEach(b=>b.classList.remove('active'));
@@ -777,19 +710,13 @@ function switchSection(name, btn) {
 // ══════════════════════════════════════════════════════════════
 // RPM ADMIN
 // ══════════════════════════════════════════════════════════════
-async function loadRpmData() {
-  await loadStores();
-  await loadUsers();
-}
+async function loadRpmData() { await loadStores(); await loadUsers(); }
 
 async function loadStores() {
   const {data} = await sb.from('stores').select('*').order('name');
   allStores = data || [];
   const storeFilter = document.getElementById('storeFilter');
-  allStores.forEach(s => {
-    const opt = document.createElement('option'); opt.value=s.id; opt.textContent=s.name;
-    storeFilter.appendChild(opt);
-  });
+  allStores.forEach(s => { const opt = document.createElement('option'); opt.value=s.id; opt.textContent=s.name; storeFilter.appendChild(opt); });
   document.getElementById('statStores').textContent = allStores.length;
   renderStoresGrid();
 }
@@ -847,7 +774,6 @@ function switchRpmTab(name,btn) {
   if (name==='stores') renderStoresGrid();
 }
 
-// ── Notifications ──
 function loadNotifTargets() {
   const sel=document.getElementById('notifTarget');
   while(sel.options.length>1) sel.remove(1);
@@ -872,7 +798,6 @@ async function sendNotification() {
   showToast(`✅ Sent to ${result.sent} devices`);
 }
 
-// ── Permissions ──
 const PAGE_LABELS = {
   dashboard:{label:'Dashboard',desc:'Main dashboard page'},form:{label:'Form',desc:'Daily sales form'},
   reports:{label:'Reports',desc:'Sales reports'},submissions:{label:'Submissions',desc:'Submissions manager'},
@@ -926,7 +851,6 @@ async function savePermissions() {
   showToast('✓ Permissions saved!');
 }
 
-// ── Edit User Modal ──
 function openEditModal(userId) {
   const u=allUsers.find(u=>u.id===userId); if (!u) return;
   editUserId=userId;
@@ -981,9 +905,8 @@ async function loadNumData() {
   applyNumFilters();
   renderDrawer();
 
-  // Realtime
   sb.channel('merged_admin_numbers').on('postgres_changes',{event:'*',schema:'public',table:'mobile_numbers'},async()=>{
-    const {data}=await sb.from('mobile_numbers').select('*'); allNumbers=data||[]; applyNumFilters();
+    await refreshNumbers();
   }).subscribe();
   sb.channel('merged_admin_logs').on('postgres_changes',{event:'INSERT',schema:'public',table:'numbers_activity_log'},async()=>{
     const {data}=await sb.from('numbers_activity_log').select('*').order('at',{ascending:false}).limit(300);
@@ -991,8 +914,23 @@ async function loadNumData() {
   }).subscribe();
 }
 
-async function logActivity(action,number,by,snapshot,numberId) {
-  try { await sb.from('numbers_activity_log').insert({action,number,by,...(snapshot?{snapshot:JSON.stringify(snapshot)}:{}),...(numberId?{number_id:numberId}:{})}); } catch(_){}
+// ── الـ function الجديدة ──
+async function refreshNumbers() {
+  const {data} = await sb.from('mobile_numbers').select('*');
+  allNumbers = data || [];
+  applyNumFilters();
+  updateNumStats();
+  renderOverdueBanner();
+}
+
+async function logActivity(action, number, by, snapshot, numberId) {
+  try {
+    await sb.from('numbers_activity_log').insert({
+      action, number, by,
+      ...(snapshot ? { snapshot } : {}),
+      ...(numberId ? { number_id: numberId } : {}),
+    });
+  } catch(_) {}
 }
 const snapOf=item=>({number:item.number,store:item.store,status:item.status,reservedBy:item.reserved_by,hidden:item.hidden});
 const isOverdue=iso=>iso&&(Date.now()-new Date(iso).getTime())>overdueDays*86400000;
@@ -1040,47 +978,379 @@ function updateBulkUI(){const count=selected.size;const allSel=numPaginated.leng
 function validateNumber(num){return !/^10\d{8}$/.test(num.trim())?`"${num.trim()}" — Must start with 10, exactly 10 digits`:null;}
 function openAddModal(){document.getElementById('addNumber').value='';document.getElementById('addStore').value='';switchAddTab('manual');openModal('modalAdd');setTimeout(()=>document.getElementById('addNumber').focus(),100);}
 function switchAddTab(tab){document.getElementById('addManual').style.display=tab==='manual'?'block':'none';document.getElementById('addExcel').style.display=tab==='excel'?'block':'none';document.getElementById('addTabManual').classList.toggle('active',tab==='manual');document.getElementById('addTabExcel').classList.toggle('active',tab==='excel');}
-async function confirmAdd(){const num=document.getElementById('addNumber').value.trim();const store=document.getElementById('addStore').value;const err=validateNumber(num);if(err){showAlert(err);return;}if(!store){showAlert('Please select a store.');return;}confirm(`Add "${num}"?`,async()=>{await sb.from('mobile_numbers').insert({number:num,store,status:'available',reserved_by:'',hidden:false,updated_by:adminName()});await logActivity('Added',num,adminName());closeModal('modalAdd');showToast('✅ Number added!');});}
-function openReserve(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;if(item.status==='reserved'){showAlert(`Already reserved by "${item.reserved_by}".`);return;}if(item.status==='activated'){showAlert('Number is already activated.');return;}reserveTarget=id;document.getElementById('mReserveTitle').textContent=`Reserve — ${item.number}`;document.getElementById('rName').value='';document.getElementById('rStore').value='';document.getElementById('rPreview').style.display='none';document.getElementById('btnConfirmReserve').disabled=true;openModal('modalReserve');setTimeout(()=>document.getElementById('rName').focus(),100);}
-function openBulkReserve(){if(!selected.size)return;reserveTarget=null;document.getElementById('mReserveTitle').textContent=`Bulk Reserve (${selected.size} numbers)`;document.getElementById('rName').value='';document.getElementById('rStore').value='';document.getElementById('rPreview').style.display='none';document.getElementById('btnConfirmReserve').disabled=true;openModal('modalReserve');setTimeout(()=>document.getElementById('rName').focus(),100);}
-function updateReservePreview(){const name=document.getElementById('rName').value.trim();const store=document.getElementById('rStore').value;const valid=name&&store;document.getElementById('btnConfirmReserve').disabled=!valid;const prev=document.getElementById('rPreview');if(valid){document.getElementById('rPreviewVal').textContent=`${name} — ${store}`;prev.style.display='block';}else prev.style.display='none';}
-async function confirmReserveModal(){const name=document.getElementById('rName').value.trim();const store=document.getElementById('rStore').value;if(!name||!store)return;const val=`${name} — ${store}`;const btn=document.getElementById('btnConfirmReserve');btn.disabled=true;btn.textContent='Saving…';if(reserveTarget){const fresh=allNumbers.find(n=>n.id===reserveTarget);if(fresh?.status==='reserved'){closeModal('modalReserve');showAlert(`Just reserved by "${fresh.reserved_by}".`);return;}await sb.from('mobile_numbers').update({status:'reserved',reserved_by:val,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',reserveTarget);await logActivity(`Reserved by ${val}`,fresh.number,adminName(),snapOf(fresh),reserveTarget);closeModal('modalReserve');showToast(`✅ Reserved for "${val}"`);}else{const success=[],skipped=[];for(const id of selected){const item=allNumbers.find(n=>n.id===id);if(!item)continue;if(item.status==='reserved'){skipped.push(`${item.number} (by "${item.reserved_by}")`);continue;}const{error}=await sb.from('mobile_numbers').update({status:'reserved',reserved_by:val,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);if(!error){await logActivity(`Bulk Reserved by ${val}`,item.number,adminName(),snapOf(item),id);success.push(item.number);}else skipped.push(`${item.number} (error)`);}selected.clear();closeModal('modalReserve');let html='';if(success.length)html+=`<div class="result-box ok"><p class="result-lbl ok">✅ Reserved (${success.length})</p><div class="result-list">${success.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;if(skipped.length)html+=`<div class="result-box err"><p class="result-lbl err">❌ Skipped (${skipped.length})</p><div class="result-list">${skipped.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;document.getElementById('bulkResultContent').innerHTML=html;openModal('modalBulkResult');}}
-function doFree(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;if(item.status==='available'){showAlert('Already free.');return;}confirm(`Free "${item.number}"?`,async()=>{await sb.from('mobile_numbers').update({status:'available',reserved_by:'',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity('Freed',item.number,adminName(),snapOf(item),id);showToast('🟢 Freed.');});}
-function doActivate(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;confirm(`Activate "${item.number}"?`,async()=>{await sb.from('mobile_numbers').update({status:'activated',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity('Activated',item.number,adminName(),snapOf(item),id);showToast('✅ Activated.');});}
-function openDeactivate(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;deactivateTarget=id;document.getElementById('deactivateMsg').textContent=`Set "${item.number}" back to:`;openModal('modalDeactivate');}
-async function doDeactivate(targetStatus){if(!deactivateTarget)return;const item=allNumbers.find(n=>n.id===deactivateTarget);if(!item)return;if(targetStatus==='reserved'){closeModal('modalDeactivate');openReserve(deactivateTarget);return;}await sb.from('mobile_numbers').update({status:'available',reserved_by:'',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',deactivateTarget);await logActivity('Deactivated → available',item.number,adminName(),snapOf(item),deactivateTarget);closeModal('modalDeactivate');showToast('🟢 Set to available.');}
-function doHide(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;confirm(`${item.hidden?'Show':'Hide'} "${item.number}"?`,async()=>{await sb.from('mobile_numbers').update({hidden:!item.hidden,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity(item.hidden?'Shown':'Hidden',item.number,adminName(),snapOf(item),id);showToast(item.hidden?'👁 Visible.':'🙈 Hidden.');});}
-function doDelete(id){if(!canDelete())return;const item=allNumbers.find(n=>n.id===id);if(!item)return;confirm(`Delete "${item.number}"?`,async()=>{await sb.from('mobile_numbers').delete().eq('id',id);await logActivity('Deleted',item.number,adminName(),snapOf(item),id);showToast('🗑 Deleted.');});}
-function openEdit(id){const item=allNumbers.find(n=>n.id===id);if(!item)return;editTarget=id;document.getElementById('numEditNumber').value=item.number;document.getElementById('numEditStore').value=item.store||'';openModal('modalEdit');}
-async function confirmEdit(){const num=document.getElementById('numEditNumber').value.trim();const store=document.getElementById('numEditStore').value;if(!num||!editTarget)return;const item=allNumbers.find(n=>n.id===editTarget);await sb.from('mobile_numbers').update({number:num,store,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',editTarget);await logActivity(`Edited to ${num}`,item?.number||num,adminName(),snapOf(item),editTarget);closeModal('modalEdit');showToast('✏️ Updated.');}
+
+async function confirmAdd(){
+  const num=document.getElementById('addNumber').value.trim();
+  const store=document.getElementById('addStore').value;
+  const err=validateNumber(num);if(err){showAlert(err);return;}
+  if(!store){showAlert('Please select a store.');return;}
+  confirm(`Add "${num}"?`,async()=>{
+    const {error}=await sb.from('mobile_numbers').insert({number:num,store,status:'available',reserved_by:'',hidden:false,updated_by:adminName()});
+    if(error){showToast('❌ '+error.message);return;}
+    await logActivity('Added',num,adminName());
+    closeModal('modalAdd');
+    await refreshNumbers();
+    showToast('✅ Number added!');
+  });
+}
+
+function openReserve(id){
+  const item=allNumbers.find(n=>n.id===id);if(!item)return;
+  if(item.status==='reserved'){showAlert(`Already reserved by "${item.reserved_by}".`);return;}
+  if(item.status==='activated'){showAlert('Number is already activated.');return;}
+  reserveTarget=id;
+  document.getElementById('mReserveTitle').textContent=`Reserve — ${item.number}`;
+  document.getElementById('rName').value='';document.getElementById('rStore').value='';
+  document.getElementById('rPreview').style.display='none';
+  document.getElementById('btnConfirmReserve').disabled=true;
+  openModal('modalReserve');
+  setTimeout(()=>document.getElementById('rName').focus(),100);
+}
+
+function openBulkReserve(){
+  if(!selected.size)return;
+  reserveTarget=null;
+  document.getElementById('mReserveTitle').textContent=`Bulk Reserve (${selected.size} numbers)`;
+  document.getElementById('rName').value='';document.getElementById('rStore').value='';
+  document.getElementById('rPreview').style.display='none';
+  document.getElementById('btnConfirmReserve').disabled=true;
+  openModal('modalReserve');
+  setTimeout(()=>document.getElementById('rName').focus(),100);
+}
+
+function updateReservePreview(){
+  const name=document.getElementById('rName').value.trim();
+  const store=document.getElementById('rStore').value;
+  const valid=name&&store;
+  document.getElementById('btnConfirmReserve').disabled=!valid;
+  const prev=document.getElementById('rPreview');
+  if(valid){document.getElementById('rPreviewVal').textContent=`${name} — ${store}`;prev.style.display='block';}
+  else prev.style.display='none';
+}
+
+async function confirmReserveModal(){
+  const name=document.getElementById('rName').value.trim();
+  const store=document.getElementById('rStore').value;
+  if(!name||!store)return;
+  const val=`${name} — ${store}`;
+  const btn=document.getElementById('btnConfirmReserve');
+  btn.disabled=true;btn.textContent='Saving…';
+  if(reserveTarget){
+    const fresh=allNumbers.find(n=>n.id===reserveTarget);
+    if(fresh?.status==='reserved'){closeModal('modalReserve');showAlert(`Just reserved by "${fresh.reserved_by}".`);return;}
+    const {error}=await sb.from('mobile_numbers').update({status:'reserved',reserved_by:val,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',reserveTarget);
+    if(error){showToast('❌ '+error.message);btn.disabled=false;btn.textContent='Confirm';return;}
+    await logActivity(`Reserved by ${val}`,fresh.number,adminName(),snapOf(fresh),reserveTarget);
+    closeModal('modalReserve');
+    await refreshNumbers();
+    showToast(`✅ Reserved for "${val}"`);
+  } else {
+    const success=[],skipped=[];
+    for(const id of selected){
+      const item=allNumbers.find(n=>n.id===id);if(!item)continue;
+      if(item.status==='reserved'){skipped.push(`${item.number} (by "${item.reserved_by}")`);continue;}
+      const{error}=await sb.from('mobile_numbers').update({status:'reserved',reserved_by:val,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);
+      if(!error){await logActivity(`Bulk Reserved by ${val}`,item.number,adminName(),snapOf(item),id);success.push(item.number);}
+      else skipped.push(`${item.number} (error)`);
+    }
+    selected.clear();
+    closeModal('modalReserve');
+    await refreshNumbers();
+    let html='';
+    if(success.length)html+=`<div class="result-box ok"><p class="result-lbl ok">✅ Reserved (${success.length})</p><div class="result-list">${success.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;
+    if(skipped.length)html+=`<div class="result-box err"><p class="result-lbl err">❌ Skipped (${skipped.length})</p><div class="result-list">${skipped.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;
+    document.getElementById('bulkResultContent').innerHTML=html;
+    openModal('modalBulkResult');
+  }
+}
+
+function doFree(id){
+  const item=allNumbers.find(n=>n.id===id);if(!item)return;
+  if(item.status==='available'){showAlert('Already free.');return;}
+  confirm(`Free "${item.number}"?`,async()=>{
+    const {error}=await sb.from('mobile_numbers').update({status:'available',reserved_by:'',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);
+    if(error){showToast('❌ '+error.message);return;}
+    await logActivity('Freed',item.number,adminName(),snapOf(item),id);
+    await refreshNumbers();
+    showToast('🟢 Freed.');
+  });
+}
+
+function doActivate(id){
+  const item=allNumbers.find(n=>n.id===id);if(!item)return;
+  confirm(`Activate "${item.number}"?`,async()=>{
+    const {error}=await sb.from('mobile_numbers').update({status:'activated',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);
+    if(error){showToast('❌ '+error.message);return;}
+    await logActivity('Activated',item.number,adminName(),snapOf(item),id);
+    await refreshNumbers();
+    showToast('✅ Activated.');
+  });
+}
+
+function openDeactivate(id){
+  const item=allNumbers.find(n=>n.id===id);if(!item)return;
+  deactivateTarget=id;
+  document.getElementById('deactivateMsg').textContent=`Set "${item.number}" back to:`;
+  openModal('modalDeactivate');
+}
+
+async function doDeactivate(targetStatus){
+  if(!deactivateTarget)return;
+  const item=allNumbers.find(n=>n.id===deactivateTarget);if(!item)return;
+  if(targetStatus==='reserved'){closeModal('modalDeactivate');openReserve(deactivateTarget);return;}
+  const {error}=await sb.from('mobile_numbers').update({status:'available',reserved_by:'',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',deactivateTarget);
+  if(error){showToast('❌ '+error.message);return;}
+  await logActivity('Deactivated → available',item.number,adminName(),snapOf(item),deactivateTarget);
+  closeModal('modalDeactivate');
+  await refreshNumbers();
+  showToast('🟢 Set to available.');
+}
+
+function doHide(id){
+  const item=allNumbers.find(n=>n.id===id);if(!item)return;
+  confirm(`${item.hidden?'Show':'Hide'} "${item.number}"?`,async()=>{
+    const {error}=await sb.from('mobile_numbers').update({hidden:!item.hidden,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);
+    if(error){showToast('❌ '+error.message);return;}
+    await logActivity(item.hidden?'Shown':'Hidden',item.number,adminName(),snapOf(item),id);
+    await refreshNumbers();
+    showToast(item.hidden?'👁 Visible.':'🙈 Hidden.');
+  });
+}
+
+function doDelete(id){
+  if(!canDelete())return;
+  const item=allNumbers.find(n=>n.id===id);if(!item)return;
+  confirm(`Delete "${item.number}"?`,async()=>{
+    const {error}=await sb.from('mobile_numbers').delete().eq('id',id);
+    if(error){showToast('❌ '+error.message);return;}
+    await logActivity('Deleted',item.number,adminName(),snapOf(item),id);
+    await refreshNumbers();
+    showToast('🗑 Deleted.');
+  });
+}
+
+function openEdit(id){
+  const item=allNumbers.find(n=>n.id===id);if(!item)return;
+  editTarget=id;
+  document.getElementById('numEditNumber').value=item.number;
+  document.getElementById('numEditStore').value=item.store||'';
+  openModal('modalEdit');
+}
+
+async function confirmEdit(){
+  const num=document.getElementById('numEditNumber').value.trim();
+  const store=document.getElementById('numEditStore').value;
+  if(!num||!editTarget)return;
+  const item=allNumbers.find(n=>n.id===editTarget);
+  const {error}=await sb.from('mobile_numbers').update({number:num,store,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',editTarget);
+  if(error){showToast('❌ '+error.message);return;}
+  await logActivity(`Edited to ${num}`,item?.number||num,adminName(),snapOf(item),editTarget);
+  closeModal('modalEdit');
+  await refreshNumbers();
+  showToast('✏️ Updated.');
+}
 
 // ── Bulk ops ──
-function bulkFree(){if(!selected.size)return;confirm(`Free ${selected.size} numbers?`,async()=>{for(const id of selected){const item=allNumbers.find(n=>n.id===id);if(!item||item.status==='available')continue;await sb.from('mobile_numbers').update({status:'available',reserved_by:'',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity('Bulk Freed',item.number,adminName(),snapOf(item),id);}selected.clear();showToast('🟢 Freed.');});}
-function bulkActivate(){if(!selected.size)return;confirm(`Activate ${selected.size} numbers?`,async()=>{for(const id of selected){const item=allNumbers.find(n=>n.id===id);if(!item||item.status==='activated')continue;await sb.from('mobile_numbers').update({status:'activated',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity('Bulk Activated',item.number,adminName(),snapOf(item),id);}selected.clear();showToast('✅ Activated.');});}
-function bulkHide(){if(!selected.size)return;confirm(`Toggle hide for ${selected.size} numbers?`,async()=>{for(const id of selected){const item=allNumbers.find(n=>n.id===id);if(!item)continue;await sb.from('mobile_numbers').update({hidden:!item.hidden,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);await logActivity(item.hidden?'Bulk Shown':'Bulk Hidden',item.number,adminName(),snapOf(item),id);}selected.clear();showToast('Done.');});}
-function bulkDelete(){if(!selected.size||!canDelete())return;confirm(`Delete ${selected.size} numbers?`,async()=>{for(const id of selected){const item=allNumbers.find(n=>n.id===id);await sb.from('mobile_numbers').delete().eq('id',id);if(item)await logActivity('Bulk Deleted',item.number,adminName(),snapOf(item),id);}selected.clear();showToast('🗑 Deleted.');});}
-async function handleShare(){const nums=[...selected].map(id=>allNumbers.find(n=>n.id===id)?.number).filter(Boolean).join('\n');if(!nums)return;if(navigator.share){try{await navigator.share({title:'Mobile Numbers',text:nums});}catch(e){if(e?.name!=='AbortError')showToast('Share failed.');}}else{try{await navigator.clipboard.writeText(nums);showToast('📋 Copied!');}catch{showToast('Could not copy.');}}}
-function exportCSV(){const esc=v=>`"${String(v).replace(/"/g,'""')}"`;const rows=allNumbers.map(n=>[n.number,n.store||'',n.status,n.reserved_by||'',n.hidden?'Yes':'No',fmtDate(n.created_at),fmtDate(n.updated_at),n.updated_by||'']);const csv=[['Number','Store','Status','Reserved By','Hidden','Created At','Updated At','Updated By'],...rows].map(r=>r.map(esc).join(',')).join('\n');const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`numbers_${Date.now()}.csv`;a.click();URL.revokeObjectURL(url);showToast('📥 Exported!');}
-async function handleImport(e){const file=e.target.files?.[0];if(!file)return;const btn=document.getElementById('btnChooseFile');btn.disabled=true;document.getElementById('importProgressWrap').style.display='block';document.getElementById('importStatus').textContent='Reading file…';const buffer=await file.arrayBuffer();const wb=XLSX.read(buffer,{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});const raw=rows.map(r=>({number:String(r[0]??'').trim(),store:String(r[1]??'').trim()})).filter(v=>v.number&&v.number!=='undefined');if(!raw.length){showToast('No numbers found.');btn.disabled=false;e.target.value='';return;}const invalid=[],valid=[];for(const item of raw){if(validateNumber(item.number))invalid.push(item.number);else valid.push(item);}const existing=new Set(allNumbers.map(n=>n.number));const dups=[],total=valid.length;let added=0;for(let i=0;i<total;i++){const{number:num,store}=valid[i];document.getElementById('importBar').style.width=Math.round((i+1)/total*100)+'%';document.getElementById('importStatus').textContent=`Importing… ${i+1}/${total}`;if(existing.has(num)){dups.push(num);continue;}await sb.from('mobile_numbers').insert({number:num,store:store||'',status:'available',reserved_by:'',hidden:false,updated_by:adminName()});await logActivity('Imported',num,adminName());existing.add(num);added++;}btn.disabled=false;e.target.value='';closeModal('modalAdd');let html=`<div class="result-box ok"><p class="result-lbl ok">✅ Added: ${added}</p></div>`;if(dups.length)html+=`<div class="result-box warn"><p class="result-lbl warn">⚠️ Duplicates: ${dups.length}</p><div class="result-list">${dups.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;if(invalid.length)html+=`<div class="result-box err"><p class="result-lbl err">❌ Invalid: ${invalid.length}</p><div class="result-list">${invalid.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;document.getElementById('importResultContent').innerHTML=html;openModal('modalImportResult');}
+function bulkFree(){
+  if(!selected.size)return;
+  confirm(`Free ${selected.size} numbers?`,async()=>{
+    for(const id of selected){
+      const item=allNumbers.find(n=>n.id===id);
+      if(!item||item.status==='available')continue;
+      const {error}=await sb.from('mobile_numbers').update({status:'available',reserved_by:'',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);
+      if(!error)await logActivity('Bulk Freed',item.number,adminName(),snapOf(item),id);
+    }
+    selected.clear();
+    await refreshNumbers();
+    showToast('🟢 Freed.');
+  });
+}
+
+function bulkActivate(){
+  if(!selected.size)return;
+  confirm(`Activate ${selected.size} numbers?`,async()=>{
+    for(const id of selected){
+      const item=allNumbers.find(n=>n.id===id);
+      if(!item||item.status==='activated')continue;
+      const {error}=await sb.from('mobile_numbers').update({status:'activated',updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);
+      if(!error)await logActivity('Bulk Activated',item.number,adminName(),snapOf(item),id);
+    }
+    selected.clear();
+    await refreshNumbers();
+    showToast('✅ Activated.');
+  });
+}
+
+function bulkHide(){
+  if(!selected.size)return;
+  confirm(`Toggle hide for ${selected.size} numbers?`,async()=>{
+    for(const id of selected){
+      const item=allNumbers.find(n=>n.id===id);if(!item)continue;
+      const {error}=await sb.from('mobile_numbers').update({hidden:!item.hidden,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',id);
+      if(!error)await logActivity(item.hidden?'Bulk Shown':'Bulk Hidden',item.number,adminName(),snapOf(item),id);
+    }
+    selected.clear();
+    await refreshNumbers();
+    showToast('Done.');
+  });
+}
+
+function bulkDelete(){
+  if(!selected.size||!canDelete())return;
+  confirm(`Delete ${selected.size} numbers?`,async()=>{
+    for(const id of selected){
+      const item=allNumbers.find(n=>n.id===id);
+      const {error}=await sb.from('mobile_numbers').delete().eq('id',id);
+      if(!error&&item)await logActivity('Bulk Deleted',item.number,adminName(),snapOf(item),id);
+    }
+    selected.clear();
+    await refreshNumbers();
+    showToast('🗑 Deleted.');
+  });
+}
+
+async function handleShare(){
+  const nums=[...selected].map(id=>allNumbers.find(n=>n.id===id)?.number).filter(Boolean).join('\n');
+  if(!nums)return;
+  if(navigator.share){try{await navigator.share({title:'Mobile Numbers',text:nums});}catch(e){if(e?.name!=='AbortError')showToast('Share failed.');}}
+  else{try{await navigator.clipboard.writeText(nums);showToast('📋 Copied!');}catch{showToast('Could not copy.');}}
+}
+
+function exportCSV(){
+  const esc=v=>`"${String(v).replace(/"/g,'""')}"`;
+  const rows=allNumbers.map(n=>[n.number,n.store||'',n.status,n.reserved_by||'',n.hidden?'Yes':'No',fmtDate(n.created_at),fmtDate(n.updated_at),n.updated_by||'']);
+  const csv=[['Number','Store','Status','Reserved By','Hidden','Created At','Updated At','Updated By'],...rows].map(r=>r.map(esc).join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`numbers_${Date.now()}.csv`;a.click();URL.revokeObjectURL(url);
+  showToast('📥 Exported!');
+}
+
+async function handleImport(e){
+  const file=e.target.files?.[0];if(!file)return;
+  const btn=document.getElementById('btnChooseFile');btn.disabled=true;
+  document.getElementById('importProgressWrap').style.display='block';
+  document.getElementById('importStatus').textContent='Reading file…';
+  const buffer=await file.arrayBuffer();
+  const wb=XLSX.read(buffer,{type:'array'});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1});
+  const raw=rows.map(r=>({number:String(r[0]??'').trim(),store:String(r[1]??'').trim()})).filter(v=>v.number&&v.number!=='undefined');
+  if(!raw.length){showToast('No numbers found.');btn.disabled=false;e.target.value='';return;}
+  const invalid=[],valid=[];
+  for(const item of raw){if(validateNumber(item.number))invalid.push(item.number);else valid.push(item);}
+  const existing=new Set(allNumbers.map(n=>n.number));
+  const dups=[],total=valid.length;let added=0;
+  for(let i=0;i<total;i++){
+    const{number:num,store}=valid[i];
+    document.getElementById('importBar').style.width=Math.round((i+1)/total*100)+'%';
+    document.getElementById('importStatus').textContent=`Importing… ${i+1}/${total}`;
+    if(existing.has(num)){dups.push(num);continue;}
+    await sb.from('mobile_numbers').insert({number:num,store:store||'',status:'available',reserved_by:'',hidden:false,updated_by:adminName()});
+    await logActivity('Imported',num,adminName());
+    existing.add(num);added++;
+  }
+  btn.disabled=false;e.target.value='';
+  closeModal('modalAdd');
+  await refreshNumbers();
+  let html=`<div class="result-box ok"><p class="result-lbl ok">✅ Added: ${added}</p></div>`;
+  if(dups.length)html+=`<div class="result-box warn"><p class="result-lbl warn">⚠️ Duplicates: ${dups.length}</p><div class="result-list">${dups.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;
+  if(invalid.length)html+=`<div class="result-box err"><p class="result-lbl err">❌ Invalid: ${invalid.length}</p><div class="result-list">${invalid.map(n=>`<p class="result-item">${n}</p>`).join('')}</div></div>`;
+  document.getElementById('importResultContent').innerHTML=html;
+  openModal('modalImportResult');
+}
 
 // ── Undo ──
-function handleUndo(log){if(!log.snapshot){showToast('No snapshot.');return;}closeDrawer();confirm(`Undo "${log.action}" for "${log.number}"?`,async()=>{try{const s=typeof log.snapshot==='string'?JSON.parse(log.snapshot):log.snapshot;const action=log.action.toLowerCase();if(action.includes('deleted')){await sb.from('mobile_numbers').insert({number:s.number,store:s.store||'',status:s.status||'available',reserved_by:s.reservedBy||'',hidden:s.hidden||false,updated_by:adminName()});}else if(log.number_id){await sb.from('mobile_numbers').update({number:s.number,store:s.store||'',status:s.status||'available',reserved_by:s.reservedBy||'',hidden:s.hidden||false,updated_by:adminName(),updated_at:new Date().toISOString()}).eq('id',log.number_id);}await logActivity(`Undo: ${log.action}`,log.number,adminName());showToast(`↩️ Undo done for "${log.number}"`);}catch{showToast('Undo failed.');}});}
+async function handleUndo(log) {
+  if (!log.snapshot && !log.number_id) { showToast('No snapshot available.'); return; }
+  closeDrawer();
+  confirm(`Undo "${log.action}" for "${log.number}"?`, async () => {
+    try {
+      const s = typeof log.snapshot === 'string' ? JSON.parse(log.snapshot) : log.snapshot;
+      const action = log.action.toLowerCase();
+      if (action.includes('deleted')) {
+        await sb.from('mobile_numbers').insert({
+          number: s.number, store: s.store || '', status: s.status || 'available',
+          reserved_by: s.reservedBy || '', hidden: s.hidden || false, updated_by: adminName(),
+        });
+      } else if (log.number_id) {
+        await sb.from('mobile_numbers').update({
+          number: s.number, store: s.store || '', status: s.status || 'available',
+          reserved_by: s.reservedBy || '', hidden: s.hidden || false,
+          updated_by: adminName(), updated_at: new Date().toISOString(),
+        }).eq('id', log.number_id);
+      } else { showToast('❌ Cannot undo — no record ID.'); return; }
+      await logActivity(`Undo: ${log.action}`, log.number, adminName());
+      await refreshNumbers();
+      showToast(`↩️ Undo done for "${log.number}"`);
+    } catch(e) { showToast('❌ Undo failed.'); }
+  });
+}
 
 // ── Log Drawer ──
 function openDrawer(){document.getElementById('drawer').classList.add('open');document.getElementById('drawerOverlay').classList.add('open');}
 function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('drawerOverlay').classList.remove('open');}
-function renderDrawer(){const body=document.getElementById('drawerBody');if(!allLogs.length){body.innerHTML=`<div style="text-align:center;padding:40px;color:var(--muted)">No activity yet.</div>`;return;}body.innerHTML=allLogs.map(log=>`<div class="log-item"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><div><p class="log-action">${log.action}</p><p class="log-by">by <span>${log.by||'—'}</span></p></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0"><span class="log-time">${timeAgo(log.at)}</span>${log.snapshot&&!log.action.toLowerCase().startsWith('undo')?`<button class="btn-undo" onclick="handleUndo(${JSON.stringify(log).replace(/"/g,'&quot;')})">↩️ Undo</button>`:''}</div></div><p class="log-time" style="margin-top:4px">${fmtDate(log.at)}</p></div>`).join('');}
+function renderDrawer() {
+  const body = document.getElementById('drawerBody');
+  if (!allLogs.length) { body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted)">No activity yet.</div>`; return; }
+  body.innerHTML = allLogs.map(log => {
+    const snap = log.snapshot ? (typeof log.snapshot === 'string' ? JSON.parse(log.snapshot) : log.snapshot) : null;
+    const snapHTML = snap ? `<div style="margin-top:6px;padding:8px 10px;background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.15);border-radius:8px;display:flex;flex-wrap:wrap;gap:6px">
+      ${snap.status ? `<span style="font-size:10px;color:var(--muted)">was: <span style="color:var(--text);font-weight:600">${snap.status}</span></span>` : ''}
+      ${snap.reservedBy ? `<span style="font-size:10px;color:var(--muted)">· by <span style="color:var(--text);font-weight:600">${snap.reservedBy}</span></span>` : ''}
+      ${snap.store ? `<span style="font-size:10px;color:var(--muted)">· ${snap.store}</span>` : ''}
+    </div>` : '';
+    const canUndo = (log.snapshot || log.number_id) && !log.action.toLowerCase().startsWith('undo');
+    return `<div class="log-item">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+        <div style="flex:1;min-width:0">
+          <p class="log-action">${log.action}</p>
+          <p class="log-by">📱 <span style="color:var(--text);font-weight:600">${log.number || '—'}</span></p>
+          <p class="log-by">👤 by <span>${log.by || '—'}</span></p>
+          ${snapHTML}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
+          <span class="log-time">${timeAgo(log.at)}</span>
+          ${canUndo ? `<button class="btn-undo" onclick='handleUndo(${JSON.stringify(log)})'>↩️ Undo</button>` : ''}
+        </div>
+      </div>
+      <p class="log-time" style="margin-top:4px">${fmtDate(log.at)}</p>
+    </div>`;
+  }).join('');
+}
 
 // ── Num Users ──
 function toggleNumUsers(){const p=document.getElementById('numUsersPanel');p.style.display=p.style.display==='none'?'block':'none';}
 function renderNumUsers(){if(!isAdmin())return;document.getElementById('numUsersList').innerHTML=numAdminUsers.map(u=>`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border-radius:8px;padding:10px 14px;margin-bottom:6px"><div><span style="font-size:13px;font-weight:600">${u.username}</span>${u.require_password_change?`<span style="font-size:10px;background:rgba(247,195,79,0.1);color:var(--yellow);border:1px solid rgba(247,195,79,0.2);border-radius:20px;padding:1px 8px;margin-left:8px">Must change password</span>`:''}</div><button onclick="deleteNumUser('${u.id}','${u.username}')" style="font-size:12px;color:var(--red);background:none;border:none;cursor:pointer">Delete</button></div>`).join('');}
-async function createNumUser(){const username=document.getElementById('newUsername').value.trim();const password=document.getElementById('newPassword').value.trim();if(!username||!password){showToast('Username and password required.');return;}if(numAdminUsers.find(u=>u.username===username)){showToast('Username already exists.');return;}await sb.from('admin_users').insert({username,password,require_password_change:true});const{data}=await sb.from('admin_users').select('*');numAdminUsers=data||[];renderNumUsers();document.getElementById('newUsername').value='';document.getElementById('newPassword').value='';showToast(`✅ User "${username}" created!`);}
-function deleteNumUser(id,username){confirm(`Delete user "${username}"?`,async()=>{await sb.from('admin_users').delete().eq('id',id);const{data}=await sb.from('admin_users').select('*');numAdminUsers=data||[];renderNumUsers();showToast(`🗑 "${username}" deleted.`);});}
+async function createNumUser(){
+  const username=document.getElementById('newUsername').value.trim();
+  const password=document.getElementById('newPassword').value.trim();
+  if(!username||!password){showToast('Username and password required.');return;}
+  if(numAdminUsers.find(u=>u.username===username)){showToast('Username already exists.');return;}
+  await sb.from('admin_users').insert({username,password,require_password_change:true});
+  const{data}=await sb.from('admin_users').select('*');
+  numAdminUsers=data||[];renderNumUsers();
+  document.getElementById('newUsername').value='';document.getElementById('newPassword').value='';
+  showToast(`✅ User "${username}" created!`);
+}
+function deleteNumUser(id,username){
+  confirm(`Delete user "${username}"?`,async()=>{
+    await sb.from('admin_users').delete().eq('id',id);
+    const{data}=await sb.from('admin_users').select('*');
+    numAdminUsers=data||[];renderNumUsers();
+    showToast(`🗑 "${username}" deleted.`);
+  });
+}
 
 // ── Settings ──
 function openSettings(){document.getElementById('overdueDaysInput').value=overdueDays;openModal('modalSettings');}
 function adjustOverdue(delta){const inp=document.getElementById('overdueDaysInput');inp.value=Math.max(1,Math.min(30,parseInt(inp.value||'3')+delta));}
-async function saveSettings(){const days=parseInt(document.getElementById('overdueDaysInput').value);if(!days||days<1)return;await sb.from('admin_config').upsert({id:'settings',overdue_days:days});overdueDays=days;closeModal('modalSettings');renderOverdueBanner();showToast(`✅ Overdue set to ${days} days!`);}
+async function saveSettings(){
+  const days=parseInt(document.getElementById('overdueDaysInput').value);
+  if(!days||days<1)return;
+  const {error}=await sb.from('admin_config').upsert({id:'settings',overdue_days:days});
+  if(error){showToast('❌ '+error.message);return;}
+  overdueDays=days;closeModal('modalSettings');renderOverdueBanner();
+  showToast(`✅ Overdue set to ${days} days!`);
+}
 
 // ── Num Tabs ──
 function switchNumTab(name,btn){document.querySelectorAll('.num-tab-content').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.num-tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById(`num-tab-${name}`).classList.add('active');if(btn)btn.classList.add('active');if(name==='insights'&&!insightsLoaded){insightsLoaded=true;renderInsights();}}
