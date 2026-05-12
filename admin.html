@@ -947,10 +947,11 @@ async function saveEditUser() {
   showToast('✓ User updated!'); closeRpmModal(); await loadUsers();
 }
 async function deleteRpmUser(userId,label) {
-  if (!confirm(`Delete "${label}"?`)) return;
-  const {error}=await sb.from('profiles').delete().eq('id',userId);
-  if (error) return showToast('❌ '+error.message);
-  showToast('✓ Deleted'); await loadUsers();
+  confirm(`Delete "${label}"?`, async () => {
+    const {error}=await sb.from('profiles').delete().eq('id',userId);
+    if (error) return showToast('❌ '+error.message);
+    showToast('✓ Deleted'); await loadUsers();
+  });
 }
 document.getElementById('editUserModal').addEventListener('click',function(e){if(e.target===this)closeRpmModal();});
 
