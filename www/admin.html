@@ -950,6 +950,8 @@ async function deleteRpmUser(userId,label) {
   confirm(`Delete "${label}"?`, async () => {
     const {error}=await sb.from('profiles').delete().eq('id',userId);
     if (error) return showToast('❌ '+error.message);
+    const {error: authErr}=await sb.rpc('delete_user_by_id', {user_id: userId});
+    if (authErr) return showToast('⚠️ Profile deleted, auth remains: '+authErr.message);
     showToast('✓ Deleted'); await loadUsers();
   });
 }
