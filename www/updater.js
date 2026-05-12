@@ -10,7 +10,6 @@ const NUUpdater = (() => {
 
   const isNative = () => !!(window.Capacitor?.isNativePlatform?.());
 
-  // ─── Check ──────────────────────────────────────────────────────
   async function check() {
     if (!isNative()) return;
     try {
@@ -29,7 +28,6 @@ const NUUpdater = (() => {
     }
   }
 
-  // ─── Dialog ─────────────────────────────────────────────────────
   function showUpdateDialog(latest, apkUrl) {
     const old = document.getElementById('nuUpdateOverlay');
     if (old) old.remove();
@@ -56,6 +54,7 @@ const NUUpdater = (() => {
             to{opacity:1;transform:translateY(0)}
           }
         </style>
+
         <div style="text-align:center;margin-bottom:20px">
           <div style="font-size:48px;margin-bottom:10px">⚡</div>
           <div style="font-family:'Syne',sans-serif;font-size:19px;font-weight:800;color:#f7c34f;margin-bottom:6px">
@@ -66,35 +65,74 @@ const NUUpdater = (() => {
           </div>
         </div>
 
-        <div id="nuUpdateBtns" style="display:flex;flex-direction:column;gap:10px">
-          <button id="nuUpdateNow" onclick="NUUpdater.doUpdate('${apkUrl}')" style="
-            width:100%;padding:14px;border:none;border-radius:12px;
-            background:linear-gradient(135deg,#f7c34f,#d4a030);
-            color:#0a0a0a;font-family:'Syne',sans-serif;
-            font-size:15px;font-weight:700;cursor:pointer;
-          ">⬇️ Update Now</button>
-
-          <button onclick="NUUpdater.exitApp()" style="
-            width:100%;padding:12px;
-            border:1px solid rgba(255,255,255,0.08);border-radius:12px;
-            background:transparent;color:#5a5a7a;
-            font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;
-          ">Exit</button>
-        </div>
-
-        <div id="nuProgressWrap" style="display:none;margin-top:16px">
-          <div style="background:rgba(255,255,255,0.06);border-radius:8px;overflow:hidden;height:6px">
-            <div id="nuProgressBar" style="height:6px;background:#f7c34f;width:0%;transition:width 0.3s;border-radius:8px"></div>
+        <div style="
+          background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+          border-radius:12px;padding:14px;margin-bottom:14px;
+        ">
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#5a5a7a;margin-bottom:8px">
+            Download Link
           </div>
-          <div id="nuProgressText" style="font-size:11px;color:#5a5a7a;text-align:center;margin-top:6px">0%</div>
+          <div style="
+            font-size:11px;color:#f0f0f5;word-break:break-all;
+            background:#080810;border-radius:8px;padding:10px 12px;
+            border:1px solid rgba(255,255,255,0.06);line-height:1.5;
+            max-height:60px;overflow:hidden;
+          ">${apkUrl}</div>
+
+          <button onclick="NUUpdater.copyLink('${apkUrl}')" style="
+            width:100%;margin-top:10px;padding:11px;
+            border:1px solid rgba(247,195,79,0.3);border-radius:10px;
+            background:rgba(247,195,79,0.08);color:#f7c34f;
+            font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+            cursor:pointer;
+          " id="nuCopyBtn">📋 Copy Link</button>
+
+          <div style="font-size:11px;color:#5a5a7a;text-align:center;margin-top:10px;line-height:1.6">
+            Open your browser · Paste the link · Download the APK · Open it to install
+          </div>
         </div>
+
+        <button onclick="NUUpdater.exitApp()" style="
+          width:100%;padding:12px;
+          border:1px solid rgba(255,255,255,0.08);border-radius:12px;
+          background:transparent;color:#5a5a7a;
+          font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;
+        ">Exit</button>
       </div>
     `;
 
     document.body.appendChild(overlay);
   }
 
-  // ─── Exit ────────────────────────────────────────────────────────
+  function copyLink(url) {
+    const btn = document.getElementById('nuCopyBtn');
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => { btn.textContent = '📋 Copy Link'; }, 2500);
+      }).catch(() => fallbackCopy(url, btn));
+    } else {
+      fallbackCopy(url, btn);
+    }
+  }
+
+  function fallbackCopy(url, btn) {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    try {
+      document.execCommand('copy');
+      btn.textContent = '✅ Copied!';
+      setTimeout(() => { btn.textContent = '📋 Copy Link'; }, 2500);
+    } catch(e) {
+      btn.textContent = '❌ Copy failed';
+      setTimeout(() => { btn.textContent = '📋 Copy Link'; }, 2500);
+    }
+    document.body.removeChild(ta);
+  }
+
   function exitApp() {
     try {
       if (window.Capacitor?.Plugins?.App) {
@@ -110,66 +148,10 @@ const NUUpdater = (() => {
     }
   }
 
-  // ─── Download & Install ──────────────────────────────────────────
-  async function doUpdate(apkUrl) {
-    const btn = document.getElementById('nuUpdateNow');
-    const progressWrap = document.getElementById('nuProgressWrap');
-    const progressBar  = document.getElementById('nuProgressBar');
-    const progressText = document.getElementById('nuProgressText');
-
-    btn.disabled = true;
-    btn.textContent = '⬇️ Downloading...';
-    progressWrap.style.display = 'block';
-
-    try {
-      const { Filesystem } = window.Capacitor.Plugins;
-
-      // تحميل الـ APK مع progress
-      const result = await Filesystem.downloadFile({
-        url: apkUrl,
-        path: 'nutools-update.apk',
-        directory: 'EXTERNAL_STORAGE',
-        progress: true,
-      });
-
-      // استمع لـ progress events
-      Filesystem.addListener('progress', (info) => {
-        if (info.contentLength > 0) {
-          const pct = Math.round((info.bytes / info.contentLength) * 100);
-          progressBar.style.width = pct + '%';
-          progressText.textContent = pct + '%';
-        }
-      });
-
-      progressBar.style.width = '100%';
-      progressText.textContent = '100%';
-      btn.textContent = '📦 Installing...';
-
-      // افتح الـ APK للتثبيت عبر Share
-      await window.Capacitor.Plugins.Share.share({
-        url: result.path,
-        title: 'Install NU Tools Update',
-      });
-
-      btn.textContent = '✅ Done';
-
-    } catch(e) {
-      console.error('Update failed:', e);
-      // Fallback — افتح في المتصفح الخارجي
-      try {
-        if (window.Capacitor?.Plugins?.Browser) {
-          await window.Capacitor.Plugins.Browser.open({ url: apkUrl });
-        } else {
-          window.open(apkUrl, '_system');
-        }
-        btn.textContent = '✅ Check your browser';
-      } catch(e2) {
-        btn.disabled = false;
-        btn.textContent = '⬇️ Try Again';
-        progressWrap.style.display = 'none';
-      }
-    }
+  // kept for backwards compatibility
+  function doUpdate(apkUrl) {
+    copyLink(apkUrl);
   }
 
-  return { check, doUpdate, exitApp };
+  return { check, doUpdate, copyLink, exitApp };
 })();
