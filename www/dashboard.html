@@ -1093,12 +1093,24 @@ async function saveTargets() {
     eppts_target:g('t_eppts'), epln_target:g('t_epln'), epgt_target:g('t_epgt'),
     term_target:g('t_term'), adsl_target:g('t_adsl'), conn_target:g('t_conn')
   };
-  const conflictCol = isEmployee ? 'monthly_targets_employee_unique' : 'store_id,month';
-  const {error}=await sb.from('monthly_targets').upsert(targets,{onConflict:conflictCol});
+let error;
+  if (isEmployee) {
+    const { data: existing } = await sb.from('monthly_targets')
+      .select('id').eq('user_id', currentUser.id).eq('month', month).is('store_id', null).maybeSingle();
+    if (existing) {
+      const { error: e } = await sb.from('monthly_targets').update(targets).eq('id', existing.id);
+      error = e;
+    } else {
+      const { error: e } = await sb.from('monthly_targets').insert(targets);
+      error = e;
+    }
+  } else {
+    const { error: e } = await sb.from('monthly_targets').upsert(targets, { onConflict: 'store_id,month' });
+    error = e;
+  }
   if(error) return showToast('❌ '+error.message);
   monthlyTargets=targets; await fillEntryTargets(); showToast('✓ Targets saved!');
 }
-
 async function fillEntryTargets() {
   if(!monthlyTargets||!Object.keys(monthlyTargets).length) return;
   const dateEl=document.getElementById('entryDate');
