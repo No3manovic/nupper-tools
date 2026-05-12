@@ -224,7 +224,7 @@ const RPMAuth = (() => {
       ),
       { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
       { href: 'draw.html',  icon: '🎯', label: 'Draw',       page: 'draw'  },
-      ...(isApp ? [{ href: 'About.html', icon: 'ℹ️', label: 'About', page: 'about' }] : []),
+      { href: 'About.html', icon: 'ℹ️', label: 'About', page: 'about' },
     ].filter(l => _perms.pages?.[l.page] !== false);
 
     const navHTML = allLinks.map(l =>
