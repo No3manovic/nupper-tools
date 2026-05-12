@@ -6,7 +6,7 @@
 const NUUpdater = (() => {
   const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
-  const APP_VERSION  = '2026.5.14';
+  const APP_VERSION  = '2026.5.10';
 
   const isNative = () => !!(window.Capacitor?.isNativePlatform?.());
 
@@ -81,6 +81,13 @@ const NUUpdater = (() => {
             font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;
           ">Exit</button>
         </div>
+
+        <div id="nuProgressWrap" style="display:none;margin-top:16px">
+          <div style="background:rgba(255,255,255,0.06);border-radius:8px;overflow:hidden;height:6px">
+            <div id="nuProgressBar" style="height:6px;background:#f7c34f;width:0%;transition:width 0.3s;border-radius:8px"></div>
+          </div>
+          <div id="nuProgressText" style="font-size:11px;color:#5a5a7a;text-align:center;margin-top:6px">0%</div>
+        </div>
       </div>
     `;
 
@@ -95,7 +102,6 @@ const NUUpdater = (() => {
       } else if (navigator.app?.exitApp) {
         navigator.app.exitApp();
       } else {
-        // fallback — اقفل الـ WebView
         window.location.href = 'about:blank';
         setTimeout(() => window.close(), 300);
       }
@@ -107,22 +113,61 @@ const NUUpdater = (() => {
   // ─── Download & Install ──────────────────────────────────────────
   async function doUpdate(apkUrl) {
     const btn = document.getElementById('nuUpdateNow');
+    const progressWrap = document.getElementById('nuProgressWrap');
+    const progressBar  = document.getElementById('nuProgressBar');
+    const progressText = document.getElementById('nuProgressText');
+
     btn.disabled = true;
-    btn.textContent = 'Opening...';
+    btn.textContent = '⬇️ Downloading...';
+    progressWrap.style.display = 'block';
 
     try {
-      // الأبسط والأضمن — افتح الـ URL في المتصفح الخارجي
-      // Android هيتعرف على الـ APK ويعمل تحميل وتثبيت تلقائي
-      if (window.Capacitor?.Plugins?.Browser) {
-        await window.Capacitor.Plugins.Browser.open({ url: apkUrl });
-      } else {
-        window.open(apkUrl, '_system');
-      }
-      btn.textContent = '✅ Check your browser';
+      const { Filesystem } = window.Capacitor.Plugins;
+
+      // تحميل الـ APK مع progress
+      const result = await Filesystem.downloadFile({
+        url: apkUrl,
+        path: 'nutools-update.apk',
+        directory: 'EXTERNAL_STORAGE',
+        progress: true,
+      });
+
+      // استمع لـ progress events
+      Filesystem.addListener('progress', (info) => {
+        if (info.contentLength > 0) {
+          const pct = Math.round((info.bytes / info.contentLength) * 100);
+          progressBar.style.width = pct + '%';
+          progressText.textContent = pct + '%';
+        }
+      });
+
+      progressBar.style.width = '100%';
+      progressText.textContent = '100%';
+      btn.textContent = '📦 Installing...';
+
+      // افتح الـ APK للتثبيت عبر Share
+      await window.Capacitor.Plugins.Share.share({
+        url: result.path,
+        title: 'Install NU Tools Update',
+      });
+
+      btn.textContent = '✅ Done';
+
     } catch(e) {
       console.error('Update failed:', e);
-      btn.disabled = false;
-      btn.textContent = '⬇️ Try Again';
+      // Fallback — افتح في المتصفح الخارجي
+      try {
+        if (window.Capacitor?.Plugins?.Browser) {
+          await window.Capacitor.Plugins.Browser.open({ url: apkUrl });
+        } else {
+          window.open(apkUrl, '_system');
+        }
+        btn.textContent = '✅ Check your browser';
+      } catch(e2) {
+        btn.disabled = false;
+        btn.textContent = '⬇️ Try Again';
+        progressWrap.style.display = 'none';
+      }
     }
   }
 
