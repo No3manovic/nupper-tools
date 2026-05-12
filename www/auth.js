@@ -210,7 +210,8 @@ const RPMAuth = (() => {
 
     const isApp = window.matchMedia('(display-mode: standalone)').matches ||
                   navigator.standalone === true ||
-                  document.referrer.includes('android-app://');
+                  document.referrer.includes('android-app://') ||
+                  window.Capacitor?.isNativePlatform?.() === true;
 
     const allLinks = [
       { href: 'dashboard.html',   icon: '📊', label: 'Dashboard',   page: 'dashboard' },

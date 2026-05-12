@@ -506,5 +506,8 @@ init();
     window.addEventListener('load', () => { navigator.serviceWorker.register('service-worker.js'); });
   }
 </script>
+<script>
+  window.addEventListener('load', () => NUUpdater.check());
+</script>
 </body>
 </html>

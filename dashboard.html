@@ -12,7 +12,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
 <script src="firebase-init.js"></script>
 <script src="updater.js"></script>
-<script src="auth.js"></script>
+  <script src="auth.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -2039,6 +2039,9 @@ init();
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('service-worker.js'); });
   }
+</script>
+<script>
+  window.addEventListener('load', () => NUUpdater.check());
 </script>
 </body>
 </html>

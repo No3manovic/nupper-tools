@@ -111,7 +111,7 @@
 
 
 
-<div class="main" id="mainApp">
+<div class="main" id="mainApp" style="display:block; margin-left:200px">
   <div class="controls">
     <span class="ctrl-label">Date:</span>
     <input type="date" id="ctrlDate">
@@ -168,8 +168,7 @@
     if (!auth) return;
     sb = auth.sb;
     RPMAuth.buildSidebar('submissions');
-    document.getElementById('mainApp').style.display = 'block';
-    
+    document.getElementById('userName').textContent = auth.profile?.name || auth.user.email;
     loadSubmissions();
   }
   init();
