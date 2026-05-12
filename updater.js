@@ -6,7 +6,7 @@
 const NUUpdater = (() => {
   const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
-  const APP_VERSION  = '2026.5.12';
+  const APP_VERSION  = '2026.5.13';
 
   const isNative = () => !!(window.Capacitor?.isNativePlatform?.());
 
