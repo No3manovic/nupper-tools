@@ -347,7 +347,7 @@ function injectSidebarAvatar() {
     const initials = getInitials(name);
     const imgHtml = userProfile?.avatar_url
       ? `<img src="${userProfile.avatar_url}" alt="avatar" onerror="this.style.display='none'">`
-      : initials;
+      : `<img src="${getDefaultAvatar()}" alt="avatar" style="width:100%;height:100%;object-fit:cover">`;
 
     existing.outerHTML = `
       <div class="sidebar-user-row" onclick="openProfileTab()" title="View Profile">
@@ -405,7 +405,7 @@ async function loadProfileTab() {
       <div class="profile-avatar-wrap">
         <div class="profile-avatar-big" onclick="document.getElementById('avatarFileInput').click()" id="profileAvatarBig">
           ${avatarUrl ? `<img src="${avatarUrl}" alt="avatar" id="profileAvatarImg" onerror="this.style.display='none'">` : ''}
-          <span id="profileAvatarInitials" style="${avatarUrl ? 'display:none' : ''}">${initials}</span>
+          <img id="profileAvatarInitials" src="${getDefaultAvatar()}" style="${avatarUrl ? 'display:none' : ''};width:100%;height:100%;object-fit:cover">
           <div class="avatar-overlay">📷</div>
         </div>
         <div style="font-size:11px;color:var(--muted);margin-top:8px">Click to change photo</div>
@@ -547,7 +547,7 @@ function refreshAvatarUI(url) {
       if (existingInitials) existingInitials.style.display = 'none';
     } else {
       if (existingImg) existingImg.style.display = 'none';
-      if (existingInitials) { existingInitials.textContent = initials; existingInitials.style.display = ''; }
+      if (existingInitials) { existingInitials.src = getDefaultAvatar(); existingInitials.style.display = ''; }
     }
   }
 }
