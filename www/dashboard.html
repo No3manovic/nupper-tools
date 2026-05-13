@@ -277,7 +277,9 @@ function getInitials(name) {
 
 function getDefaultAvatar() {
   const gender = userProfile?.gender || 'M';
-  return gender === 'F' ? 'F.png' : 'M.png';
+  return gender === 'F'
+    ? 'https://sipudzdeouzqjigyoazg.supabase.co/storage/v1/object/public/avatars/F.png'
+    : 'https://sipudzdeouzqjigyoazg.supabase.co/storage/v1/object/public/avatars/M.png';
 }
 
 function renderAvatarEl(profile, size = 38, id = '') {
@@ -428,6 +430,21 @@ async function loadProfileTab() {
         </div>
       </div>
     </div>
+
+<!-- Edit Gender -->
+<div class="card profile-section">
+  <div class="card-label">⚧ Gender</div>
+  <div style="display:flex;gap:8px">
+    <button type="button" id="profileGenderM" onclick="selectProfileGender('M')"
+      style="flex:1;padding:10px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;font-family:'DM Sans',sans-serif;background:${(userProfile?.gender||'M')==='M'?'rgba(247,195,79,0.1)':'var(--surface2)'};border:1px solid ${(userProfile?.gender||'M')==='M'?'rgba(247,195,79,0.4)':'var(--border)'};color:${(userProfile?.gender||'M')==='M'?'var(--accent)':'var(--muted)'}">
+      ♂ Male
+    </button>
+    <button type="button" id="profileGenderF" onclick="selectProfileGender('F')"
+      style="flex:1;padding:10px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;font-family:'DM Sans',sans-serif;background:${userProfile?.gender==='F'?'rgba(247,195,79,0.1)':'var(--surface2)'};border:1px solid ${userProfile?.gender==='F'?'rgba(247,195,79,0.4)':'var(--border)'};color:${userProfile?.gender==='F'?'var(--accent)':'var(--muted)'}">
+      ♀ Female
+    </button>
+  </div>
+</div>
 
     <!-- Edit Name -->
     <div class="card profile-section">
@@ -580,6 +597,23 @@ async function saveProfileName() {
   if (sidebarAv && !userProfile?.avatar_url) sidebarAv.innerHTML = initials;
   const profileInitials = document.getElementById('profileAvatarInitials');
   if (profileInitials) profileInitials.textContent = initials;
+}
+
+async function selectProfileGender(g) {
+  const { error } = await sb.from('profiles').update({ gender: g }).eq('id', currentUser.id);
+  if (error) return showToast('❌ ' + error.message);
+  userProfile = { ...userProfile, gender: g };
+  document.getElementById('profileGenderM').style.background = g==='M'?'rgba(247,195,79,0.1)':'var(--surface2)';
+  document.getElementById('profileGenderM').style.borderColor = g==='M'?'rgba(247,195,79,0.4)':'var(--border)';
+  document.getElementById('profileGenderM').style.color = g==='M'?'var(--accent)':'var(--muted)';
+  document.getElementById('profileGenderF').style.background = g==='F'?'rgba(247,195,79,0.1)':'var(--surface2)';
+  document.getElementById('profileGenderF').style.borderColor = g==='F'?'rgba(247,195,79,0.4)':'var(--border)';
+  document.getElementById('profileGenderF').style.color = g==='F'?'var(--accent)':'var(--muted)';
+  const sidebarAv = document.getElementById('sidebarAvatarEl');
+  if (sidebarAv && !userProfile?.avatar_url) {
+    sidebarAv.innerHTML = `<img src="${getDefaultAvatar()}" style="width:100%;height:100%;object-fit:cover">`;
+  }
+  showToast('✓ Gender updated!');
 }
 
 async function saveProfilePassword() {
