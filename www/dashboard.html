@@ -225,10 +225,22 @@
     .pwd-hint { font-size: 10px; color: var(--muted); margin-top: 4px; }
 
     @media (max-width: 768px) {
-      .rpm-main-content { margin-left: 0 !important; padding-top: 64px; }
+      .main-content,
+      .rpm-main-content { 
+        margin-left: 0 !important; 
+        padding-top: 16px;
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: hidden;
+      }
       .summary-grid { grid-template-columns: repeat(2, 1fr); }
       .perf-grid { grid-template-columns: repeat(2, 1fr); }
       .category-body { grid-template-columns: 1fr 1fr !important; }
+      #tabsNav { flex-direction: column !important; gap: 6px !important; }
+      #tabsNav .tab-nav-btn { width: 100% !important; justify-content: flex-start; }
+      .profile-grid { grid-template-columns: 1fr !important; }
+      body { overflow-x: hidden; }
+      .page { padding: 16px 12px 80px; }
     }
   </style>
   <link rel="manifest" href="manifest.json">
