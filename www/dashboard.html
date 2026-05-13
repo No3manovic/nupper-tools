@@ -236,11 +236,12 @@
       .summary-grid { grid-template-columns: repeat(2, 1fr); }
       .perf-grid { grid-template-columns: repeat(2, 1fr); }
       .category-body { grid-template-columns: 1fr 1fr !important; }
-      #tabsNav { flex-direction: column !important; gap: 6px !important; }
-      #tabsNav .tab-nav-btn { width: 100% !important; justify-content: flex-start; }
+      #tabsNav { flex-wrap: wrap !important; gap: 6px !important; }
+      #tabsNav .tab-nav-btn { flex: 1 1 45% !important; justify-content: flex-start; }
       .profile-grid { grid-template-columns: 1fr !important; }
       body { overflow-x: hidden; }
       .page { padding: 16px 12px 80px; }
+      [style*="grid-template-columns:1fr 1fr"] { grid-template-columns: 1fr !important; }
     }
   </style>
   <link rel="manifest" href="manifest.json">
