@@ -270,7 +270,7 @@ const RPMAuth = (() => {
       </div>
       <div class="rpm-sidebar-user" onclick="if(typeof switchTab==='function')switchTab('profile',null)" style="cursor:pointer;text-align:center;padding:16px 12px;">
         <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#f7c34f,#c9922a);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#0a0a0a;margin:0 auto 8px;overflow:hidden;border:2px solid rgba(247,195,79,0.3)" id="sidebarAvatarEl">
-          ${_profile?.avatar_url ? `<img src="${_profile.avatar_url}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">` : ((_profile?.name || name || '?').trim().split(/\s+/).map(w=>w[0].toUpperCase()).slice(0,2).join(''))}
+          ${_profile?.avatar_url ? `<img src="${_profile.avatar_url}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">` : `<img src="${_profile?.gender === 'F' ? 'F.png' : 'M.png'}" style="width:100%;height:100%;object-fit:cover">`}
         </div>
         <div class="rpm-sidebar-user-name" style="text-align:center">${_profile?.name || name}</div>
         <span class="rpm-role-badge rpm-role-${role}" style="margin-top:4px;display:inline-block">${roleLabel}</span>

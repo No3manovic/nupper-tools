@@ -302,7 +302,6 @@ function buildUI(role, perms) {
     ${isEmployee ? '<button class="tab-nav-btn" onclick="switchTab(\'history\',this)"><span class="tab-icon">📅</span> History</button>' : ''}
     ${canTargets ? '<button class="tab-nav-btn" onclick="switchTab(\'targets\',this)"><span class="tab-icon">🎯</span> Targets</button>' : ''}
     <button class="tab-nav-btn" onclick="switchTab(\'calc\',this)"><span class="tab-icon">⚡</span> Calculator</button>
-    <button class="tab-nav-btn" onclick="switchTab(\'profile\',this)"><span class="tab-icon">👤</span> Profile</button>
   `;
 
   document.getElementById('mainPage').innerHTML =
