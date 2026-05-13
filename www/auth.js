@@ -268,10 +268,12 @@ const RPMAuth = (() => {
       <div class="rpm-sidebar-logo">
         <div class="rpm-sidebar-logo-text">⚡ RPM</div>
       </div>
-      <div class="rpm-sidebar-user">
-        <div class="rpm-sidebar-user-name">${name}</div>
-        <span class="rpm-role-badge rpm-role-${role}">${roleLabel}</span>
-        ${store ? `<div class="rpm-sidebar-user-store">· ${store}</div>` : ''}
+      <div class="rpm-sidebar-user" onclick="if(typeof switchTab==='function')switchTab('profile',null)" style="cursor:pointer;text-align:center;padding:16px 12px;">
+        <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#f7c34f,#c9922a);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#0a0a0a;margin:0 auto 8px;overflow:hidden;border:2px solid rgba(247,195,79,0.3)" id="sidebarAvatarEl">
+          ${_profile?.avatar_url ? `<img src="${_profile.avatar_url}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">` : ((_profile?.name || name || '?').trim().split(/\s+/).map(w=>w[0].toUpperCase()).slice(0,2).join(''))}
+        </div>
+        <div class="rpm-sidebar-user-name" style="text-align:center">${_profile?.name || name}</div>
+        <span class="rpm-role-badge rpm-role-${role}" style="margin-top:4px;display:inline-block">${roleLabel}</span>
       </div>
       <nav style="flex:1;padding:10px 0;overflow-y:auto;">
         <div class="rpm-nav-section">Menu</div>
