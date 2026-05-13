@@ -57,7 +57,6 @@
     .remember-check input:checked + .check-box { background: var(--accent); border-color: var(--accent); }
     .remember-check input:checked + .check-box::after { content: '✓'; font-size: 11px; color: #0a0a0a; font-weight: 800; line-height: 1; }
     .remember-label { font-size: 13px; color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
-
     /* Password eye */
     .pass-wrap { position: relative; }
     .pass-wrap input { padding-right: 44px; }
@@ -78,6 +77,11 @@
     select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 11px 14px; width: 100%; appearance: none; -webkit-appearance: none; transition: border-color 0.2s; cursor: pointer; }
     select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
     select option { background: #1a1d27; }
+    /* Gender toggle */
+    .gender-wrap { display: flex; gap: 8px; }
+    .gender-btn { flex: 1; padding: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .gender-btn:hover { border-color: var(--border-hover); color: var(--text); }
+    .gender-btn.active { background: rgba(247,195,79,0.1); border-color: rgba(247,195,79,0.4); color: var(--accent); }
   </style>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#080810">
@@ -152,6 +156,14 @@
           </select>
         </div>
       </div>
+      <!-- Gender -->
+      <div class="field">
+        <label>Gender <span style="color:var(--accent)">*</span></label>
+        <div class="gender-wrap">
+          <button type="button" class="gender-btn" id="genderM" onclick="selectGender('M')">♂ Male</button>
+          <button type="button" class="gender-btn" id="genderF" onclick="selectGender('F')">♀ Female</button>
+        </div>
+      </div>
       <div class="field">
         <label>Password <span style="color:var(--accent)">*</span></label>
         <div class="pass-wrap">
@@ -210,7 +222,6 @@
   sb.auth.getSession().then(({ data }) => {
     if (!data.session) return;
     const email = data.session.user.email || '';
-    // Branch accounts go to form, others go to dashboard
     if (email.endsWith('@vodafone-nu.com')) {
       window.location.href = 'form.html';
     } else {
@@ -283,6 +294,14 @@
     if (p2.length > 0) rule.classList.toggle('ok', p1 === p2);
   }
 
+  // Gender selection
+  let selectedGender = '';
+  function selectGender(g) {
+    selectedGender = g;
+    document.getElementById('genderM').classList.toggle('active', g === 'M');
+    document.getElementById('genderF').classList.toggle('active', g === 'F');
+  }
+
   function showError(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.classList.add('show'); }
   function hideMsg(id) { document.getElementById(id).classList.remove('show'); }
 
@@ -310,7 +329,6 @@
     const { error } = await sb.auth.signInWithPassword({ email, password: pass });
     btn.disabled = false; btn.textContent = 'Login →';
     if (error) return showError('loginError', 'Invalid email/username or password');
-    // Save remember preference
     if (remember) {
       localStorage.setItem('rpm_remember', email);
     } else {
@@ -333,8 +351,10 @@
     const store    = document.getElementById('signupStore').value;
     const pass     = document.getElementById('signupPass').value;
     const pass2    = document.getElementById('signupPassConfirm').value;
+
     if (!name || !username || !email || !pass) return showError('signupError', 'Please fill in all fields');
     if (!store) return showError('signupError', 'Please select your store');
+    if (!selectedGender) return showError('signupError', 'Please select your gender');
     if (!/^[a-zA-Z0-9_]+$/.test(username)) return showError('signupError', 'Username can only contain letters, numbers, and underscores');
     if (username.length < 3) return showError('signupError', 'Username must be at least 3 characters');
     if (pass.length < 8)   return showError('signupError', 'Password must be at least 8 characters');
@@ -352,7 +372,7 @@
     btn.disabled = true; btn.textContent = 'Creating account...';
     const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { name, store_id: store } } });
     if (!error && data?.user) {
-      await sb.from('profiles').update({ store_id: store, username }).eq('id', data.user.id);
+      await sb.from('profiles').update({ store_id: store, username, gender: selectedGender }).eq('id', data.user.id);
     }
     btn.disabled = false; btn.textContent = 'Create Account →';
     if (error) return showError('signupError', error.message);
