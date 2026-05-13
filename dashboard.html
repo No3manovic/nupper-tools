@@ -275,12 +275,16 @@ function getInitials(name) {
   return name.trim().split(/\s+/).map(w => w[0].toUpperCase()).slice(0, 2).join('');
 }
 
+function getDefaultAvatar() {
+  const gender = userProfile?.gender || 'M';
+  return gender === 'F' ? 'F.png' : 'M.png';
+}
+
 function renderAvatarEl(profile, size = 38, id = '') {
-  const initials = getInitials(profile?.name || profile?.email || '?');
   const imgTag = profile?.avatar_url
     ? `<img src="${profile.avatar_url}" alt="avatar" onerror="this.style.display='none'">`
-    : '';
-  return `<div class="sidebar-avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.38)}px" ${id ? `id="${id}"` : ''}>${imgTag}${!profile?.avatar_url ? initials : ''}</div>`;
+    : `<img src="${profile?.gender === 'F' ? 'F.png' : 'M.png'}" alt="avatar" style="width:100%;height:100%;object-fit:cover">`;
+  return `<div class="sidebar-avatar" style="width:${size}px;height:${size}px;" ${id ? `id="${id}"` : ''}>${imgTag}</div>`;
 }
 
 /* ═══════════════════════════════════════════
