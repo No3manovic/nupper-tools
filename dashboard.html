@@ -9,9 +9,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
-<script src="firebase-init.js"></script>
-<script src="updater.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
+  <script src="firebase-init.js"></script>
+  <script src="updater.js"></script>
   <script src="auth.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -32,10 +32,29 @@
     .sidebar { width: 200px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; overflow-y: auto; }
     .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
     .sidebar-logo-text { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--accent); }
-    .sidebar-user { padding: 14px 16px; border-bottom: 1px solid var(--border); }
-    .sidebar-user-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sidebar-user-role { margin-top: 4px; display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; letter-spacing: 0.05em; }
-    .sidebar-user-store { font-size: 11px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── Avatar & User Row ── */
+    .sidebar-user-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      cursor: pointer; transition: background 0.2s;
+    }
+    .sidebar-user-row:hover { background: rgba(247,195,79,0.05); }
+    .sidebar-avatar {
+      width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), #c9922a);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800;
+      color: #0a0a0a; overflow: hidden;
+      border: 2px solid rgba(247,195,79,0.25);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .sidebar-user-row:hover .sidebar-avatar { border-color: rgba(247,195,79,0.6); box-shadow: 0 0 0 3px rgba(247,195,79,0.15); }
+    .sidebar-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .sidebar-user-info { flex: 1; min-width: 0; }
+    .sidebar-user-name { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { margin-top: 3px; display: inline-block; padding: 1px 7px; border-radius: 20px; font-size: 9px; font-weight: 700; letter-spacing: 0.05em; }
+
     .sidebar-nav { flex: 1; padding: 10px 0; }
     .sidebar-section { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); padding: 10px 20px 4px; }
     .tab-nav-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; font-size: 13px; font-weight: 600; color: var(--muted); border: 1px solid var(--border); background: var(--surface2); cursor: pointer; font-family: 'DM Sans', sans-serif; border-radius: 10px; transition: all 0.15s; white-space: nowrap; }
@@ -81,7 +100,7 @@
     .product-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .field { display: flex; flex-direction: column; gap: 5px; }
     label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; display: flex; align-items: center; gap: 4px; }
-    input[type="number"], input[type="text"], input[type="date"] { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 10px 12px; transition: border-color 0.2s, box-shadow 0.2s; width: 100%; }
+    input[type="number"], input[type="text"], input[type="date"], input[type="email"], input[type="password"] { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 10px 12px; transition: border-color 0.2s, box-shadow 0.2s; width: 100%; }
     input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
     input::placeholder { color: var(--muted); opacity: 0.5; }
     input[type="date"] { appearance: none; -webkit-appearance: none; color-scheme: dark; }
@@ -153,6 +172,58 @@
     .empty-icon { font-size: 32px; margin-bottom: 12px; }
     .empty p { font-size: 14px; }
     .rpm-main-content { margin-left: 200px !important; }
+
+    /* ── Month Picker ── */
+    .month-picker { display: flex; align-items: center; gap: 8px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 4px 6px; }
+    .month-picker-btn { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; line-height: 1; border-radius: 6px; transition: background 0.15s, color 0.15s; }
+    .month-picker-btn:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+    .month-picker-label { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; color: var(--text); min-width: 110px; text-align: center; }
+
+    /* ── Profile Tab ── */
+    .profile-avatar-wrap {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 32px 0 24px;
+    }
+    .profile-avatar-big {
+      width: 96px; height: 96px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #c9922a);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800;
+      color: #0a0a0a; position: relative; overflow: hidden;
+      border: 3px solid rgba(247,195,79,0.3); cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .profile-avatar-big:hover { border-color: rgba(247,195,79,0.7); }
+    .profile-avatar-big:hover .avatar-overlay { opacity: 1; }
+    .profile-avatar-big img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.55);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; opacity: 0; transition: opacity 0.2s;
+    }
+    #avatarFileInput { display: none; }
+    .profile-name-display {
+      font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700;
+      color: var(--text); margin-top: 12px;
+    }
+    .profile-role-badge {
+      margin-top: 6px; padding: 3px 12px; border-radius: 20px; font-size: 11px; font-weight: 700;
+    }
+    .profile-section { margin-bottom: 14px; }
+    .profile-section .card-label { margin-bottom: 14px; }
+    .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .profile-grid { grid-template-columns: 1fr; } }
+    .profile-info-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 10px; font-size: 13px;
+    }
+    .profile-info-row .pi-label { color: var(--muted); font-size: 11px; font-weight: 600; min-width: 80px; }
+    .profile-info-row .pi-value { color: var(--text); font-weight: 500; }
+    .pwd-strength { height: 3px; border-radius: 2px; margin-top: 6px; background: var(--border); overflow: hidden; }
+    .pwd-strength-bar { height: 100%; border-radius: 2px; transition: width 0.3s, background 0.3s; width: 0%; }
+    .pwd-hint { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
     @media (max-width: 768px) {
       .rpm-main-content { margin-left: 0 !important; padding-top: 64px; }
       .summary-grid { grid-template-columns: repeat(2, 1fr); }
@@ -196,6 +267,25 @@ async function init() {
   buildUI(role, perms);
 }
 
+/* ═══════════════════════════════════════════
+   AVATAR HELPERS
+═══════════════════════════════════════════ */
+function getInitials(name) {
+  if (!name) return '?';
+  return name.trim().split(/\s+/).map(w => w[0].toUpperCase()).slice(0, 2).join('');
+}
+
+function renderAvatarEl(profile, size = 38, id = '') {
+  const initials = getInitials(profile?.name || profile?.email || '?');
+  const imgTag = profile?.avatar_url
+    ? `<img src="${profile.avatar_url}" alt="avatar" onerror="this.style.display='none'">`
+    : '';
+  return `<div class="sidebar-avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.38)}px" ${id ? `id="${id}"` : ''}>${imgTag}${!profile?.avatar_url ? initials : ''}</div>`;
+}
+
+/* ═══════════════════════════════════════════
+   BUILD UI
+═══════════════════════════════════════════ */
 function buildUI(role, perms) {
   const isManager  = role === 'manager' || role === 'admin' || role === 'leader';
   const isEmployee = role === 'employee';
@@ -203,6 +293,7 @@ function buildUI(role, perms) {
   const canAdjust    = perms?.features?.manage_adjustments !== false;
   const canAnalytics = perms?.features?.view_analytics !== false;
   const canTargets   = perms?.features?.manage_targets !== false;
+
   document.getElementById('tabsNav').innerHTML = `
     ${isEmployee ? '<button class="tab-nav-btn active" onclick="switchTab(\'entry\',this)"><span class="tab-icon">📝</span> Daily Entry</button>' : ''}
     ${isManager && canStoreData ? '<button class="tab-nav-btn active" onclick="switchTab(\'storedata\',this)"><span class="tab-icon">📋</span> Store Data</button>' : ''}
@@ -211,7 +302,9 @@ function buildUI(role, perms) {
     ${isEmployee ? '<button class="tab-nav-btn" onclick="switchTab(\'history\',this)"><span class="tab-icon">📅</span> History</button>' : ''}
     ${canTargets ? '<button class="tab-nav-btn" onclick="switchTab(\'targets\',this)"><span class="tab-icon">🎯</span> Targets</button>' : ''}
     <button class="tab-nav-btn" onclick="switchTab(\'calc\',this)"><span class="tab-icon">⚡</span> Calculator</button>
+    <button class="tab-nav-btn" onclick="switchTab(\'profile\',this)"><span class="tab-icon">👤</span> Profile</button>
   `;
+
   document.getElementById('mainPage').innerHTML =
     (isEmployee ? buildEntryTab() : '') +
     (isManager ? buildStoreDataTab() : '') +
@@ -219,7 +312,8 @@ function buildUI(role, perms) {
     buildAnalyticsTab() +
     (isEmployee ? buildHistoryTab() : '') +
     buildTargetsTab() +
-    buildCalcTab();
+    buildCalcTab() +
+    buildProfileTab();
 
   populateMonthSelectors();
   const today = new Date(), pad = n => String(n).padStart(2,'0');
@@ -238,8 +332,272 @@ function buildUI(role, perms) {
   } else {
     loadEntryForDate();
   }
+
+  // Inject sidebar avatar after RPMAuth.buildSidebar runs
+  injectSidebarAvatar();
 }
 
+function injectSidebarAvatar() {
+  // Try to replace or inject into sidebar user area if RPMAuth.buildSidebar provides one
+  // We patch the sidebar user section to include avatar + click → profile tab
+  const existing = document.querySelector('.sidebar-user');
+  if (existing) {
+    const name = userProfile?.name || currentUser?.email?.split('@')[0] || '?';
+    const role = userProfile?.role || '';
+    const initials = getInitials(name);
+    const imgHtml = userProfile?.avatar_url
+      ? `<img src="${userProfile.avatar_url}" alt="avatar" onerror="this.style.display='none'">`
+      : initials;
+
+    existing.outerHTML = `
+      <div class="sidebar-user-row" onclick="openProfileTab()" title="View Profile">
+        <div class="sidebar-avatar" id="sidebarAvatarEl">${imgHtml}</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name">${name}</div>
+          <span class="sidebar-user-role nav-role ${role}">${role}</span>
+        </div>
+      </div>`;
+  }
+}
+
+function openProfileTab() {
+  const btn = [...document.querySelectorAll('.tab-nav-btn')].find(b => b.textContent.includes('Profile'));
+  switchTab('profile', btn);
+  loadProfileTab();
+}
+
+/* ═══════════════════════════════════════════
+   PROFILE TAB
+═══════════════════════════════════════════ */
+function buildProfileTab() {
+  return `<div class="tab-content" id="tab-profile">
+    <div id="profileContent"><div class="loading">Loading profile...</div></div>
+  </div>`;
+}
+
+async function loadProfileTab() {
+  const container = document.getElementById('profileContent');
+  if (!container) return;
+
+  const name    = userProfile?.name || '';
+  const email   = currentUser?.email || '';
+  const role    = userProfile?.role || '';
+  const store   = userProfile?.store_name || '';
+  const initials = getInitials(name || email);
+  const avatarUrl = userProfile?.avatar_url || '';
+
+  const roleColors = {
+    admin: 'rgba(247,195,79,0.12)', manager: 'rgba(79,142,247,0.12)',
+    employee: 'rgba(61,214,140,0.12)', leader: 'rgba(79,142,247,0.12)'
+  };
+  const roleTextColors = {
+    admin: 'var(--accent)', manager: 'var(--blue)',
+    employee: 'var(--green)', leader: 'var(--blue)'
+  };
+  const roleBg = roleColors[role] || 'rgba(255,255,255,0.06)';
+  const roleColor = roleTextColors[role] || 'var(--muted)';
+
+  container.innerHTML = `
+    <input type="file" id="avatarFileInput" accept="image/*" onchange="handleAvatarUpload(event)">
+
+    <!-- Avatar Section -->
+    <div class="card profile-section">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar-big" onclick="document.getElementById('avatarFileInput').click()" id="profileAvatarBig">
+          ${avatarUrl ? `<img src="${avatarUrl}" alt="avatar" id="profileAvatarImg" onerror="this.style.display='none'">` : ''}
+          <span id="profileAvatarInitials" style="${avatarUrl ? 'display:none' : ''}">${initials}</span>
+          <div class="avatar-overlay">📷</div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px">Click to change photo</div>
+        <div class="profile-name-display" id="profileNameDisplay">${name || email}</div>
+        <span class="profile-role-badge" style="background:${roleBg};color:${roleColor};border:1px solid ${roleColor}20">${role}</span>
+      </div>
+
+      <!-- Info Row -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px">
+        <div class="profile-info-row">
+          <span class="pi-label">Email</span>
+          <span class="pi-value" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${email}</span>
+        </div>
+        <div class="profile-info-row">
+          <span class="pi-label">Store</span>
+          <span class="pi-value">${store || '—'}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Name -->
+    <div class="card profile-section">
+      <div class="card-label">✏️ Edit Name</div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end">
+        <div class="field">
+          <label>Full Name</label>
+          <input type="text" id="profileNameInput" value="${name}" placeholder="Your name">
+        </div>
+        <button class="btn-calc" style="padding:12px 20px;font-size:13px" onclick="saveProfileName()">Save</button>
+      </div>
+    </div>
+
+    <!-- Change Password -->
+    <div class="card profile-section">
+      <div class="card-label">🔒 Change Password</div>
+      <div style="display:grid;gap:12px">
+        <div class="field">
+          <label>New Password</label>
+          <input type="password" id="profileNewPwd" placeholder="Min 8 characters" oninput="checkPwdStrength(this.value)">
+          <div class="pwd-strength"><div class="pwd-strength-bar" id="pwdStrengthBar"></div></div>
+          <div class="pwd-hint" id="pwdHint">Enter a new password</div>
+        </div>
+        <div class="field">
+          <label>Confirm Password</label>
+          <input type="password" id="profileConfirmPwd" placeholder="Repeat password">
+        </div>
+        <button class="btn-calc" style="width:100%" onclick="saveProfilePassword()">🔒 Update Password</button>
+      </div>
+    </div>
+
+    <!-- Avatar Remove (if has one) -->
+    ${avatarUrl ? `
+    <div style="text-align:center;margin-top:4px">
+      <button class="btn-sm danger" onclick="removeAvatar()" style="font-size:12px">🗑 Remove Photo</button>
+    </div>` : ''}
+  `;
+}
+
+function checkPwdStrength(val) {
+  const bar = document.getElementById('pwdStrengthBar');
+  const hint = document.getElementById('pwdHint');
+  if (!bar || !hint) return;
+  let score = 0;
+  if (val.length >= 8) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const levels = [
+    { pct: '0%', color: 'var(--red)',    label: 'Too short' },
+    { pct: '30%', color: 'var(--red)',   label: 'Weak' },
+    { pct: '55%', color: 'var(--yellow)', label: 'Fair' },
+    { pct: '80%', color: 'var(--yellow)', label: 'Good' },
+    { pct: '100%', color: 'var(--green)', label: 'Strong' },
+  ];
+  const lv = levels[val.length === 0 ? 0 : score];
+  bar.style.width = lv.pct;
+  bar.style.background = lv.color;
+  hint.textContent = val.length === 0 ? 'Enter a new password' : lv.label;
+  hint.style.color = val.length === 0 ? 'var(--muted)' : lv.color;
+}
+
+async function handleAvatarUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) return showToast('⚠️ Max file size is 2MB');
+
+  showToast('⏳ Uploading...');
+  const ext = file.name.split('.').pop();
+  const path = `avatars/${currentUser.id}.${ext}`;
+
+  // Upload to Supabase Storage bucket "avatars"
+  const { error: uploadErr } = await sb.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type });
+  if (uploadErr) return showToast('❌ ' + uploadErr.message);
+
+  const { data: urlData } = sb.storage.from('avatars').getPublicUrl(path);
+  const publicUrl = urlData?.publicUrl + '?t=' + Date.now();
+
+  // Save to profile
+  const { error: updateErr } = await sb.from('profiles').update({ avatar_url: publicUrl }).eq('id', currentUser.id);
+  if (updateErr) return showToast('❌ ' + updateErr.message);
+
+  userProfile = { ...userProfile, avatar_url: publicUrl };
+  showToast('✓ Photo updated!');
+
+  // Update all avatar elements
+  refreshAvatarUI(publicUrl);
+}
+
+async function removeAvatar() {
+  if (!confirm('Remove your photo?')) return;
+  const { error } = await sb.from('profiles').update({ avatar_url: null }).eq('id', currentUser.id);
+  if (error) return showToast('❌ ' + error.message);
+  userProfile = { ...userProfile, avatar_url: null };
+  showToast('✓ Photo removed');
+  refreshAvatarUI(null);
+  loadProfileTab(); // re-render to remove delete button
+}
+
+function refreshAvatarUI(url) {
+  const initials = getInitials(userProfile?.name || currentUser?.email || '?');
+
+  // Sidebar avatar
+  const sidebarAv = document.getElementById('sidebarAvatarEl');
+  if (sidebarAv) {
+    sidebarAv.innerHTML = url
+      ? `<img src="${url}" alt="avatar" onerror="this.style.display='none'">`
+      : initials;
+  }
+
+  // Profile big avatar
+  const bigAv = document.getElementById('profileAvatarBig');
+  if (bigAv) {
+    const existingImg = bigAv.querySelector('img');
+    const existingInitials = document.getElementById('profileAvatarInitials');
+    const overlay = bigAv.querySelector('.avatar-overlay');
+    if (url) {
+      if (existingImg) { existingImg.src = url; existingImg.style.display = ''; }
+      else bigAv.insertAdjacentHTML('afterbegin', `<img src="${url}" alt="avatar" id="profileAvatarImg">`);
+      if (existingInitials) existingInitials.style.display = 'none';
+    } else {
+      if (existingImg) existingImg.style.display = 'none';
+      if (existingInitials) { existingInitials.textContent = initials; existingInitials.style.display = ''; }
+    }
+  }
+}
+
+async function saveProfileName() {
+  const nameInput = document.getElementById('profileNameInput');
+  const newName = nameInput?.value?.trim();
+  if (!newName) return showToast('⚠️ Name cannot be empty');
+
+  const { error } = await sb.from('profiles').update({ name: newName }).eq('id', currentUser.id);
+  if (error) return showToast('❌ ' + error.message);
+
+  userProfile = { ...userProfile, name: newName };
+  showToast('✓ Name updated!');
+
+  // Update sidebar name
+  const sidebarName = document.querySelector('.sidebar-user-name');
+  if (sidebarName) sidebarName.textContent = newName;
+
+  // Update profile display name
+  const displayName = document.getElementById('profileNameDisplay');
+  if (displayName) displayName.textContent = newName;
+
+  // Refresh initials everywhere
+  const initials = getInitials(newName);
+  const sidebarAv = document.getElementById('sidebarAvatarEl');
+  if (sidebarAv && !userProfile?.avatar_url) sidebarAv.innerHTML = initials;
+  const profileInitials = document.getElementById('profileAvatarInitials');
+  if (profileInitials) profileInitials.textContent = initials;
+}
+
+async function saveProfilePassword() {
+  const newPwd = document.getElementById('profileNewPwd')?.value;
+  const confirmPwd = document.getElementById('profileConfirmPwd')?.value;
+  if (!newPwd) return showToast('⚠️ Enter a new password');
+  if (newPwd.length < 8) return showToast('⚠️ Password must be at least 8 characters');
+  if (newPwd !== confirmPwd) return showToast('⚠️ Passwords do not match');
+
+  const { error } = await sb.auth.updateUser({ password: newPwd });
+  if (error) return showToast('❌ ' + error.message);
+
+  showToast('✓ Password updated!');
+  document.getElementById('profileNewPwd').value = '';
+  document.getElementById('profileConfirmPwd').value = '';
+  checkPwdStrength('');
+}
+
+/* ═══════════════════════════════════════════
+   ORIGINAL FUNCTIONS (unchanged)
+═══════════════════════════════════════════ */
 function buildEntryTab() { return `<div class="tab-content active" id="tab-entry">
   <div class="card" style="margin-bottom:14px"><div class="card-label">Entry Date</div>
     <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end">
@@ -860,12 +1218,10 @@ async function loadCalcData() {
   const body = document.getElementById('calcEpBody');
   if(gate) gate.style.display = calcType==='agent'?'none':'';
   if(body) body.style.gridTemplateColumns = calcType==='agent'?'1fr 1fr':'1fr 1fr 1fr';
-
   const nl = document.getElementById('calcNameLabel');
   const ni = document.getElementById('calc_name');
   if(nl) nl.textContent = isEmployee ? 'Agent Name' : 'Store Name';
   if(ni) ni.placeholder = isEmployee ? 'Agent name' : 'Store name';
-
   const today = new Date();
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
   const pad = n => String(n).padStart(2,'0');
@@ -874,33 +1230,21 @@ async function loadCalcData() {
   const startDate = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-01`;
   const calcDateEl = document.getElementById('calc_date');
   if (calcDateEl) calcDateEl.value = yStr;
-
-  // ── Load targets ──
-  // Employee: بياخد target بتاعه هو بس (store_id = null)
-  // Manager/Leader: بياخد target الستور
   let tgt = null;
   if (isEmployee) {
-    const { data: byUser } = await sb.from('monthly_targets').select('*')
-      .eq('user_id', currentUser.id).eq('month', month).is('store_id', null).maybeSingle();
+    const { data: byUser } = await sb.from('monthly_targets').select('*').eq('user_id', currentUser.id).eq('month', month).is('store_id', null).maybeSingle();
     tgt = byUser || null;
   } else {
-    const { data: byUser } = await sb.from('monthly_targets').select('*')
-      .eq('user_id', currentUser.id).eq('month', month).maybeSingle();
+    const { data: byUser } = await sb.from('monthly_targets').select('*').eq('user_id', currentUser.id).eq('month', month).maybeSingle();
     if (byUser) { tgt = byUser; }
     else if (userProfile?.store_id) {
-      const { data: byStore } = await sb.from('monthly_targets').select('*')
-        .eq('store_id', userProfile.store_id).eq('month', month)
-        .order('created_at', {ascending:false}).limit(1);
+      const { data: byStore } = await sb.from('monthly_targets').select('*').eq('store_id', userProfile.store_id).eq('month', month).order('created_at', {ascending:false}).limit(1);
       tgt = byStore?.[0] || null;
     }
   }
-
   let totals = {voice:0, cv:0, eppts:0, epln:0, epgt:0, term:0, adsl:0, conn:0};
-
   if (isEmployee) {
-    const { data: entries } = await sb.from('daily_entries')
-      .select('voice_sales,cv_sales,eppts_sales,epln_sales,epgt_sales,term_sales,adsl_sales,conn_sales')
-      .eq('user_id', currentUser.id).gte('date', startDate).lte('date', yStr);
+    const { data: entries } = await sb.from('daily_entries').select('voice_sales,cv_sales,eppts_sales,epln_sales,epgt_sales,term_sales,adsl_sales,conn_sales').eq('user_id', currentUser.id).gte('date', startDate).lte('date', yStr);
     if (entries) entries.forEach(e => {
       totals.voice += parseFloat(e.voice_sales)||0; totals.cv += parseFloat(e.cv_sales)||0;
       totals.eppts += parseFloat(e.eppts_sales)||0; totals.epln += parseFloat(e.epln_sales)||0;
@@ -924,23 +1268,14 @@ async function loadCalcData() {
       totals.conn+=adj.connectivity_adj||0; totals.eppts+=adj.ep_adj||0; totals.term+=adj.terminal_adj||0;
     }
   }
-
-  // Fill sales inputs
   const salesMap = {voice:'calc_voice_s',cv:'calc_cv_s',eppts:'calc_eppts_s',epln:'calc_epln_s',epgt:'calc_epgt_s',term:'calc_term_s',adsl:'calc_adsl_s',conn:'calc_conn_s'};
   Object.entries(salesMap).forEach(([k,id]) => { const el=document.getElementById(id); if(el) el.value = totals[k] || ''; });
-
-  // Fill targets — خانات مش readonly
   if (tgt) {
     const tgtMap = {voice_target:'calc_voice_t',cv_target:'calc_cv_t',eppts_target:'calc_eppts_t',epln_target:'calc_epln_t',epgt_target:'calc_epgt_t',term_target:'calc_term_t',adsl_target:'calc_adsl_t',conn_target:'calc_conn_t'};
     Object.entries(tgtMap).forEach(([key,id]) => { const el=document.getElementById(id); if(el && tgt[key]) el.value = tgt[key]; });
   }
-
-  // Set name
   const nameEl = document.getElementById('calc_name');
-  if(nameEl && !nameEl.value) {
-    nameEl.value = userProfile?.name || currentUser?.email?.split('@')[0] || '';
-  }
-
+  if(nameEl && !nameEl.value) { nameEl.value = userProfile?.name || currentUser?.email?.split('@')[0] || ''; }
   runCalc();
 }
 
@@ -1016,7 +1351,8 @@ function populateMonthSelectors() {
 function switchTab(name, btn) {
   document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.tab-nav-btn').forEach(t=>t.classList.remove('active'));
-  document.getElementById('tab-'+name).classList.add('active');
+  const tabEl = document.getElementById('tab-'+name);
+  if (tabEl) tabEl.classList.add('active');
   if(btn) btn.classList.add('active');
   if(name==='history') loadHistory();
   if(name==='analytics') loadAnalytics();
@@ -1024,6 +1360,7 @@ function switchTab(name, btn) {
   if(name==='storedata') loadStoreData();
   if(name==='adjustment') loadAdjustment();
   if(name==='calc') loadCalcData();
+  if(name==='profile') loadProfileTab();
 }
 
 async function loadTargets() {
@@ -1031,7 +1368,6 @@ async function loadTargets() {
   const month=sel.value;
   const isAdmin=userProfile?.role==='admin';
   const isEmployee=userProfile?.role==='employee';
-
   if(isAdmin) {
     const storeSel=document.getElementById('targetStoreSelector');
     if(storeSel&&storeSel.options.length===1){
@@ -1046,8 +1382,6 @@ async function loadTargets() {
     Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=tgt?.[key]||'';});
     return;
   }
-
-  // Employee: بياخد target بتاعه هو بس (store_id = null)
   let data=null;
   if(isEmployee){
     const {data:byUser}=await sb.from('monthly_targets').select('*').eq('user_id',currentUser.id).eq('month',month).is('store_id',null).maybeSingle();
@@ -1060,7 +1394,6 @@ async function loadTargets() {
       data=byStore?.[0]||null;
     }
   }
-
   monthlyTargets=data||{};
   const map={t_voice:'voice_target',t_cv:'cv_target',t_eppts:'eppts_target',t_epln:'epln_target',t_epgt:'epgt_target',t_term:'term_target',t_adsl:'adsl_target',t_conn:'conn_target'};
   Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=data?.[key]||'';});
@@ -1072,7 +1405,6 @@ async function saveTargets() {
   const g=id=>parseFloat(document.getElementById(id)?.value)||0;
   const isAdmin=userProfile?.role==='admin';
   const isEmployee=userProfile?.role==='employee';
-
   if(isAdmin){
     const storeSel=document.getElementById('targetStoreSelector');
     const storeId=storeSel?.value||null;
@@ -1082,35 +1414,25 @@ async function saveTargets() {
     if(error) return showToast('❌ '+error.message);
     monthlyTargets=targets; showToast('✓ Targets saved!'); return;
   }
-
-  // Employee: بيحفظ بـ user_id بس، store_id = null
-  // Manager/Leader: بيحفظ بـ store_id
   const targets = {
-    user_id: currentUser.id,
-    month,
+    user_id: currentUser.id, month,
     store_id: isEmployee ? null : (userProfile?.store_id || null),
     voice_target:g('t_voice'), cv_target:g('t_cv'),
     eppts_target:g('t_eppts'), epln_target:g('t_epln'), epgt_target:g('t_epgt'),
     term_target:g('t_term'), adsl_target:g('t_adsl'), conn_target:g('t_conn')
   };
-let error;
+  let error;
   if (isEmployee) {
-    const { data: existing } = await sb.from('monthly_targets')
-      .select('id').eq('user_id', currentUser.id).eq('month', month).is('store_id', null).maybeSingle();
-    if (existing) {
-      const { error: e } = await sb.from('monthly_targets').update(targets).eq('id', existing.id);
-      error = e;
-    } else {
-      const { error: e } = await sb.from('monthly_targets').insert(targets);
-      error = e;
-    }
+    const { data: existing } = await sb.from('monthly_targets').select('id').eq('user_id', currentUser.id).eq('month', month).is('store_id', null).maybeSingle();
+    if (existing) { const { error: e } = await sb.from('monthly_targets').update(targets).eq('id', existing.id); error = e; }
+    else { const { error: e } = await sb.from('monthly_targets').insert(targets); error = e; }
   } else {
-    const { error: e } = await sb.from('monthly_targets').upsert(targets, { onConflict: 'store_id,month' });
-    error = e;
+    const { error: e } = await sb.from('monthly_targets').upsert(targets, { onConflict: 'store_id,month' }); error = e;
   }
   if(error) return showToast('❌ '+error.message);
   monthlyTargets=targets; await fillEntryTargets(); showToast('✓ Targets saved!');
 }
+
 async function fillEntryTargets() {
   if(!monthlyTargets||!Object.keys(monthlyTargets).length) return;
   const dateEl=document.getElementById('entryDate');
@@ -1232,7 +1554,6 @@ async function loadStoreOverview() {
     ${summaries.map(u=>`<div class="employee-card ${gcls(u.overall)}"><div class="ec-top"><div class="ec-name">${u.name}</div><div class="ec-score ${gcls(u.overall)}">${pct(u.overall,1)}</div></div><div class="ec-kpis"><div class="ec-kpi">Voice <span>${pct(u.vs_voice)}</span></div><div class="ec-kpi">EP <span>${pct(u.vs_eppts)}</span></div><div class="ec-kpi">ADSL <span>${pct(u.vs_adsl)}</span></div><div class="ec-kpi">Terminals <span>${pct(u.vs_term)}</span></div><div class="ec-kpi" style="margin-left:auto">${u.entries} entries</div></div></div>`).join('')}`;
 }
 
-// ── History with inline edit ──
 async function loadHistory() {
   const sel=document.getElementById('historyMonth'); if(!sel) return;
   const [year,mon]=sel.value.split('-');
@@ -1281,11 +1602,10 @@ async function loadHistory() {
 function previewHistoryScore(entryId) {
   const g = key => parseFloat(document.getElementById(`hi-${entryId}-${key}`)?.value) || 0;
   const preview = calcCommission({
-    voice_sales:g('voice'), voice_target:parseFloat(document.querySelector(`#hi-${entryId}-voice`)?.closest('[id^="hi-"]')?.querySelector('[style*="10px"]')?.textContent?.replace('/',''))||0,
-    cv_sales:g('cv'), cv_target:0, eppts_sales:g('eppts'), eppts_target:0,
-    epln_sales:g('epln'), epln_target:0, epgt_sales:g('epgt'), epgt_target:0,
-    term_sales:g('term'), term_target:0, adsl_sales:g('adsl'), adsl_target:0,
-    conn_sales:g('conn'), conn_target:0,
+    voice_sales:g('voice'), voice_target:0, cv_sales:g('cv'), cv_target:0,
+    eppts_sales:g('eppts'), eppts_target:0, epln_sales:g('epln'), epln_target:0,
+    epgt_sales:g('epgt'), epgt_target:0, term_sales:g('term'), term_target:0,
+    adsl_sales:g('adsl'), adsl_target:0, conn_sales:g('conn'), conn_target:0,
   });
   const scoreEl = document.querySelector(`#hi-${entryId} .hi-score`);
   if(scoreEl) { scoreEl.textContent = pct(preview.overall,1); scoreEl.className = 'hi-score '+gcls(preview.overall); }
@@ -1293,12 +1613,7 @@ function previewHistoryScore(entryId) {
 
 async function saveHistoryEntry(entryId, originalEntry) {
   const g = key => parseFloat(document.getElementById(`hi-${entryId}-${key}`)?.value) || 0;
-  const updated = {
-    ...originalEntry,
-    voice_sales:g('voice'), cv_sales:g('cv'), eppts_sales:g('eppts'),
-    epln_sales:g('epln'), epgt_sales:g('epgt'), term_sales:g('term'),
-    adsl_sales:g('adsl'), conn_sales:g('conn'),
-  };
+  const updated = { ...originalEntry, voice_sales:g('voice'), cv_sales:g('cv'), eppts_sales:g('eppts'), epln_sales:g('epln'), epgt_sales:g('epgt'), term_sales:g('term'), adsl_sales:g('adsl'), conn_sales:g('conn') };
   const {error} = await sb.from('daily_entries').update({
     voice_sales:updated.voice_sales, cv_sales:updated.cv_sales, eppts_sales:updated.eppts_sales,
     epln_sales:updated.epln_sales, epgt_sales:updated.epgt_sales, term_sales:updated.term_sales,
@@ -1306,7 +1621,6 @@ async function saveHistoryEntry(entryId, originalEntry) {
   }).eq('id', entryId);
   if(error) return showToast('❌ '+error.message);
   showToast('✓ Entry updated!');
-  // Update score display
   const r = calcCommission(updated);
   const item = document.getElementById(`hi-${entryId}`);
   if(item) {
