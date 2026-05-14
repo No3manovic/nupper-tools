@@ -489,6 +489,18 @@
   </div>
 </div>
 
+<!-- ── MODAL: Confirm Activate ── -->
+<div class="modal-overlay" id="modalActivate" onclick="closeModalOnOverlay(event,'modalActivate')">
+  <div class="modal">
+    <div class="modal-title">Activate Number</div>
+    <p class="alert-msg" id="activateMsg"></p>
+    <div class="modal-buttons">
+      <button class="btn-confirm" style="background:#10b981" onclick="confirmActivate()">✅ Activate</button>
+      <button class="btn-cancel" onclick="closeModal('modalActivate')">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <!-- Toast -->
 <div class="toast" id="toast"></div>
 
@@ -905,7 +917,9 @@ async function confirmReserve() {
   }
 }
 
-async function doActivate(id) {
+let activateTarget = null;
+
+function doActivate(id) {
   const item = allNumbers.find(n=>n.id===id);
   if (!item) return;
   const profile = window._rpmProfile || {};
@@ -913,18 +927,30 @@ async function doActivate(id) {
   const storeName = profile?.stores?.name || profile?.store_name || '';
   const userVal = `${userName} — ${storeName}`;
   if (item.reserved_by !== userVal) { showAlert('You can only activate numbers you reserved.'); return; }
-  if (!window.confirm(`Activate ${item.number}?`)) return;
+  activateTarget = id;
+  document.getElementById('activateMsg').textContent = `Activate ${item.number}?`;
+  openModal('modalActivate');
+}
+
+async function confirmActivate() {
+  if (!activateTarget) return;
+  const item = allNumbers.find(n=>n.id===activateTarget);
+  if (!item) return;
+  const profile = window._rpmProfile || {};
+  const userVal = `${profile.name||''} — ${profile?.stores?.name||profile?.store_name||''}`;
+  closeModal('modalActivate');
   const { error } = await sb.from('mobile_numbers').update({
     status: 'activated', updated_at: new Date().toISOString()
-  }).eq('id', id);
+  }).eq('id', activateTarget);
   if (!error) {
-    allNumbers = allNumbers.map(n => n.id===id ? {...n, status:'activated'} : n);
+    allNumbers = allNumbers.map(n => n.id===activateTarget ? {...n, status:'activated'} : n);
     applyFilters();
     await logActivity(`Activated`, item.number, userVal);
     showToast('✅ Activated!');
   } else {
     showToast('❌ Something went wrong.', 'error');
   }
+  activateTarget = null;
 }
 
 async function openHistory(id) {
