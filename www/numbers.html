@@ -867,7 +867,13 @@ async function confirmReserve() {
     const fresh = allNumbers.find(n=>n.id===reserveTarget);
     if (fresh?.status==='reserved') { closeModal('modalReserve'); showAlert(`Just reserved by "${fresh.reserved_by}".`); return; }
     const { error } = await sb.from('mobile_numbers').update({ status:'reserved', reserved_by:val, updated_by:val, updated_at:new Date().toISOString() }).eq('id', reserveTarget);
-    if (!error) { await logActivity(`Reserved by ${val}`, fresh.number, val); closeModal('modalReserve'); showToast('✅ Reserved successfully!'); }
+    if (!error) {
+      allNumbers = allNumbers.map(n => n.id===reserveTarget ? {...n, status:'reserved', reserved_by:val} : n);
+      applyFilters();
+      await logActivity(`Reserved by ${val}`, fresh.number, val);
+      closeModal('modalReserve');
+      showToast('✅ Reserved successfully!');
+    }
     else { closeModal('modalReserve'); showToast('Something went wrong.', 'error'); }
   } else {
     // Bulk
@@ -876,10 +882,15 @@ async function confirmReserve() {
       const item = allNumbers.find(n=>n.id===id); if (!item) continue;
       if (item.status==='reserved') { skipped.push(`${item.number} (by "${item.reserved_by}")`); continue; }
       const { error } = await sb.from('mobile_numbers').update({ status:'reserved', reserved_by:val, updated_by:val, updated_at:new Date().toISOString() }).eq('id', id);
-      if (!error) { await logActivity(`Bulk Reserved by ${val}`, item.number, val); success.push(item.number); }
+      if (!error) {
+        allNumbers = allNumbers.map(n => n.id===id ? {...n, status:'reserved', reserved_by:val} : n);
+        await logActivity(`Bulk Reserved by ${val}`, item.number, val);
+        success.push(item.number);
+      }
       else skipped.push(`${item.number} (error)`);
     }
     selected.clear();
+    applyFilters();
     closeModal('modalReserve');
     showBulkResult(success, skipped);
   }
