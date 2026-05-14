@@ -675,9 +675,9 @@ function renderCards() {
              </div>`
           : item.status==='activated'
                     ? `<span class="activated-label">✅ Activated</span>`
-                    : item.status==='reserved'
-                    ? `<button class="btn-reserve-card" style="background:rgba(61,214,140,0.1);color:#10b981;border-color:rgba(61,214,140,0.25)" onclick="event.stopPropagation();doActivate('${item.id}')">Activate</button>`
-                    : '')
+                    : item.status==='reserved' && (() => { const p=window._rpmProfile||{}; return item.reserved_by===`${p.name||''} — ${p?.stores?.name||p?.store_name||''}`; })()
+                              ? `<button class="btn-reserve-card" style="background:rgba(61,214,140,0.1);color:#10b981;border-color:rgba(61,214,140,0.25)" onclick="event.stopPropagation();doActivate('${item.id}')">Activate</button>`
+                              : '')
       : '';
     return `
       <div class="card ${bulkMode?'selectable':''} ${isSelected?'selected':''}" data-id="${item.id}" onclick="cardClick('${item.id}')">
@@ -891,13 +891,19 @@ async function confirmReserve() {
 async function doActivate(id) {
   const item = allNumbers.find(n=>n.id===id);
   if (!item) return;
+  const profile = window._rpmProfile || {};
+  const userName = profile.name || '';
+  const storeName = profile?.stores?.name || profile?.store_name || '';
+  const userVal = `${userName} — ${storeName}`;
+  if (item.reserved_by !== userVal) { showAlert('You can only activate numbers you reserved.'); return; }
+  if (!window.confirm(`Activate ${item.number}?`)) return;
   const { error } = await sb.from('mobile_numbers').update({
     status: 'activated', updated_at: new Date().toISOString()
   }).eq('id', id);
   if (!error) {
     allNumbers = allNumbers.map(n => n.id===id ? {...n, status:'activated'} : n);
     applyFilters();
-    await logActivity(`Activated`, item.number, item.number);
+    await logActivity(`Activated`, item.number, userVal);
     showToast('✅ Activated!');
   } else {
     showToast('❌ Something went wrong.', 'error');
