@@ -807,10 +807,11 @@ function openReserve(id) {
   reserveTarget = id;
   document.getElementById('modalReserveTitle').textContent = `Reserve — ${item.number}`;
   const profile = window._rpmProfile || {};
+  const storeName = profile?.stores?.name || profile?.store_name || '';
   document.getElementById('reserveName').value = profile.name || '';
   document.getElementById('reserveName').readOnly = !!(profile.name);
-  document.getElementById('reserveStore').value = profile.store_name || '';
-  document.getElementById('reserveStore').disabled = !!(profile.store_name);
+  document.getElementById('reserveStore').value = storeName;
+  document.getElementById('reserveStore').disabled = !!(storeName);
   document.getElementById('reservePreview').style.display = 'none';
   document.getElementById('btnConfirmReserve').disabled = true;
   updatePreview();
@@ -823,10 +824,11 @@ function openBulkReserve() {
   reserveTarget = null;
   document.getElementById('modalReserveTitle').textContent = `Bulk Reserve (${selected.size} numbers)`;
   const profile = window._rpmProfile || {};
+  const storeName = profile?.stores?.name || profile?.store_name || '';
   document.getElementById('reserveName').value = profile.name || '';
   document.getElementById('reserveName').readOnly = !!(profile.name);
-  document.getElementById('reserveStore').value = profile.store_name || '';
-  document.getElementById('reserveStore').disabled = !!(profile.store_name);
+  document.getElementById('reserveStore').value = storeName;
+  document.getElementById('reserveStore').disabled = !!(storeName);
   document.getElementById('reservePreview').style.display = 'none';
   document.getElementById('btnConfirmReserve').disabled = true;
   updatePreview();
