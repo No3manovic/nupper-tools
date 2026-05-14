@@ -690,7 +690,7 @@ function renderCards() {
       : `<span class="muted">No reservation</span>`;
     const action = !bulkMode
       ? (item.status==='available'
-          ? `<button class="btn-reserve-card" onclick="openReserve('${item.id}')">Reserve</button>`
+          ? `<button class="btn-reserve-card" onclick="event.stopPropagation();openReserve('${item.id}')">Reserve</button>`
           : item.status==='activated'
                     ? `<span class="activated-label">✅ Activated</span>`
                     : item.status==='reserved' && (() => { const p=window._rpmProfile||{}; return item.reserved_by===`${p.name||''} — ${p?.stores?.name||p?.store_name||''}`; })()
