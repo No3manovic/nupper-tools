@@ -351,8 +351,16 @@ function buildUI(role, perms) {
     loadEntryForDate();
   }
 
-  // Inject sidebar avatar after RPMAuth.buildSidebar runs
   injectSidebarAvatar();
+
+  if (window.location.hash === '#profile') {
+    setTimeout(() => {
+      const btn = [...document.querySelectorAll('.tab-nav-btn')].find(b => b.textContent.includes('Profile'));
+      switchTab('profile', btn);
+      loadProfileTab();
+      window.location.hash = '';
+    }, 300);
+  }
 }
 
 function injectSidebarAvatar() {
@@ -400,7 +408,8 @@ async function loadProfileTab() {
   const name    = userProfile?.name || '';
   const email   = currentUser?.email || '';
   const role    = userProfile?.role || '';
-  const store   = userProfile?.store_name || '';
+  const roleLabel = role === 'employee' ? 'Agent' : role === 'branch' ? 'Store' : role.charAt(0).toUpperCase() + role.slice(1);
+  const store = userProfile?.stores?.name || userProfile?.store_name || '';
   const initials = getInitials(name || email);
   const avatarUrl = userProfile?.avatar_url || '';
 
@@ -428,7 +437,7 @@ async function loadProfileTab() {
         </div>
         <div style="font-size:11px;color:var(--muted);margin-top:8px">Click to change photo</div>
         <div class="profile-name-display" id="profileNameDisplay">${name || email}</div>
-        <span class="profile-role-badge" style="background:${roleBg};color:${roleColor};border:1px solid ${roleColor}20">${role}</span>
+        <span class="profile-role-badge" style="background:${roleBg};color:${roleColor};border:1px solid ${roleColor}20">${roleLabel}</span>
       </div>
 
       <!-- Info Row -->
@@ -1401,6 +1410,8 @@ function populateMonthSelectors() {
 function switchTab(name, btn) {
   document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.tab-nav-btn').forEach(t=>t.classList.remove('active'));
+  const tabsNav = document.getElementById('tabsNav');
+  if (tabsNav) tabsNav.style.display = name === 'profile' ? 'none' : '';
   const tabEl = document.getElementById('tab-'+name);
   if (tabEl) tabEl.classList.add('active');
   if(btn) btn.classList.add('active');

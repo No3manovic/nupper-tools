@@ -501,11 +501,11 @@ let bulkMode     = false;
 let selected     = new Set();
 let reserveTarget = null; // null = bulk, id = single
 
-// ── Init ──────────────────────────────────────────────────────────────────
 (async () => {
   const ctx = await RPMAuth.init('numbers');
   if (!ctx) return;
   RPMAuth.buildSidebar('numbers');
+  window._rpmProfile = ctx.profile;
   await loadNumbers();
   subscribeRealtime();
 })();
@@ -799,7 +799,6 @@ async function handleShare() {
   }
 }
 
-// ── Reserve ────────────────────────────────────────────────────────────────
 function openReserve(id) {
   const item = allNumbers.find(n=>n.id===id);
   if (!item) return;
@@ -807,10 +806,14 @@ function openReserve(id) {
   if (item.status==='activated') { showAlert('This number is already activated.'); return; }
   reserveTarget = id;
   document.getElementById('modalReserveTitle').textContent = `Reserve — ${item.number}`;
-  document.getElementById('reserveName').value = '';
-  document.getElementById('reserveStore').value = '';
+  const profile = window._rpmProfile || {};
+  document.getElementById('reserveName').value = profile.name || '';
+  document.getElementById('reserveName').readOnly = !!(profile.name);
+  document.getElementById('reserveStore').value = profile.store_name || '';
+  document.getElementById('reserveStore').disabled = !!(profile.store_name);
   document.getElementById('reservePreview').style.display = 'none';
   document.getElementById('btnConfirmReserve').disabled = true;
+  updatePreview();
   openModal('modalReserve');
   setTimeout(() => document.getElementById('reserveName').focus(), 100);
 }
@@ -819,10 +822,14 @@ function openBulkReserve() {
   if (!selected.size) return;
   reserveTarget = null;
   document.getElementById('modalReserveTitle').textContent = `Bulk Reserve (${selected.size} numbers)`;
-  document.getElementById('reserveName').value = '';
-  document.getElementById('reserveStore').value = '';
+  const profile = window._rpmProfile || {};
+  document.getElementById('reserveName').value = profile.name || '';
+  document.getElementById('reserveName').readOnly = !!(profile.name);
+  document.getElementById('reserveStore').value = profile.store_name || '';
+  document.getElementById('reserveStore').disabled = !!(profile.store_name);
   document.getElementById('reservePreview').style.display = 'none';
   document.getElementById('btnConfirmReserve').disabled = true;
+  updatePreview();
   openModal('modalReserve');
   setTimeout(() => document.getElementById('reserveName').focus(), 100);
 }

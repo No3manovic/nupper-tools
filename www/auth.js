@@ -268,7 +268,7 @@ const RPMAuth = (() => {
       <div class="rpm-sidebar-logo">
         <div class="rpm-sidebar-logo-text">⚡ RPM</div>
       </div>
-      <div class="rpm-sidebar-user" onclick="if(typeof switchTab==='function')switchTab('profile',null)" style="cursor:pointer;text-align:center;padding:16px 12px;">
+      <div class="rpm-sidebar-user" onclick="if(typeof switchTab==='function'){switchTab('profile',null);}else{window.location.href='dashboard.html#profile';}" style="cursor:pointer;text-align:center;padding:16px 12px;">
         <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#f7c34f,#c9922a);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#0a0a0a;margin:0 auto 8px;overflow:hidden;border:2px solid rgba(247,195,79,0.3)" id="sidebarAvatarEl">
           ${_profile?.avatar_url ? `<img src="${_profile.avatar_url}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">` : `<img src="${_profile?.gender === 'F' ? 'https://sipudzdeouzqjigyoazg.supabase.co/storage/v1/object/public/avatars/F.png' : 'https://sipudzdeouzqjigyoazg.supabase.co/storage/v1/object/public/avatars/M.png'}" style="width:100%;height:100%;object-fit:cover">`}
         </div>

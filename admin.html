@@ -1216,13 +1216,26 @@ async function handleShare(){
   else{try{await navigator.clipboard.writeText(nums);showToast('📋 Copied!');}catch{showToast('Could not copy.');}}
 }
 
-function exportCSV(){
+async function exportCSV(){
   const esc=v=>`"${String(v).replace(/"/g,'""')}"`;
   const rows=allNumbers.map(n=>[n.number,n.store||'',n.status,n.reserved_by||'',n.hidden?'Yes':'No',fmtDate(n.created_at),fmtDate(n.updated_at),n.updated_by||'']);
   const csv=[['Number','Store','Status','Reserved By','Hidden','Created At','Updated At','Updated By'],...rows].map(r=>r.map(esc).join(',')).join('\n');
-  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
-  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`numbers_${Date.now()}.csv`;a.click();URL.revokeObjectURL(url);
-  showToast('📥 Exported!');
+  const isNative=!!(window.Capacitor?.isNativePlatform?.());
+  if(isNative&&window.Capacitor?.Plugins?.Filesystem&&window.Capacitor?.Plugins?.Share){
+    const{Filesystem,Share}=window.Capacitor.Plugins;
+    try{
+      const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+      const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onloadend=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob);});
+      await Filesystem.writeFile({path:'numbers.csv',data:base64,directory:'CACHE',recursive:true});
+      const uriResult=await Filesystem.getUri({path:'numbers.csv',directory:'CACHE'});
+      await Share.share({title:'Mobile Numbers',url:uriResult.uri,dialogTitle:'Share CSV'});
+      showToast('📤 Shared!');
+    }catch(e){console.error('Export failed:',e);showToast('❌ Export failed');}
+  } else {
+    const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`numbers_${Date.now()}.csv`;a.click();URL.revokeObjectURL(url);
+    showToast('📥 Exported!');
+  }
 }
 
 async function handleImport(e){
