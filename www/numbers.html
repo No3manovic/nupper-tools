@@ -480,6 +480,15 @@
   </div>
 </div>
 
+<!-- ── MODAL: Number History ── -->
+<div class="modal-overlay" id="modalHistory" onclick="closeModalOnOverlay(event,'modalHistory')">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-title" id="historyModalTitle">Number History</div>
+    <div id="historyModalContent" style="max-height:400px;overflow-y:auto;margin-top:12px"></div>
+    <button class="btn-ok" onclick="closeModal('modalHistory')">Close</button>
+  </div>
+</div>
+
 <!-- Toast -->
 <div class="toast" id="toast"></div>
 
@@ -677,7 +686,7 @@ function renderCards() {
                               : '')
       : '';
     return `
-      <div class="card ${bulkMode?'selectable':''} ${isSelected?'selected':''}" data-id="${item.id}" onclick="cardClick('${item.id}')">
+      <div class="card ${bulkMode?'selectable':''} ${isSelected?'selected':''}" data-id="${item.id}" onclick="${bulkMode?`cardClick('${item.id}')`:`openHistory('${item.id}')`}">
         <div class="card-header">
           <div class="card-number-wrap">
             ${checkHTML}
@@ -916,6 +925,26 @@ async function doActivate(id) {
   } else {
     showToast('❌ Something went wrong.', 'error');
   }
+}
+
+async function openHistory(id) {
+  const item = allNumbers.find(n=>n.id===id);
+  if (!item) return;
+  document.getElementById('historyModalTitle').textContent = `📋 ${item.number}`;
+  document.getElementById('historyModalContent').innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted)">Loading...</div>`;
+  openModal('modalHistory');
+  const { data: logs } = await sb.from('numbers_activity_log').select('*').eq('number', item.number).order('at', {ascending:false});
+  if (!logs || !logs.length) {
+    document.getElementById('historyModalContent').innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted)">No history found.</div>`;
+    return;
+  }
+  document.getElementById('historyModalContent').innerHTML = logs.map(log => `
+    <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px">
+      <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">${log.action}</div>
+      <div style="font-size:11px;color:var(--text-sub)">👤 ${log.by || '—'}</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">${log.at ? new Date(log.at).toLocaleString() : '—'}</div>
+    </div>
+  `).join('');
 }
 
 function showBulkResult(success, skipped) {
