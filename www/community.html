@@ -239,6 +239,7 @@ let presenceInterval = null, typingTimeout = null;
 let isTyping = false, replyTo = null;
 let selectedMembers = new Set();
 let currentCommTab = 'people';
+let chatPollInterval = null;
 
 const ONLINE_THRESHOLD = 2 * 60 * 1000;
 
@@ -471,6 +472,7 @@ async function openGroupChat(groupId) {
   showView('chat');
   await loadGroupMessages();
   subscribeGroupChat();
+  startChatPolling();
 }
 
 async function loadGroupMessages() {
@@ -530,6 +532,7 @@ async function openChat(userId) {
   updateChatOnlineStatus();
   await loadMessages();
   subscribeChat();
+  stopChatPolling();
 }
 
 async function openStoreBroadcast(storeUser) {
@@ -707,7 +710,21 @@ function showView(name) {
   document.getElementById('view-' + name).classList.add('active');
 }
 
+function startChatPolling() {
+  stopChatPolling();
+  chatPollInterval = setInterval(async () => {
+    if (!document.getElementById('view-chat').classList.contains('active')) return;
+    if (chatWith) await loadMessages();
+    else if (currentGroup) await loadGroupMessages();
+  }, 3000);
+}
+
+function stopChatPolling() {
+  if (chatPollInterval) { clearInterval(chatPollInterval); chatPollInterval = null; }
+}
+
 function showCommunity() {
+  stopChatPolling();
   if (chatChannel) { chatChannel.unsubscribe(); chatChannel = null; }
   if (typingChannel) { typingChannel.unsubscribe(); typingChannel = null; }
   isTyping = false; chatWith = null; currentGroup = null;
