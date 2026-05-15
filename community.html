@@ -336,6 +336,10 @@ function subscribeGlobal() {
         await loadMessages();
       }
     })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender_id=eq.${currentUser.id}` }, async () => {
+      const chatView = document.getElementById('view-chat').classList.contains('active');
+      if (chatView && chatWith) await loadMessages();
+    })
     .subscribe();
 }
 
