@@ -524,7 +524,12 @@ async function openChat(userId) {
   }
 
   chatWith = user; currentGroup = null;
-  await sb.from('messages').update({ read: true }).eq('sender_id', userId).eq('receiver_id', currentUser.id);
+  const { data: updatedRows, error: updateError } = await sb.from('messages')
+  .update({ read: true })
+  .eq('sender_id', userId)
+  .eq('receiver_id', currentUser.id)
+  .select('id');
+console.log('Updated rows:', updatedRows?.length, 'error:', updateError);
   
   try {
     const rc = sb.channel(`read_receipt_${userId}`);
@@ -645,11 +650,14 @@ function subscribeChat() {
     if (readReceiptChannel) readReceiptChannel.unsubscribe();
         readReceiptChannel = sb.channel(`read_receipt_${currentUser.id}`)
         .on('broadcast', { event: 'read' }, async () => {
+            console.log('✅ Read receipt received!');
             document.querySelectorAll('.msg.sent[id^="msg-"]').forEach(el => {
             localReadIds.add(el.id.replace('msg-', ''));
             });
             if (chatWith) await loadMessages();
-        }).subscribe();
+        }).subscribe((status) => {
+            console.log('readReceiptChannel status:', status);
+        });
 
   chatChannel = sb.channel(`chat_${currentUser.id}_${chatWith.id}`)
     .on('postgres_changes', {
