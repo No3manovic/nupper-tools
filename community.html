@@ -325,7 +325,16 @@ function updateSidebarBadge() {
 
 function subscribeGlobal() {
   globalChannel = sb.channel('community_global_' + currentUser.id)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${currentUser.id}` }, async () => { await loadUnreadsAndLastMsgs(); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${currentUser.id}` }, async (payload) => {
+      await loadUnreadsAndLastMsgs();
+      const m = payload.new;
+      const chatView = document.getElementById('view-chat').classList.contains('active');
+      if (chatView && chatWith && m.sender_id === chatWith.id) {
+        await sb.from('messages').update({ read: true }).eq('id', m.id);
+        document.getElementById('typingIndicator').style.display = 'none';
+        await loadMessages();
+      }
+    })
     .subscribe();
 }
 
