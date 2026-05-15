@@ -240,6 +240,7 @@ let isTyping = false, replyTo = null;
 let selectedMembers = new Set();
 let currentCommTab = 'people';
 let chatPollInterval = null;
+let readReceiptChannel = null;
 
 const ONLINE_THRESHOLD = 2 * 60 * 1000;
 
@@ -523,6 +524,17 @@ async function openChat(userId) {
 
   chatWith = user; currentGroup = null;
   await sb.from('messages').update({ read: true }).eq('sender_id', userId).eq('receiver_id', currentUser.id);
+  
+  try {
+    const rc = sb.channel(`read_receipt_${userId}`);
+    rc.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        rc.send({ type: 'broadcast', event: 'read', payload: {} });
+        setTimeout(() => rc.unsubscribe(), 1000);
+      }
+    });
+  } catch(_) {}
+
   delete unreadMap[userId];
   updateSidebarBadge();
   document.getElementById('chatWithName').textContent = chatWith.name || '—';
@@ -628,6 +640,12 @@ function subscribeChat() {
       else el.style.display = 'none';
     }).subscribe();
 
+    if (readReceiptChannel) readReceiptChannel.unsubscribe();
+    readReceiptChannel = sb.channel(`read_receipt_${currentUser.id}`)
+    .on('broadcast', { event: 'read' }, async () => {
+        await loadMessages();
+    }).subscribe();
+
   chatChannel = sb.channel(`chat_${currentUser.id}_${chatWith.id}`)
     .on('postgres_changes', {
       event: 'INSERT',
@@ -729,6 +747,7 @@ function stopChatPolling() {
 
 function showCommunity() {
   stopChatPolling();
+  if (readReceiptChannel) { readReceiptChannel.unsubscribe(); readReceiptChannel = null; } // ← ضيف هنا
   if (chatChannel) { chatChannel.unsubscribe(); chatChannel = null; }
   if (typingChannel) { typingChannel.unsubscribe(); typingChannel = null; }
   isTyping = false; chatWith = null; currentGroup = null;
