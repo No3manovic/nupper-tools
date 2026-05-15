@@ -286,7 +286,26 @@ const RPMAuth = (() => {
       </div>
     `;
 
-    document.body.insertBefore(sidebar, document.body.firstChild);
+document.body.insertBefore(sidebar, document.body.firstChild);
+
+    // Community unread badge
+    (async () => {
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session?.user) return;
+        const { data } = await sb.from('messages').select('id').eq('receiver_id', session.user.id).eq('read', false);
+        const count = data?.length || 0;
+        if (count > 0) {
+          const link = document.querySelector('.rpm-nav-btn[href="community.html"]');
+          if (link) {
+            const badge = document.createElement('span');
+            badge.style.cssText = 'background:#FF4444;color:#fff;font-size:9px;font-weight:700;border-radius:10px;padding:1px 5px;margin-left:auto';
+            badge.textContent = count > 99 ? '99+' : count;
+            link.appendChild(badge);
+          }
+        }
+      } catch(_) {}
+    })();
 
     // Push main content to the right (desktop only)
     const main = document.querySelector('.page, .main, #mainApp');
