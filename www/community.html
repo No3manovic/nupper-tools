@@ -21,8 +21,6 @@
     body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
 
     .page { position: relative; z-index: 1; padding: 24px 24px 80px; max-width: 1000px; }
-
-    /* ── VIEWS ── */
     .view { display: none; }
     .view.active { display: block; }
 
@@ -33,32 +31,33 @@
     .search-input:focus { border-color: var(--accent); }
     .search-input::placeholder { color: var(--muted); }
 
-    /* ── USERS GRID ── */
-    .users-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-    .user-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 12px; transition: border-color 0.2s; }
-    .user-card:hover { border-color: var(--border-hover); }
-    .user-card-top { display: flex; align-items: center; gap: 12px; }
-    .user-avatar { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #c9922a); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; color: #0a0a0a; flex-shrink: 0; overflow: hidden; border: 2px solid rgba(247,195,79,0.2); }
+    /* ── USERS LIST ── */
+    .users-list { display: flex; flex-direction: column; gap: 8px; }
+    .user-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.15s; }
+    .user-card:hover { border-color: var(--border-hover); background: var(--surface2); }
+    .user-card.has-unread { border-color: rgba(247,195,79,0.25); }
+    .user-avatar-wrap { position: relative; flex-shrink: 0; }
+    .user-avatar { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #c9922a); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; color: #0a0a0a; overflow: hidden; border: 2px solid rgba(247,195,79,0.2); }
     .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .unread-badge { position: absolute; top: -2px; right: -2px; background: var(--red); color: #fff; font-size: 9px; font-weight: 700; border-radius: 50%; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg); }
     .user-info { flex: 1; min-width: 0; }
     .user-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .user-store { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-last-msg { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+    .user-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+    .user-time { font-size: 10px; color: var(--muted); }
     .role-badge { display: inline-flex; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
     .role-admin    { background: rgba(247,195,79,0.12); color: var(--accent); border: 1px solid rgba(247,195,79,0.2); }
     .role-manager  { background: rgba(79,142,247,0.12); color: var(--blue); border: 1px solid rgba(79,142,247,0.2); }
     .role-employee { background: rgba(61,214,140,0.12); color: var(--green); border: 1px solid rgba(61,214,140,0.2); }
     .role-leader   { background: rgba(79,142,247,0.12); color: var(--blue); border: 1px solid rgba(79,142,247,0.2); }
     .role-store    { background: rgba(61,214,140,0.12); color: var(--green); border: 1px solid rgba(61,214,140,0.2); }
-    .btn-chat { width: 100%; padding: 9px; border-radius: 10px; background: rgba(247,195,79,0.08); border: 1px solid rgba(247,195,79,0.2); color: var(--accent); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px; }
-    .btn-chat:hover { background: rgba(247,195,79,0.15); }
-    .unread-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); display: inline-block; }
 
     /* ── CHAT VIEW ── */
     .chat-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
     .btn-back { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 8px 14px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 6px; }
     .btn-back:hover { border-color: var(--border-hover); color: var(--text); }
     .chat-with-name { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; }
-    .chat-with-store { font-size: 12px; color: var(--muted); }
+    .chat-with-sub { font-size: 12px; color: var(--muted); }
 
     .chat-messages { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; min-height: 400px; max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
     .msg { display: flex; flex-direction: column; max-width: 70%; }
@@ -79,20 +78,19 @@
 
     .empty-chat { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 13px; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
     .empty-chat-icon { font-size: 36px; }
-
     .loading { text-align: center; padding: 40px; color: var(--muted); }
     .empty { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+
+    /* ── SIDEBAR BADGE ── */
+    .comm-sidebar-badge { background: var(--red); color: #fff; font-size: 9px; font-weight: 700; border-radius: 10px; padding: 1px 5px; margin-left: auto; }
 
     .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
     .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
     @media (max-width: 768px) {
       .page { padding: 16px 12px 80px; }
-      .users-grid { grid-template-columns: 1fr 1fr; }
       .msg { max-width: 85%; }
-    }
-    @media (max-width: 480px) {
-      .users-grid { grid-template-columns: 1fr; }
+      .user-last-msg { max-width: 140px; }
     }
   </style>
   <link rel="manifest" href="manifest.json">
@@ -117,7 +115,7 @@
           </span>
           <input type="search" class="search-input" id="searchInput" placeholder="Search by name or store…" oninput="filterUsers()" />
         </div>
-        <div class="users-grid" id="usersGrid">
+        <div class="users-list" id="usersGrid">
           <div class="loading">Loading...</div>
         </div>
       </div>
@@ -129,7 +127,7 @@
           <div id="chatAvatar" style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#c9922a);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:#0a0a0a;overflow:hidden;flex-shrink:0"></div>
           <div>
             <div class="chat-with-name" id="chatWithName">—</div>
-            <div class="chat-with-store" id="chatWithStore">—</div>
+            <div class="chat-with-sub" id="chatWithSub">—</div>
           </div>
         </div>
         <div class="chat-messages" id="chatMessages">
@@ -147,12 +145,9 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
-
 let sb = null, currentUser = null, currentProfile = null;
-let allUsers = [], chatWith = null, chatChannel = null;
-let unreadMap = {};
+let allUsers = [], chatWith = null, chatChannel = null, globalChannel = null;
+let unreadMap = {}, lastMsgMap = {}, lastMsgTimeMap = {};
 
 (async () => {
   const ctx = await RPMAuth.init('community');
@@ -162,44 +157,91 @@ let unreadMap = {};
   currentProfile = ctx.profile;
   RPMAuth.buildSidebar('community');
   await loadUsers();
-  await loadUnreads();
+  await loadUnreadsAndLastMsgs();
+  subscribeGlobal();
 })();
 
 // ── LOAD USERS ──
 async function loadUsers() {
-  const { data } = await sb.from('profiles').select('id, name, role, avatar_url, gender, stores(name)').order('name');
+  const { data } = await sb.from('profiles')
+    .select('id, name, role, avatar_url, gender, stores(name)')
+    .order('name');
   allUsers = (data || []).filter(u => u.id !== currentUser.id);
   document.getElementById('userCount').textContent = `${allUsers.length} members`;
-  renderUsers(allUsers);
 }
 
-async function loadUnreads() {
-  const { data } = await sb.from('messages')
+async function loadUnreadsAndLastMsgs() {
+  // Load unreads
+  const { data: unreads } = await sb.from('messages')
     .select('sender_id')
     .eq('receiver_id', currentUser.id)
     .eq('read', false);
   unreadMap = {};
-  (data || []).forEach(m => { unreadMap[m.sender_id] = (unreadMap[m.sender_id] || 0) + 1; });
+  (unreads || []).forEach(m => { unreadMap[m.sender_id] = (unreadMap[m.sender_id] || 0) + 1; });
+
+  // Load last messages for each user
+  const { data: lastMsgs } = await sb.from('messages')
+    .select('*')
+    .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
+    .order('created_at', { ascending: false });
+
+  lastMsgMap = {};
+  lastMsgTimeMap = {};
+  (lastMsgs || []).forEach(m => {
+    const otherId = m.sender_id === currentUser.id ? m.receiver_id : m.sender_id;
+    if (!lastMsgMap[otherId]) {
+      lastMsgMap[otherId] = m.content;
+      lastMsgTimeMap[otherId] = m.created_at;
+    }
+  });
+
   renderUsers(filterCurrent());
+  updateSidebarBadge();
+}
+
+function updateSidebarBadge() {
+  const total = Object.values(unreadMap).reduce((a, b) => a + b, 0);
+  // Update sidebar badge
+  const link = document.querySelector('.rpm-nav-btn[href="community.html"]');
+  if (!link) return;
+  let badge = link.querySelector('.comm-sidebar-badge');
+  if (total > 0) {
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'comm-sidebar-badge';
+      link.appendChild(badge);
+    }
+    badge.textContent = total;
+  } else {
+    if (badge) badge.remove();
+  }
+}
+
+function subscribeGlobal() {
+  globalChannel = sb.channel('community_global_' + currentUser.id)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${currentUser.id}` }, async () => {
+      await loadUnreadsAndLastMsgs();
+    })
+    .subscribe();
 }
 
 function filterCurrent() {
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
-  if (!q) return allUsers;
-  return allUsers.filter(u =>
-    u.name?.toLowerCase().includes(q) ||
-    u.stores?.name?.toLowerCase().includes(q)
-  );
+  let list = [...allUsers];
+  if (q) list = list.filter(u => u.name?.toLowerCase().includes(q) || u.stores?.name?.toLowerCase().includes(q));
+  // Sort by last message time
+  list.sort((a, b) => {
+    const ta = lastMsgTimeMap[a.id] || '';
+    const tb = lastMsgTimeMap[b.id] || '';
+    if (ta && tb) return tb.localeCompare(ta);
+    if (ta) return -1;
+    if (tb) return 1;
+    return (a.name || '').localeCompare(b.name || '');
+  });
+  return list;
 }
 
-function filterUsers() {
-  renderUsers(filterCurrent());
-}
-
-function getInitials(name) {
-  if (!name) return '?';
-  return name.trim().split(/\s+/).map(w => w[0].toUpperCase()).slice(0, 2).join('');
-}
+function filterUsers() { renderUsers(filterCurrent()); }
 
 function getDefaultAvatar(gender) {
   return gender === 'F'
@@ -213,30 +255,42 @@ function getRoleLabel(role) {
   return role ? role.charAt(0).toUpperCase() + role.slice(1) : '—';
 }
 
+function fmtTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  if (isToday) return d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
+}
+
 function renderUsers(users) {
   const grid = document.getElementById('usersGrid');
   if (!users.length) {
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">No users found.</div>`;
+    grid.innerHTML = `<div class="empty">No users found.</div>`;
     return;
   }
   grid.innerHTML = users.map(u => {
     const unread = unreadMap[u.id] || 0;
+    const lastMsg = lastMsgMap[u.id] || '';
+    const lastTime = lastMsgTimeMap[u.id] || '';
     const avatarHTML = u.avatar_url
       ? `<img src="${u.avatar_url}" alt="avatar" onerror="this.style.display='none'">`
       : `<img src="${getDefaultAvatar(u.gender)}" alt="avatar">`;
     return `
-      <div class="user-card">
-        <div class="user-card-top">
+      <div class="user-card ${unread > 0 ? 'has-unread' : ''}" onclick="openChat('${u.id}')">
+        <div class="user-avatar-wrap">
           <div class="user-avatar">${avatarHTML}</div>
-          <div class="user-info">
-            <div class="user-name">${u.name || '—'}</div>
-            <div class="user-store">${u.stores?.name || '—'}</div>
-          </div>
-          <span class="role-badge role-${u.role}">${getRoleLabel(u.role)}</span>
+          ${unread > 0 ? `<div class="unread-badge">${unread > 9 ? '9+' : unread}</div>` : ''}
         </div>
-        <button class="btn-chat" onclick="openChat('${u.id}')">
-          💬 Chat ${unread > 0 ? `<span class="unread-dot"></span> <span style="font-size:11px">${unread} new</span>` : ''}
-        </button>
+        <div class="user-info">
+          <div class="user-name">${u.name || '—'}</div>
+          <div class="user-last-msg">${lastMsg ? escapeHtml(lastMsg) : `<span style="color:var(--muted);font-style:italic">${u.stores?.name || '—'}</span>`}</div>
+        </div>
+        <div class="user-right">
+          <span class="role-badge role-${u.role}">${getRoleLabel(u.role)}</span>
+          ${lastTime ? `<span class="user-time">${fmtTime(lastTime)}</span>` : ''}
+        </div>
       </div>`;
   }).join('');
 }
@@ -246,17 +300,12 @@ async function openChat(userId) {
   chatWith = allUsers.find(u => u.id === userId);
   if (!chatWith) return;
 
-  // Mark as read
-  await sb.from('messages')
-    .update({ read: true })
-    .eq('sender_id', userId)
-    .eq('receiver_id', currentUser.id);
+  await sb.from('messages').update({ read: true }).eq('sender_id', userId).eq('receiver_id', currentUser.id);
   delete unreadMap[userId];
-  renderUsers(filterCurrent());
+  updateSidebarBadge();
 
-  // UI
   document.getElementById('chatWithName').textContent = chatWith.name || '—';
-  document.getElementById('chatWithStore').textContent = chatWith.stores?.name || '—';
+  document.getElementById('chatWithSub').textContent = chatWith.stores?.name || '—';
   const avatarEl = document.getElementById('chatAvatar');
   avatarEl.innerHTML = chatWith.avatar_url
     ? `<img src="${chatWith.avatar_url}" style="width:100%;height:100%;object-fit:cover">`
@@ -272,7 +321,6 @@ async function loadMessages() {
     .select('*')
     .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${chatWith.id}),and(sender_id.eq.${chatWith.id},receiver_id.eq.${currentUser.id})`)
     .order('created_at', { ascending: true });
-
   renderMessages(data || []);
 }
 
@@ -282,35 +330,32 @@ function renderMessages(msgs) {
     container.innerHTML = `<div class="empty-chat"><div class="empty-chat-icon">💬</div><div>No messages yet. Say hello!</div></div>`;
     return;
   }
-
   let html = '', lastDate = '';
   msgs.forEach(m => {
     const isSent = m.sender_id === currentUser.id;
     const date = new Date(m.created_at);
-    const dateStr = date.toLocaleDateString('en', { weekday:'short', month:'short', day:'numeric' });
-    const timeStr = date.toLocaleTimeString('en', { hour:'2-digit', minute:'2-digit' });
+    const dateStr = date.toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' });
+    const timeStr = date.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
     if (dateStr !== lastDate) {
       html += `<div class="msg-date-divider">— ${dateStr} —</div>`;
       lastDate = dateStr;
     }
     const ticks = isSent
-  ? (m.read
-      ? `<span style="color:#4f8ef7;font-size:13px;margin-left:4px">✓✓</span>`
-      : m.receiver_id
-      ? `<span style="color:var(--muted);font-size:13px;margin-left:4px">✓✓</span>`
-      : `<span style="color:var(--muted);font-size:13px;margin-left:4px">✓</span>`)
-  : '';
-html += `<div class="msg ${isSent ? 'sent' : 'received'}">
+      ? (m.read
+          ? `<span style="color:#4f8ef7;font-size:13px;margin-left:4px">✓✓</span>`
+          : `<span style="color:var(--muted);font-size:13px;margin-left:4px">✓✓</span>`)
+      : '';
+    html += `<div class="msg ${isSent ? 'sent' : 'received'}">
       <div class="msg-bubble">${escapeHtml(m.content)}</div>
       <div class="msg-time">${timeStr}${ticks}</div>
     </div>`;
   });
-
   container.innerHTML = html;
   container.scrollTop = container.scrollHeight;
 }
 
 function escapeHtml(str) {
+  if (!str) return '';
   return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
 }
 
@@ -335,21 +380,21 @@ async function sendMessage() {
   const input = document.getElementById('chatInput');
   const content = input.value.trim();
   if (!content || !chatWith) return;
-
   const btn = document.getElementById('btnSend');
   btn.disabled = true;
-
   const { error } = await sb.from('messages').insert({
     sender_id: currentUser.id,
     receiver_id: chatWith.id,
     content,
   });
-
   btn.disabled = false;
   if (error) { showToast('❌ ' + error.message); return; }
   input.value = '';
   input.style.height = '';
   await loadMessages();
+  // Update local last msg cache
+  lastMsgMap[chatWith.id] = content;
+  lastMsgTimeMap[chatWith.id] = new Date().toISOString();
 
   try {
     const { data: tokens } = await sb.from('fcm_tokens').select('token').eq('user_id', chatWith.id);
@@ -370,10 +415,7 @@ async function sendMessage() {
 }
 
 function handleChatKey(e) {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    sendMessage();
-  }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
 }
 
 function autoResize(el) {
@@ -381,7 +423,6 @@ function autoResize(el) {
   el.style.height = Math.min(el.scrollHeight, 120) + 'px';
 }
 
-// ── NAVIGATION ──
 function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-' + name).classList.add('active');
@@ -391,10 +432,9 @@ function showCommunity() {
   if (chatChannel) { chatChannel.unsubscribe(); chatChannel = null; }
   chatWith = null;
   showView('community');
-  loadUnreads();
+  loadUnreadsAndLastMsgs();
 }
 
-// ── TOAST ──
 let toastTimer;
 function showToast(msg) {
   const t = document.getElementById('toast');
