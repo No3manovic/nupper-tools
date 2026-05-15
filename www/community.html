@@ -613,13 +613,20 @@ function subscribeChat() {
     }).subscribe();
 
   chatChannel = sb.channel(`chat_${currentUser.id}_${chatWith.id}`)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (payload) => {
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'messages',
+      filter: `receiver_id=eq.${currentUser.id}`
+    }, async (payload) => {
       const m = payload.new;
-      const relevant = (m.sender_id === currentUser.id && m.receiver_id === chatWith.id) || (m.sender_id === chatWith.id && m.receiver_id === currentUser.id);
-      if (!relevant) return;
-      if (m.sender_id === chatWith.id) { await sb.from('messages').update({ read: true }).eq('id', m.id); document.getElementById('typingIndicator').style.display = 'none'; }
+      if (m.sender_id !== chatWith.id) return;
+      await sb.from('messages').update({ read: true }).eq('id', m.id);
+      document.getElementById('typingIndicator').style.display = 'none';
       await loadMessages();
-    }).subscribe();
+    }).subscribe((status) => {
+  console.log('Chat subscription status:', status);
+});
 }
 
 async function sendMessage() {
