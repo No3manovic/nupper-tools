@@ -660,8 +660,7 @@ async function saveProfilePassword() {
 function buildEntryTab() { return `<div class="tab-content active" id="tab-entry">
   <div class="card" style="margin-bottom:14px"><div class="card-label">Entry Date</div>
     <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end">
-      <div class="field"><label>Date</label><input type="date" id="entryDate"></div>
-      <button class="btn-secondary" onclick="loadEntryForDate()">Load</button>
+      <div class="field"><label>Date</label><input type="date" id="entryDate" onchange="loadEntryForDate()"></div>
     </div></div>
   <div class="category"><div class="category-header">📞 Voice & Consumer Voice</div>
     <div class="category-body" style="grid-template-columns:1fr 1fr;">
@@ -763,7 +762,14 @@ function buildAnalyticsTab() {
 }
 
 function buildHistoryTab() { return `<div class="tab-content" id="tab-history">
-  <div class="month-selector"><select id="historyMonth" onchange="loadHistory()"></select></div>
+  <div class="month-selector">
+    <div class="month-picker" id="picker_historyMonth">
+      <button class="month-picker-btn" onclick="changeMonth('historyMonth', -1)">&#8249;</button>
+      <span class="month-picker-label" id="label_historyMonth"></span>
+      <button class="month-picker-btn" onclick="changeMonth('historyMonth', 1)">&#8250;</button>
+    </div>
+    <input type="month" id="historyMonth" style="display:none!important;position:fixed;width:0;height:0;opacity:0" onchange="loadHistory(); updatePickerLabel('historyMonth')">
+  </div>
   <div id="historyContent"><div class="loading">Loading...</div></div>
 </div>`; }
 
