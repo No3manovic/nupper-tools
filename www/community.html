@@ -528,10 +528,11 @@ async function openChat(userId) {
   try {
     const rc = sb.channel(`read_receipt_${userId}`);
     rc.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
+    if (status === 'SUBSCRIBED') {
+        console.log('📤 Sending read receipt to:', userId);
         rc.send({ type: 'broadcast', event: 'read', payload: {} });
         setTimeout(() => rc.unsubscribe(), 1000);
-      }
+    }
     });
   } catch(_) {}
 
@@ -641,10 +642,15 @@ function subscribeChat() {
     }).subscribe();
 
     if (readReceiptChannel) readReceiptChannel.unsubscribe();
-    readReceiptChannel = sb.channel(`read_receipt_${currentUser.id}`)
-    .on('broadcast', { event: 'read' }, async () => {
-        await loadMessages();
-    }).subscribe();
+        readReceiptChannel = sb.channel(`read_receipt_${currentUser.id}`)
+        .on('broadcast', { event: 'read' }, () => {
+            console.log('✅ Read receipt received!');
+            document.querySelectorAll('.msg.sent .msg-time span').forEach(span => {
+            span.style.color = '#4f8ef7';
+            });
+        }).subscribe((status) => {
+            console.log('readReceiptChannel status:', status);
+        });
 
   chatChannel = sb.channel(`chat_${currentUser.id}_${chatWith.id}`)
     .on('postgres_changes', {
