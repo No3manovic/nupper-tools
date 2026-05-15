@@ -224,6 +224,7 @@ const RPMAuth = (() => {
       ),
       { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
       { href: 'draw.html',  icon: '🎯', label: 'Draw',       page: 'draw'  },
+      { href: 'community.html', icon: '👥', label: 'Community', page: 'community' },
       { href: 'About.html', icon: 'ℹ️', label: 'About', page: 'about' },
     ].filter(l => _perms.pages?.[l.page] !== false);
 
