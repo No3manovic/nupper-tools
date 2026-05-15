@@ -578,6 +578,7 @@ async function loadMessages() {
     .select('*')
     .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${chatWith.id}),and(sender_id.eq.${chatWith.id},receiver_id.eq.${currentUser.id})`)
     .order('created_at', { ascending: true });
+  console.log('Sent msgs read status:', data?.filter(m => m.sender_id === currentUser.id).map(m => ({id: m.id, read: m.read})));
   renderMessages(data || [], false);
 }
 
