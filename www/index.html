@@ -404,5 +404,156 @@
     });
   }
 </script>
+<!-- PWA Install Popup -->
+<style>
+  #pwaOverlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6); z-index: 9999;
+    align-items: flex-end; justify-content: center; padding: 16px;
+  }
+  #pwaOverlay.show { display: flex; }
+  #pwaBox {
+    background: #14141f; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px; padding: 24px 20px 20px;
+    width: 100%; max-width: 420px; position: relative;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  #pwaClose {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(255,255,255,0.07); border: none; border-radius: 50%;
+    width: 28px; height: 28px; color: #5a5a7a; font-size: 14px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .pwa-top { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .pwa-icon {
+    width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(247,195,79,0.15), rgba(247,195,79,0.05));
+    border: 1px solid rgba(247,195,79,0.2);
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+  }
+  .pwa-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: #f0f0f5; margin: 0 0 3px; }
+  .pwa-sub { font-size: 13px; color: #5a5a7a; margin: 0; }
+  .pwa-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(247,195,79,0.1); border: 1px solid rgba(247,195,79,0.2);
+    border-radius: 20px; padding: 4px 10px;
+    font-size: 11px; color: #f7c34f; font-weight: 600; margin-bottom: 14px;
+  }
+  .pwa-steps { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .pwa-step { display: flex; align-items: center; gap: 12px; }
+  .pwa-num {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(247,195,79,0.1); border: 1px solid rgba(247,195,79,0.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #f7c34f;
+  }
+  .pwa-step-text { font-size: 13px; color: #a0a0c0; }
+  .pwa-step-text strong { color: #f0f0f5; }
+  .pwa-divider { height: 1px; background: rgba(255,255,255,0.06); margin: 0 0 16px; }
+  .pwa-btn {
+    width: 100%; padding: 13px;
+    background: linear-gradient(135deg, #f7c34f, #d4a030);
+    border: none; border-radius: 12px; color: #0a0a0a;
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer;
+  }
+  .pwa-later {
+    text-align: center; margin-top: 10px;
+    font-size: 12px; color: #5a5a7a; cursor: pointer;
+  }
+  .pwa-body-text { font-size: 13px; color: #a0a0c0; line-height: 1.6; margin-bottom: 16px; }
+</style>
+
+<div id="pwaOverlay">
+  <div id="pwaBox">
+    <button id="pwaClose" onclick="closePwa()">✕</button>
+    <div class="pwa-top">
+      <div class="pwa-icon">⚡</div>
+      <div>
+        <p class="pwa-title">NU tools</p>
+        <p class="pwa-sub">Install the app</p>
+      </div>
+    </div>
+    <!-- iOS content -->
+    <div id="pwaIos">
+      <div class="pwa-badge">📱 iOS · Safari</div>
+      <div class="pwa-steps">
+        <div class="pwa-step">
+          <div class="pwa-num">1</div>
+          <div class="pwa-step-text">Tap the <strong>Share button</strong> at the bottom of Safari</div>
+        </div>
+        <div class="pwa-step">
+          <div class="pwa-num">2</div>
+          <div class="pwa-step-text">Scroll down and tap <strong>"Add to Home Screen"</strong></div>
+        </div>
+        <div class="pwa-step">
+          <div class="pwa-num">3</div>
+          <div class="pwa-step-text">Tap <strong>Add</strong> — the icon will appear on your home screen</div>
+        </div>
+      </div>
+      <div class="pwa-divider"></div>
+      <div class="pwa-later" onclick="closePwa()">Maybe later</div>
+    </div>
+    <!-- Android content -->
+    <div id="pwaAndroid" style="display:none">
+      <div class="pwa-body-text">
+        Install NU tools on your device for quick access and a faster, app-like experience.
+      </div>
+      <div class="pwa-divider"></div>
+      <button class="pwa-btn" onclick="androidInstall()">⬇ Install App</button>
+      <div class="pwa-later" onclick="closePwa()">No thanks</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let deferredPrompt = null;
+
+  // Android: catch the install prompt
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    showPwa('android');
+  });
+
+  function isIos() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent);
+  }
+  function isInStandaloneMode() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  }
+  function wasDismissed() {
+    const t = localStorage.getItem('pwa_dismissed');
+    if (!t) return false;
+    // Don't show again for 7 days
+    return (Date.now() - parseInt(t)) < 1 * 24 * 60 * 60 * 1000;
+  }
+
+  function showPwa(type) {
+    if (isInStandaloneMode() || wasDismissed()) return;
+    document.getElementById('pwaIos').style.display     = type === 'ios'     ? 'block' : 'none';
+    document.getElementById('pwaAndroid').style.display = type === 'android' ? 'block' : 'none';
+    document.getElementById('pwaOverlay').classList.add('show');
+  }
+
+  function closePwa() {
+    document.getElementById('pwaOverlay').classList.remove('show');
+    localStorage.setItem('pwa_dismissed', Date.now().toString());
+  }
+
+  async function androidInstall() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    closePwa();
+  }
+
+  // iOS: show after 2 seconds
+  if (isIos() && !isInStandaloneMode()) {
+    setTimeout(() => showPwa('ios'), 2000);
+  }
+</script>
 </body>
 </html>
