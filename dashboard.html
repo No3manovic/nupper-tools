@@ -1919,5 +1919,26 @@ init();
     setTimeout(() => showPwa('ios'), 2000);
   }
 </script>
+<script>
+(async function trackVisit() {
+  try {
+    if (typeof sb === 'undefined' || !sb) return;
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isAndroid = /android/i.test(navigator.userAgent);
+    let platform = 'browser';
+    if (isStandalone && isIos) platform = 'ios_pwa';
+    else if (isStandalone && isAndroid) platform = 'android_pwa';
+    else if (isStandalone) platform = 'desktop_pwa';
+    await sb.from('app_visits').insert({
+      user_id: session.user.id,
+      page: 'dashboard',
+      platform
+    });
+  } catch(_) {}
+})();
+</script>
 </body>
 </html>

@@ -209,6 +209,14 @@
     <div class="modal-title">👥 New Group</div>
     <input type="text" class="modal-input" id="groupNameInput" placeholder="Group name…" />
     <div style="font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase">Select Members</div>
+    <input
+    type="search"
+    id="memberSearchInput"
+    class="modal-input"
+    placeholder="Search by name or store…"
+    oninput="renderMemberList(this.value)"
+    style="margin-bottom:10px"
+    />
     <div class="member-list" id="memberList"></div>
     <div class="modal-btns">
       <button class="btn-confirm" id="btnCreateGroup" onclick="createGroup()">Create</button>
@@ -431,11 +439,31 @@ function renderGroups(groups) {
 function openCreateGroup() {
   selectedMembers = new Set();
   document.getElementById('groupNameInput').value = '';
+  renderMemberList('');
+  openModal('modalCreateGroup');
+}
+
+function renderMemberList(query) {
   const list = document.getElementById('memberList');
-  list.innerHTML = allUsers.map(u => {
-    const avatarHTML = u.avatar_url ? `<img src="${u.avatar_url}" style="width:32px;height:32px;border-radius:50%;object-fit:cover">` : `<img src="${getDefaultAvatar(u.gender)}" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`;
-    return `<div class="member-item" id="mi-${u.id}" onclick="toggleMember('${u.id}')">
-      <div class="member-check" id="mc-${u.id}"></div>
+  const q = query.toLowerCase();
+  const filtered = q
+    ? allUsers.filter(u =>
+        u.name?.toLowerCase().includes(q) ||
+        u.stores?.name?.toLowerCase().includes(q))
+    : allUsers;
+
+  if (!filtered.length) {
+    list.innerHTML = `<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px">No results found</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(u => {
+    const avatarHTML = u.avatar_url
+      ? `<img src="${u.avatar_url}" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`
+      : `<img src="${getDefaultAvatar(u.gender)}" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`;
+    const isSelected = selectedMembers.has(u.id);
+    return `<div class="member-item ${isSelected ? 'selected' : ''}" id="mi-${u.id}" onclick="toggleMember('${u.id}')">
+      <div class="member-check" id="mc-${u.id}">${isSelected ? '✓' : ''}</div>
       ${avatarHTML}
       <div style="flex:1;min-width:0">
         <div style="font-size:13px;font-weight:600">${u.name || '—'}</div>
@@ -443,12 +471,16 @@ function openCreateGroup() {
       </div>
     </div>`;
   }).join('');
-  openModal('modalCreateGroup');
 }
 
 function toggleMember(userId) {
-  if (selectedMembers.has(userId)) { selectedMembers.delete(userId); document.getElementById('mi-' + userId).classList.remove('selected'); document.getElementById('mc-' + userId).textContent = ''; }
-  else { selectedMembers.add(userId); document.getElementById('mi-' + userId).classList.add('selected'); document.getElementById('mc-' + userId).textContent = '✓'; }
+  if (selectedMembers.has(userId)) {
+    selectedMembers.delete(userId);
+  } else {
+    selectedMembers.add(userId);
+  }
+  const q = document.getElementById('memberSearchInput')?.value || '';
+  renderMemberList(q);
 }
 
 async function createGroup() {
@@ -782,6 +814,27 @@ function showToast(msg) {
 </script>
 <script>
   window.addEventListener('load', () => NUUpdater.check());
+</script>
+<script>
+(async function trackVisit() {
+  try {
+    if (typeof sb === 'undefined' || !sb) return;
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isAndroid = /android/i.test(navigator.userAgent);
+    let platform = 'browser';
+    if (isStandalone && isIos) platform = 'ios_pwa';
+    else if (isStandalone && isAndroid) platform = 'android_pwa';
+    else if (isStandalone) platform = 'desktop_pwa';
+    await sb.from('app_visits').insert({
+      user_id: session.user.id,
+      page: 'community',
+      platform
+    });
+  } catch(_) {}
+})();
 </script>
 </body>
 </html>
