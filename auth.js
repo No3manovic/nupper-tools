@@ -226,6 +226,7 @@ const RPMAuth = (() => {
       { href: 'draw.html',  icon: '🎯', label: 'Draw',       page: 'draw'  },
       { href: 'community.html', icon: '👥', label: 'Community', page: 'community' },
       { href: 'About.html', icon: 'ℹ️', label: 'About', page: 'about' },
+      ...((_role === 'admin') ? [{ href: 'analytics.html', icon: '📈', label: 'Analytics', page: 'analytics' }] : []),
     ].filter(l => _perms.pages?.[l.page] !== false);
 
     const navHTML = allLinks.map(l =>
