@@ -905,16 +905,24 @@ async function saveEditUser() {
   if (error) return showToast('❌ '+error.message);
   showToast('✓ User updated!'); closeRpmModal(); await loadUsers();
 }
-async function deleteRpmUser(userId,label) {
+async function deleteRpmUser(userId, label) {
   confirm(`Delete "${label}"?`, async () => {
-    // حذف الرسائل المرتبطة أولاً
-    await sb.from('messages').delete().eq('sender_id', userId);
     
-    const {error}=await sb.from('profiles').delete().eq('id',userId);
-    if (error) return showToast('❌ '+error.message);
-    const {error: authErr}=await sb.rpc('delete_user_by_id', {user_id: userId});
-    if (authErr) return showToast('⚠️ Profile deleted, auth remains: '+authErr.message);
-    showToast('✓ Deleted'); await loadUsers();
+    // 1. حذف كل الجداول المرتبطة
+    await sb.from('messages').delete().eq('sender_id', userId);
+    await sb.from('app_visits').delete().eq('user_id', userId);
+    await sb.from('fcm_tokens').delete().eq('user_id', userId);
+    
+    // 2. حذف الـ profile
+    const { error } = await sb.from('profiles').delete().eq('id', userId);
+    if (error) return showToast('❌ Profile: ' + error.message);
+    
+    // 3. حذف من auth
+    const { error: authErr } = await sb.rpc('delete_user_by_id', { user_id: userId });
+    if (authErr) return showToast('⚠️ Auth not deleted: ' + authErr.message);
+    
+    showToast('✓ Deleted');
+    await loadUsers();
   });
 }
 document.getElementById('editUserModal').addEventListener('click',function(e){if(e.target===this)closeRpmModal();});
