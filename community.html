@@ -339,6 +339,7 @@ function subscribeGlobal() {
       }
     })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, async (payload) => {
+      console.log('🔄 UPDATE received:', payload);
       if (payload.new?.sender_id !== currentUser.id) return;
       const chatView = document.getElementById('view-chat').classList.contains('active');
       if (chatView && chatWith) await loadMessages();
