@@ -338,7 +338,8 @@ function subscribeGlobal() {
         await loadMessages();
       }
     })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender_id=eq.${currentUser.id}` }, async () => {
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, async (payload) => {
+      if (payload.new?.sender_id !== currentUser.id) return;
       const chatView = document.getElementById('view-chat').classList.contains('active');
       if (chatView && chatWith) await loadMessages();
     })
@@ -637,6 +638,7 @@ function escapeHtml(str) {
 }
 
 function subscribeChat() {
+  if (readReceiptChannel) { readReceiptChannel.unsubscribe(); readReceiptChannel = null; }
   if (chatChannel) chatChannel.unsubscribe();
   if (typingChannel) typingChannel.unsubscribe();
   if (!chatWith) return;
@@ -647,18 +649,6 @@ function subscribeChat() {
       if (payload.payload?.typing) { el.style.display = 'flex'; document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight; }
       else el.style.display = 'none';
     }).subscribe();
-
-    if (readReceiptChannel) readReceiptChannel.unsubscribe();
-        readReceiptChannel = sb.channel(`read_receipt_${currentUser.id}`)
-        .on('broadcast', { event: 'read' }, async () => {
-            console.log('✅ Read receipt received!');
-            document.querySelectorAll('.msg.sent[id^="msg-"]').forEach(el => {
-            localReadIds.add(el.id.replace('msg-', ''));
-            });
-            if (chatWith) await loadMessages();
-        }).subscribe((status) => {
-            console.log('readReceiptChannel status:', status);
-        });
 
   chatChannel = sb.channel(`chat_${currentUser.id}_${chatWith.id}`)
     .on('postgres_changes', {
