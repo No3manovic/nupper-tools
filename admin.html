@@ -907,6 +907,9 @@ async function saveEditUser() {
 }
 async function deleteRpmUser(userId,label) {
   confirm(`Delete "${label}"?`, async () => {
+    // حذف الرسائل المرتبطة أولاً
+    await sb.from('messages').delete().eq('sender_id', userId);
+    
     const {error}=await sb.from('profiles').delete().eq('id',userId);
     if (error) return showToast('❌ '+error.message);
     const {error: authErr}=await sb.rpc('delete_user_by_id', {user_id: userId});
