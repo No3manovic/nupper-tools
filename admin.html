@@ -287,6 +287,42 @@
     @media (max-width: 480px) {
       .num-stats{grid-template-columns:repeat(2,1fr);}
     }
+
+    @media (max-width: 768px) {
+  .filter-dropdown {
+    position: fixed !important;
+    right: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    max-height: 80vh;
+    overflow-y: auto;
+    border-radius: 20px 20px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    box-shadow: 0 -8px 40px rgba(0,0,0,0.7);
+    z-index: 9999;
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
+    display: block !important;
+  }
+  .filter-dropdown.open {
+    transform: translateY(0);
+  }
+  .filter-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 9998;
+  }
+  .filter-backdrop.open {
+    display: block;
+  }
+}
+
   </style>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#080810">
@@ -411,6 +447,7 @@
               <input type="search" class="num-search" id="numSearchInput" placeholder="Search numbers, names, stores…" oninput="applyNumFilters()" />
             </div>
             <button class="btn-toolbar primary" onclick="openAddModal()">+ Add</button>
+            <div class="filter-backdrop" id="filterBackdrop" onclick="toggleNumFilter()"></div>
             <div class="filter-wrap">
               <button class="btn-toolbar" id="btnNumFilter" onclick="toggleNumFilter()">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
@@ -952,8 +989,20 @@ function setNSort(el,val){if(nSortKey===val)nSortDir=nSortDir==='asc'?'desc':'as
 function setNPP(el,val){numPerPage=val;document.querySelectorAll('#ppChips .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');applyNumFilters();}
 function toggleOverdue(el){showOverdueOnly=!showOverdueOnly;el.classList.toggle('active-r',showOverdueOnly);applyNumFilters();}
 function resetNumFilters(){nFilterStatus='all';nFilterStore='all';nSortKey='created_at';nSortDir='desc';showOverdueOnly=false;document.getElementById('numSearchInput').value='';document.querySelectorAll('#statusChips .chip').forEach((c,i)=>c.classList.toggle('active',i===0));document.querySelectorAll('#storeChips .chip').forEach((c,i)=>c.classList.toggle('active-t',i===0));document.querySelectorAll('#sortChips .chip').forEach((c,i)=>c.classList.toggle('active',i===1));document.querySelectorAll('#ppChips .chip').forEach((c,i)=>c.classList.toggle('active',i===1));document.getElementById('overdueChip').classList.remove('active-r');document.getElementById('numFilterDropdown').classList.remove('open');applyNumFilters();}
-function toggleNumFilter(){document.getElementById('numFilterDropdown').classList.toggle('open');}
-document.addEventListener('mousedown',e=>{if(!e.target.closest('.filter-wrap'))document.getElementById('numFilterDropdown').classList.remove('open');});
+function toggleNumFilter(){
+  const dd = document.getElementById('numFilterDropdown');
+  const bd = document.getElementById('filterBackdrop');
+  const isOpen = dd.classList.contains('open');
+  dd.classList.toggle('open', !isOpen);
+  if(bd) bd.classList.toggle('open', !isOpen);
+}
+document.addEventListener('mousedown', e => {
+  if(!e.target.closest('.filter-wrap') && !e.target.closest('.filter-dropdown')){
+    document.getElementById('numFilterDropdown').classList.remove('open');
+    const bd = document.getElementById('filterBackdrop');
+    if(bd) bd.classList.remove('open');
+  }
+});
 function updateNumFilterCount(){const count=(nFilterStatus!=='all'?1:0)+(nFilterStore!=='all'?1:0)+(showOverdueOnly?1:0)+(nSortKey!=='created_at'?1:0);const fc=document.getElementById('numFilterCount');fc.style.display=count?'flex':'none';fc.textContent=count;document.getElementById('btnNumFilter').classList.toggle('primary',count>0);}
 function buildStoreChips(){const stores=[...new Set(allNumbers.map(n=>n.store).filter(Boolean))].sort();const wrap=document.getElementById('storeChips');wrap.innerHTML=`<button class="chip active-t" onclick="setNStore(this,'all')">All</button>`;stores.forEach(s=>{const b=document.createElement('button');b.className='chip';b.textContent=s;b.onclick=()=>setNStore(b,s);wrap.appendChild(b);});}
 function updateNumStats(){document.getElementById('numStatTotal').textContent=allNumbers.length;document.getElementById('numStatAvail').textContent=allNumbers.filter(n=>n.status==='available').length;document.getElementById('numStatRes').textContent=allNumbers.filter(n=>n.status==='reserved').length;document.getElementById('numStatAct').textContent=allNumbers.filter(n=>n.status==='activated').length;document.getElementById('numStatHid').textContent=allNumbers.filter(n=>n.hidden).length;}
