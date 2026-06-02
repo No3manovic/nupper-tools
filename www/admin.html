@@ -822,7 +822,7 @@ function switchSection(name, btn) {
 // ══════════════════════════════════════════════════════════════
 // RPM ADMIN
 // ══════════════════════════════════════════════════════════════
-async function loadRpmData() { await loadRoles(); await loadStores(); await loadUsers(); }
+async function loadRpmData() { await loadRoles(); await loadStores(); await loadUsers(); renderStoresGrid(); }
 
 async function loadStores() {
   const {data} = await sb.from('stores').select('*').order('name');
@@ -830,7 +830,6 @@ async function loadStores() {
   const storeFilter = document.getElementById('storeFilter');
   allStores.forEach(s => { const opt = document.createElement('option'); opt.value=s.id; opt.textContent=s.name; storeFilter.appendChild(opt); });
   document.getElementById('statStores').textContent = allStores.length;
-  renderStoresGrid();
 }
 
 async function loadUsers() {
