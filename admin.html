@@ -379,7 +379,10 @@
         </div>
         <div class="tab-content" id="tab-stores">
           <div class="card">
-            <div class="card-header"><div class="card-title">🏪 Stores Overview</div></div>
+            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
+              <div class="card-title">🏪 Stores Overview</div>
+              <button onclick="openAddStoreModal()" style="background:var(--accent);color:#000;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer">+ Add Store</button>
+            </div>
             <div class="store-grid" id="storesGrid"><div class="loading">Loading...</div></div>
           </div>
         </div>
