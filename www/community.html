@@ -257,6 +257,7 @@ const ONLINE_THRESHOLD = 2 * 60 * 1000;
   const ctx = await RPMAuth.init('community');
   if (!ctx) return;
   sb = ctx.sb; currentUser = ctx.user; currentProfile = ctx.profile;
+  window.isGuestMode = ctx.isGuest;
   RPMAuth.buildSidebar('community');
   await setOnline(true);
   await loadUsers();
@@ -307,7 +308,10 @@ function updateChatOnlineStatus() {
 async function loadUsers() {
   const { data } = await sb.from('profiles').select('id, name, role, avatar_url, gender, stores(name), store_id').order('name');
   allUsers = (data || []).filter(u => u.id !== currentUser.id);
-  document.getElementById('userCount').textContent = `${allUsers.length} members`;
+  if (window.isGuestMode) {
+    allUsers = allUsers.map((u, i) => ({ ...u, name: 'User ' + (i + 1), avatar_url: null, stores: null }));
+  }
+  document.getElementById('userCount').textContent = allUsers.length + ' members';
 }
 
 async function loadUnreadsAndLastMsgs() {

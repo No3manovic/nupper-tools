@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NU Area · Monthly Targets</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="updater.js"></script>
+  <script src="auth.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
+      --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
+      --text: #f0f0f5; --muted: #5a5a7a; --accent: #f7c34f;
+      --green: #3dd68c; --red: #FF4444; --radius: 16px;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+    .glow  { position: fixed; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.06) 0%, transparent 70%); top: -200px; right: -100px; pointer-events: none; z-index: 0; }
+    .glow2 { position: fixed; width: 400px; height: 400px; border-radius: 50%; background: radial-gradient(circle, rgba(61,214,140,0.04) 0%, transparent 70%); bottom: -100px; left: -100px; pointer-events: none; z-index: 0; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type=number] { -moz-appearance: textfield; }
+
+    .app { display: none; }
+    .page { position: relative; z-index: 1; max-width: 580px; margin: 0 auto; padding: 20px 16px 80px; }
+
+    /* Header */
+    .header { margin-bottom: 24px; display: flex; align-items: center; gap: 16px; }
+    .header-icon { width: 52px; height: 52px; background: linear-gradient(135deg, rgba(247,195,79,0.15), rgba(247,195,79,0.05)); border: 1px solid rgba(247,195,79,0.25); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .header-text h1 { font-family: 'Syne', sans-serif; font-size: clamp(20px, 5vw, 28px); font-weight: 800; background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.5) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1.1; }
+    .header-text p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Month Picker */
+    .month-picker {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 12px;
+    }
+    .month-picker-icon { font-size: 16px; color: var(--accent); }
+    .month-picker-info { flex: 1; }
+    .month-picker-label { font-size: 11px; color: var(--muted); }
+    .month-picker-value { font-size: 14px; font-weight: 700; color: var(--text); font-family: 'Syne', sans-serif; }
+    .month-btns { display: flex; gap: 6px; }
+    .month-btn {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); font-size: 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .month-btn:hover { border-color: var(--border-hover); color: var(--text); }
+
+    /* Store selector (admin) */
+    .store-selector {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px 16px; margin-bottom: 12px;
+      position: relative;
+    }
+    .store-selector::after { content: '▾'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; pointer-events: none; }
+    .store-selector select {
+      width: 100%; background: transparent; border: none;
+      color: var(--text); font-family: 'DM Sans', sans-serif;
+      font-size: 14px; padding: 12px 0; appearance: none;
+      -webkit-appearance: none; cursor: pointer; outline: none;
+    }
+    .store-selector select option { background: #1a1d27; }
+
+    /* Store locked (leader/manager) */
+    .store-locked {
+      background: var(--surface2); border: 1px solid rgba(61,214,140,0.2);
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600; color: var(--green);
+    }
+
+    /* Cards */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
+    .card-header { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); background: var(--surface2); padding: 10px 16px; border-bottom: 1px solid var(--border); }
+    .card-body { padding: 12px; }
+
+    /* Row field */
+    .field-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .field-row:last-child { margin-bottom: 0; }
+    .field-label { width: 140px; flex-shrink: 0; font-size: 12px; font-weight: 600; color: var(--text); }
+    .field-input {
+      flex: 1; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif;
+      font-size: 14px; padding: 9px 12px; transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%; outline: none;
+    }
+    .field-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    .field-input::placeholder { color: var(--muted); opacity: 0.5; }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+    .btn-save {
+      flex: 1; background: var(--accent); color: #000;
+      border: none; border-radius: 12px; padding: 14px;
+      font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn-save:hover { opacity: 0.9; }
+    .btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-clear {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); border-radius: 12px; padding: 14px 20px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-clear:hover { border-color: var(--border-hover); color: var(--text); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 20px; font-size: 13px; font-weight: 600;
+      z-index: 9999; transition: transform 0.3s; white-space: nowrap;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { color: var(--green); border-color: rgba(61,214,140,0.2); }
+    .toast.error   { color: var(--red);   border-color: rgba(255,68,68,0.2); }
+
+    /* Spinner */
+    .spinner { display: none; width: 36px; height: 36px; border: 3px solid rgba(247,195,79,0.2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 40px auto; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Guest banner */
+    .guest-banner {
+      background: rgba(247,195,79,0.08); border: 1px solid rgba(247,195,79,0.2);
+      border-radius: 10px; padding: 8px 14px; margin-bottom: 16px;
+      font-size: 12px; color: var(--accent); font-weight: 600; text-align: center;
+      display: none;
+    }
+
+    @media (max-width: 480px) {
+      .field-label { width: 110px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="glow2"></div>
+
+<div class="app rpm-main-content" id="appRoot">
+  <div class="page">
+    <div class="header">
+      <div class="header-icon">🎯</div>
+      <div class="header-text">
+        <h1>Monthly Targets</h1>
+        <p id="headerSub">Set and track your monthly KPI targets</p>
+      </div>
+    </div>
+
+    <div class="guest-banner" id="guestBanner">👀 Guest Mode — saving is disabled</div>
+
+    <!-- Month Picker -->
+    <div class="month-picker">
+      <span class="month-picker-icon">📅</span>
+      <div class="month-picker-info">
+        <div class="month-picker-label" id="monthPickerLabel">Target Month</div>
+        <div class="month-picker-value" id="monthLabel">—</div>
+      </div>
+      <div class="month-btns">
+        <button class="month-btn" onclick="changeMonth(-1)">‹</button>
+        <button class="month-btn" onclick="changeMonth(1)">›</button>
+      </div>
+    </div>
+
+    <!-- Admin: Store Dropdown -->
+    <div class="store-selector" id="storeSelectorWrap" style="display:none">
+      <select id="storeSelect" onchange="onStoreChange()">
+        <option value="">Select Store...</option>
+      </select>
+    </div>
+
+    <!-- Leader/Manager: Store Label -->
+    <div class="store-locked" id="storeLockedWrap" style="display:none">
+      <span>🏪</span>
+      <span id="storeLockedName">Your Store</span>
+    </div>
+
+    <!-- Spinner -->
+    <div class="spinner" id="spinner"></div>
+
+    <!-- Fields -->
+    <div id="fieldsWrap" style="display:none">
+
+      <div class="card">
+        <div class="card-header">Voice & CV</div>
+        <div class="card-body">
+          <div class="field-row">
+            <span class="field-label">📞 Voice Points</span>
+            <input class="field-input" type="number" id="f_voice" placeholder="Target value" min="0">
+          </div>
+          <div class="field-row">
+            <span class="field-label">🗣️ Consumer Voice</span>
+            <input class="field-input" type="number" id="f_cv" placeholder="Target value" min="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">EP</div>
+        <div class="card-body">
+          <div class="field-row">
+            <span class="field-label">⭐ EP Points</span>
+            <input class="field-input" type="number" id="f_eppts" placeholder="Target value" min="0">
+          </div>
+          <div class="field-row">
+            <span class="field-label">📋 EP Lines</span>
+            <input class="field-input" type="number" id="f_epln" placeholder="Target value" min="0">
+          </div>
+          <div class="field-row" id="epGateRow" style="display:none">
+            <span class="field-label">🚪 EP Gate</span>
+            <input class="field-input" type="number" id="f_epgt" placeholder="Target value" min="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Terminals</div>
+        <div class="card-body">
+          <div class="field-row">
+            <span class="field-label">📱 Terminals</span>
+            <input class="field-input" type="number" id="f_term" placeholder="Target value" min="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">ADSL & Conn</div>
+        <div class="card-body">
+          <div class="field-row">
+            <span class="field-label">🌐 ADSL</span>
+            <input class="field-input" type="number" id="f_adsl" placeholder="Target value" min="0">
+          </div>
+          <div class="field-row">
+            <span class="field-label">🔗 Connectivity</span>
+            <input class="field-input" type="number" id="f_conn" placeholder="Target value" min="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-save" id="saveBtn" onclick="saveTargets()">💾 Save Targets</button>
+        <button class="btn-clear" onclick="clearFields()">Clear</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const MONTHS = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  let sb, userProfile, userRole, userId;
+  let selectedMonth = '';
+  let selectedStoreId = null;
+  let isAdminRole = false, isStoreRole = false, isAgentRole = false;
+  let isGuest = false;
+
+  // ── Init ──────────────────────────────────────────────
+  (async () => {
+    const auth = await RPMAuth.init('targets');
+    if (!auth) return;
+    sb          = auth.sb;
+    userProfile = auth.profile;
+    userRole    = auth.role;
+    userId      = auth.user.id;
+    isGuest     = auth.user.email === 'test@first.com';
+
+    isAdminRole  = userRole === 'admin';
+    isStoreRole  = ['leader', 'manager', 'store'].includes(userRole);
+    isAgentRole  = !isAdminRole && !isStoreRole;
+
+    RPMAuth.buildSidebar('targets');
+    document.getElementById('appRoot').style.display = 'block';
+
+    if (isGuest) document.getElementById('guestBanner').style.display = 'block';
+
+    // Month label
+    const now = new Date();
+    selectedMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    updateMonthLabel();
+
+    // Role-based UI
+    const type = isAgentRole ? 'Agent' : 'Store';
+    document.getElementById('monthPickerLabel').textContent = `${type} Target Month`;
+    document.getElementById('headerSub').textContent = isAgentRole
+      ? 'Set your personal monthly KPI targets'
+      : 'Set monthly KPI targets for your store';
+
+    if (!isAgentRole) document.getElementById('epGateRow').style.display = 'flex';
+
+    if (isAdminRole) {
+      document.getElementById('storeSelectorWrap').style.display = 'block';
+      await loadStores();
+    } else if (isStoreRole) {
+      document.getElementById('storeLockedWrap').style.display = 'flex';
+      document.getElementById('storeLockedName').textContent =
+        userProfile?.stores?.name || userProfile?.name || 'Your Store';
+      selectedStoreId = userProfile?.store_id;
+      await loadTargets();
+    } else {
+      await loadTargets();
+    }
+
+    document.getElementById('fieldsWrap').style.display = 'block';
+  })();
+
+  // ── Month ──────────────────────────────────────────────
+  function updateMonthLabel() {
+    const [y, m] = selectedMonth.split('-').map(Number);
+    document.getElementById('monthLabel').textContent = `${MONTHS[m]} ${y}`;
+  }
+
+  function changeMonth(delta) {
+    let [y, m] = selectedMonth.split('-').map(Number);
+    m += delta;
+    if (m > 12) { m = 1; y++; }
+    if (m < 1)  { m = 12; y--; }
+    selectedMonth = `${y}-${String(m).padStart(2, '0')}`;
+    updateMonthLabel();
+    loadTargets();
+  }
+
+  // ── Stores (admin) ────────────────────────────────────
+  async function loadStores() {
+    const { data } = await sb.from('stores').select('id, name').order('name');
+    const sel = document.getElementById('storeSelect');
+    (data || []).forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id; opt.textContent = s.name;
+      sel.appendChild(opt);
+    });
+    // pre-select profile store if exists
+    if (userProfile?.store_id) {
+      sel.value = userProfile.store_id;
+      selectedStoreId = userProfile.store_id;
+      await loadTargets();
+    }
+  }
+
+  async function onStoreChange() {
+    selectedStoreId = document.getElementById('storeSelect').value || null;
+    await loadTargets();
+  }
+
+  // ── Load Targets ──────────────────────────────────────
+  async function loadTargets() {
+    showSpinner(true);
+    clearFields();
+    try {
+      let query = sb.from('monthly_targets').select('*');
+
+      if (isAgentRole) {
+        query = query.eq('user_id', userId).is('store_id', null);
+      } else if (isStoreRole) {
+        if (!selectedStoreId) { showSpinner(false); return; }
+        query = query.eq('store_id', selectedStoreId);
+      } else if (isAdminRole) {
+        if (!selectedStoreId) { showSpinner(false); return; }
+        query = query.eq('store_id', selectedStoreId);
+      }
+
+      const { data } = await query
+        .eq('month', selectedMonth)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (data && data.length > 0) {
+        const t = data[0];
+        setVal('f_voice', t.voice_target);
+        setVal('f_cv',    t.cv_target);
+        setVal('f_eppts', t.eppts_target);
+        setVal('f_epln',  t.epln_target);
+        setVal('f_epgt',  t.epgt_target);
+        setVal('f_term',  t.term_target);
+        setVal('f_adsl',  t.adsl_target);
+        setVal('f_conn',  t.conn_target);
+      }
+    } catch(e) {
+      showToast('Error loading targets', 'error');
+    } finally {
+      showSpinner(false);
+    }
+  }
+
+  // ── Save Targets ──────────────────────────────────────
+  async function saveTargets() {
+    if (isGuest) { showToast('👀 Guest mode — saving is disabled', 'error'); return; }
+
+    let storeId = null;
+    if (isAdminRole) {
+      storeId = selectedStoreId;
+      if (!storeId) { showToast('❌ Please select a store first', 'error'); return; }
+    } else if (isStoreRole) {
+      storeId = userProfile?.store_id;
+      if (!storeId) { showToast('❌ No store assigned to your profile', 'error'); return; }
+    }
+
+    const data = {
+      user_id:      userId,
+      month:        selectedMonth,
+      store_id:     storeId,
+      voice_target: getVal('f_voice'),
+      cv_target:    getVal('f_cv'),
+      eppts_target: getVal('f_eppts'),
+      epln_target:  getVal('f_epln'),
+      epgt_target:  isAgentRole ? 0 : getVal('f_epgt'),
+      term_target:  getVal('f_term'),
+      adsl_target:  getVal('f_adsl'),
+      conn_target:  getVal('f_conn'),
+    };
+
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true; btn.textContent = '⏳ Saving...';
+
+    try {
+      if (isAgentRole) {
+        const { data: existing } = await sb.from('monthly_targets')
+          .select('id').eq('user_id', userId).eq('month', selectedMonth)
+          .is('store_id', null).maybeSingle();
+
+        if (existing) {
+          await sb.from('monthly_targets').update(data).eq('id', existing.id);
+        } else {
+          await sb.from('monthly_targets').insert(data);
+        }
+      } else {
+        await sb.from('monthly_targets').upsert(data, { onConflict: 'store_id,month' });
+      }
+      showToast('✓ Targets saved successfully!', 'success');
+      await loadTargets();
+    } catch(e) {
+      showToast('❌ Failed to save: ' + e.message, 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = '💾 Save Targets';
+    }
+  }
+
+  // ── Helpers ───────────────────────────────────────────
+  function setVal(id, val) {
+    document.getElementById(id).value = (val != null && val !== '') ? val : '';
+  }
+  function getVal(id) {
+    return parseInt(document.getElementById(id).value) || 0;
+  }
+  function clearFields() {
+    ['f_voice','f_cv','f_eppts','f_epln','f_epgt','f_term','f_adsl','f_conn']
+      .forEach(id => document.getElementById(id).value = '');
+  }
+  function showSpinner(show) {
+    document.getElementById('spinner').style.display = show ? 'block' : 'none';
+  }
+
+  let toastTimer;
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.className = 'toast', 3000);
+  }
+</script>
+</body>
+</html>

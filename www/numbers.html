@@ -522,11 +522,17 @@ let bulkMode     = false;
 let selected     = new Set();
 let reserveTarget = null; // null = bulk, id = single
 
+function maskNumber(num) {
+    if (!num || num.length < 4) return '****';
+    return '*'.repeat(num.length - 4) + num.slice(-4);
+  }
+
 (async () => {
   const ctx = await RPMAuth.init('numbers');
   if (!ctx) return;
   RPMAuth.buildSidebar('numbers');
   window._rpmProfile = ctx.profile;
+  window.isGuestMode = ctx.isGuest;
   await loadNumbers();
   subscribeRealtime();
 })();
@@ -702,7 +708,7 @@ function renderCards() {
         <div class="card-header">
           <div class="card-number-wrap">
             ${checkHTML}
-            <span class="card-number">${item.number}</span>
+            <span class="card-number">${window.isGuestMode ? maskNumber(item.number) : item.number}</span>
           </div>
         </div>
         <div class="card-badges">
@@ -874,7 +880,9 @@ function updatePreview() {
   }
 }
 
+
 async function confirmReserve() {
+    if (window.isGuestMode) { closeModal('modalReserve'); showToast('👀 Guest mode — action disabled'); return; }
   const name  = document.getElementById('reserveName').value.trim();
   const store = document.getElementById('reserveStore').value;
   if (!name || !store) return;
@@ -933,6 +941,7 @@ function doActivate(id) {
 }
 
 async function confirmActivate() {
+    if (window.isGuestMode) { closeModal('modalActivate'); showToast('👀 Guest mode — action disabled'); return; }
   if (!activateTarget) return;
   const item = allNumbers.find(n=>n.id===activateTarget);
   if (!item) return;

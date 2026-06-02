@@ -130,6 +130,7 @@
         <span id="forgotLink" onclick="switchTab('forgot')">Forgot password?</span>
       </div>
       <button class="btn" onclick="handleLogin()">Login →</button>
+      <button class="btn" onclick="handleGuestLogin()" style="background:transparent;border:1px solid rgba(255,255,255,0.1);color:var(--muted);margin-top:8px">👀 Try as Guest</button>
       <div class="error-msg" id="loginError"></div>
     </div>
 
@@ -334,6 +335,15 @@
     } else {
       localStorage.removeItem('rpm_remember');
     }
+    window.location.href = 'dashboard.html';
+  }
+
+  async function handleGuestLogin() {
+    const btn = event.target;
+    btn.disabled = true; btn.textContent = '⏳ Loading...';
+    const { error } = await sb.auth.signInWithPassword({ email: 'test@first.com', password: 'First@1234' });
+    btn.disabled = false; btn.textContent = '👀 Try as Guest';
+    if (error) return showError('loginError', 'Guest login unavailable');
     window.location.href = 'dashboard.html';
   }
 

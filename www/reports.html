@@ -122,10 +122,7 @@
 <script>
   let sb = null;
 
-  const STORES = [
-    'El-Menya','El Fayoum','Bany Sweif','Senores','ElShawashna',
-    'El Fayoum Atsa','Bany Sweef Nasser','Bany Sweef Sharq','Abo Qurqas','Beny Sweif Kornesh'
-  ];
+  let STORES = [];
 
   const today = new Date();
   const pad = n => String(n).padStart(2,'0');
@@ -135,13 +132,21 @@
     const auth = await RPMAuth.init('reports');
     if (!auth) return;
     sb = auth.sb;
+    window.isGuestMode = auth.isGuest;
     RPMAuth.buildSidebar('reports');
+    // جيب الفروع من Supabase ورتبهم أبجدي
+    const { data: storesData } = await sb.from('stores').select('name').order('name');
+    STORES = (storesData || []).map(s => s.name);
   }
   init();
 
   function pctCell(val) {
     const cls = val >= 100 ? 'pct-green' : val >= 90 ? 'pct-yellow' : 'pct-red';
     return `<span class="pct-cell ${cls}">${val.toFixed(0)}%</span>`;
+  }
+
+  function displayTarget(t, shift) {
+    return shift === 'am_shift' ? Math.round(t / 2) : t;
   }
 
   async function loadReport() {
@@ -164,6 +169,21 @@
       container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No reports found for this date & shift</div></div>`;
       document.getElementById('shareBtn').style.display = 'none';
       return;
+    }
+
+    // للـ guest: استبدل كل الأرقام بأرقام وهمية
+    if (window.isGuestMode) {
+      data.forEach(r => {
+        const fake = () => Math.floor(Math.random() * 80) + 20;
+        r.cv_sales = fake(); r.cv_target = fake() + 10;
+        r.voice_sales = fake() * 10; r.voice_target = (fake() + 5) * 10;
+        r.adsl = fake(); r.connectivity = fake();
+        r.ep_gas = fake(); r.terminal = fake();
+        r.vmt = Math.floor(Math.random() * 10);
+        r.red = Math.floor(Math.random() * 5);
+        r.mnp = Math.floor(Math.random() * 8);
+        r.cr_pct = (Math.random() * 3).toFixed(1);
+      });
     }
 
     const byStore = {};
