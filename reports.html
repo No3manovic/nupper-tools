@@ -226,13 +226,13 @@
         <td class="num">${epV}</td><td class="num">${termV}</td>
         <td class="num">${vmtV}</td><td class="num">${redV}</td>
         <td class="num">${mnpV}</td>
-        <td class="num">${r.cr_pct?r.cr_pct+'%':'—'}</td>
+        <td class="num">${r.cr_pct ? Math.round(r.cr_pct * 100) + '%' : '—'}</td>
       </tr>`;
     }).join('');
 
     const tot_cv_pct = tot.cv_t > 0 ? (tot.cv_s/tot.cv_t)*100 : 0;
     const tot_v_pct  = tot.v_t  > 0 ? (tot.v_s/tot.v_t)*100  : 0;
-    const avg_cr     = tot.cr_count > 0 ? (tot.cr/tot.cr_count).toFixed(0)+'%' : '—';
+    const avg_cr     = tot.cr_count > 0 ? Math.round((tot.cr/tot.cr_count) * 100) + '%' : '—';
     const shiftLabel = shift === 'am_shift' ? 'AM Shift' : 'Final Day';
     const displayDate = new Date(date+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});
 
