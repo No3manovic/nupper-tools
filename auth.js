@@ -15,6 +15,12 @@ const RPMAuth = (() => {
   let _role    = null;
   let _perms   = {};
 
+  const GUEST_EMAIL = 'test@first.com';
+
+  function isGuest() {
+    return _user?.email === GUEST_EMAIL;
+  }
+
   // Detect branch account (email ends with @vodafone-nu.com)
   function isBranchEmail(email) {
     return email?.toLowerCase().endsWith('@vodafone-nu.com');
@@ -71,7 +77,7 @@ const RPMAuth = (() => {
       initPushNotifications(_user.id, sb);
     }
 
-    return { user: _user, profile: _profile, role: _role, perms: _perms, sb };
+    return { user: _user, profile: _profile, role: _role, perms: _perms, sb, isGuest: isGuest() };
   }
 
   // Check if current user can access a feature
@@ -89,6 +95,7 @@ const RPMAuth = (() => {
   function getProfile() { return _profile; }
   function getRole()    { return _role; }
   function getSb()      { return sb; }
+  function getIsGuest() { return isGuest(); }
 
   // Logout
   async function logout() {
@@ -224,6 +231,7 @@ const RPMAuth = (() => {
       ),
       { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
       { href: 'draw.html',  icon: '🎯', label: 'Draw',       page: 'draw'  },
+      { href: 'targets.html', icon: '🏹', label: 'Targets', page: 'targets' },
       { href: 'community.html', icon: '👥', label: 'Community', page: 'community' },
       { href: 'About.html', icon: 'ℹ️', label: 'About', page: 'about' },
       ...((_role === 'admin') ? [{ href: 'analytics.html', icon: '📈', label: 'Analytics', page: 'analytics' }] : []),
@@ -288,6 +296,14 @@ const RPMAuth = (() => {
     `;
 
 document.body.insertBefore(sidebar, document.body.firstChild);
+
+    // Guest banner
+    if (isGuest()) {
+      const banner = document.createElement('div');
+      banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(247,195,79,0.12);border-bottom:1px solid rgba(247,195,79,0.25);padding:7px;text-align:center;font-size:12px;font-weight:600;color:#f7c34f;font-family:\'DM Sans\',sans-serif;';
+      banner.textContent = '👀 Guest Mode — view only, changes won\'t be saved';
+      document.body.insertBefore(banner, document.body.firstChild);
+    }
 
     // Community unread badge
     (async () => {

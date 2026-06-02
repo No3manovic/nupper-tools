@@ -334,6 +334,7 @@
     const auth = await RPMAuth.init('form');
     if (!auth) return;
     currentUser = auth.user;
+    window.isGuestMode = auth.isGuest;
     RPMAuth.buildSidebar('form');
     showApp();
   }
@@ -478,6 +479,7 @@
   function gStr(id) { return document.getElementById(id)?.value?.trim() || ''; }
 
   async function submitForm() {
+    if (window.isGuestMode) { showToast('👀 Guest mode — saving is disabled'); return; }
     hideError();
     document.querySelectorAll('input.error, select.error').forEach(el => el.classList.remove('error'));
 

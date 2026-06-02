@@ -167,6 +167,7 @@
     const auth = await RPMAuth.init('submissions');
     if (!auth) return;
     sb = auth.sb;
+    window.isGuestMode = auth.isGuest;
     RPMAuth.buildSidebar('submissions');
     document.getElementById('userName').textContent = auth.profile?.name || auth.user.email;
     loadSubmissions();
@@ -198,8 +199,23 @@
     if (store) query = query.eq('store_name', store);
     if (shift) query = query.eq('shift', shift);
 
-    const { data, error } = await query;
+    let { data, error } = await query;
     const list = document.getElementById('subsList');
+    // للـ guest: أرقام وهمية
+    if (!error && data && window.isGuestMode) {
+      const fake = () => Math.floor(Math.random()*80)+20;
+      data = data.map(r => ({
+        ...r,
+        cv_sales: fake(), cv_target: fake()+10,
+        voice_sales: fake()*10, voice_target: (fake()+5)*10,
+        ep_gas: fake(), ep_lines: Math.floor(Math.random()*20)+5,
+        ep_accounts: Math.floor(Math.random()*10)+1,
+        terminal: fake(), adsl: Math.floor(Math.random()*20)+3,
+        connectivity: Math.floor(Math.random()*15)+2,
+        mnp: Math.floor(Math.random()*8),
+        cr_pct: +(Math.random()*3).toFixed(1),
+      }));
+    }
     const statsRow = document.getElementById('statsRow');
 
     if (error || !data || data.length === 0) {
@@ -289,6 +305,7 @@
   }
 
   async function saveSubmission(id) {
+    if (window.isGuestMode) { showToast('👀 Guest mode — saving is disabled'); return; }
     const g = (fid) => parseFloat(document.getElementById(fid)?.value) || 0;
     const s = (fid) => document.getElementById(fid)?.value || '';
     const updates = {
@@ -318,6 +335,7 @@
   }
 
   async function deleteSubmission(id) {
+    if (window.isGuestMode) { showToast('👀 Guest mode — deleting is disabled'); return; }
     if (!confirm('Delete this submission?')) return;
     const { error } = await sb.from('daily_sales_reports').delete().eq('id', id);
     if (error) { showToast('❌ ' + error.message); return; }

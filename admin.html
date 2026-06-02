@@ -89,7 +89,12 @@
     .role-badge.leader  { background: rgba(79,142,247,0.12); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
     .role-badge.store   { background: rgba(61,214,140,0.12); color: var(--green);  border: 1px solid rgba(61,214,140,0.2); }
     .store-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
-    .store-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; align-items: center; justify-content: space-between; }
+    .store-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .store-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .store-card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .store-card-actions button { background: none; border: none; cursor: pointer; font-size: 14px; padding: 2px 4px; opacity: 0.5; transition: opacity 0.15s; }
+    .store-card-actions button:hover { opacity: 1; }
+    .store-card-bottom { display: flex; align-items: center; justify-content: space-between; }
     .store-name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
     .store-count { font-size: 11px; color: var(--muted); margin-top: 3px; }
     .store-num { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent); }
@@ -342,6 +347,7 @@
         <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
           <button class="admin-tab-btn active" onclick="switchRpmTab('users',this)">👥 Users</button>
           <button class="admin-tab-btn" onclick="switchRpmTab('stores',this)">🏪 Stores</button>
+          <button class="admin-tab-btn" onclick="switchRpmTab('roles',this)">🎭 Roles</button>
           <button class="admin-tab-btn" onclick="switchRpmTab('permissions',this)">🔐 Permissions</button>
           <button class="admin-tab-btn" onclick="switchRpmTab('notifications',this)">🔔 Notifications</button>
         </div>
@@ -390,21 +396,34 @@
               <div class="field-wrap"><label class="field-label">Message</label>
                 <textarea id="notifBody" placeholder="Notification message..." style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:10px 12px;width:100%;min-height:80px;resize:vertical"></textarea>
               </div>
+              <div class="field-wrap"><label class="field-label">Notification Type</label>
+                <select id="notifType" class="filter-select" style="width:100%">
+                  <option value="general">📢 General</option>
+                  <option value="chat">💬 Chat</option>
+                  <option value="numbers">📱 Numbers</option>
+                  <option value="community">🌐 Community</option>
+                  <option value="reports">📊 Reports</option>
+                  <option value="targets">🎯 Targets</option>
+                </select>
+              </div>
               <button class="perm-save-btn" onclick="sendNotification()">🚀 Send Notification</button>
               <div id="notifStatus" style="font-size:13px;color:var(--muted);display:none"></div>
             </div>
           </div>
         </div>
+        <div class="tab-content" id="tab-roles">
+          <div class="card">
+            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
+              <div class="card-title">🎭 Roles</div>
+              <button class="btn-edit" onclick="openAddRoleModal()" style="background:var(--accent);color:#000;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer">+ Add Role</button>
+            </div>
+            <div id="rolesGrid"><div class="loading">Loading...</div></div>
+          </div>
+        </div>
         <div class="tab-content" id="tab-permissions">
           <div class="card">
             <div class="card-header"><div class="card-title">🔐 Role Permissions</div></div>
-            <div class="perm-roles">
-              <button class="perm-role-btn active" onclick="loadPermissions('admin',this)">👑 Admin</button>
-              <button class="perm-role-btn" onclick="loadPermissions('manager',this)">📊 Manager</button>
-              <button class="perm-role-btn" onclick="loadPermissions('leader',this)">🎯 Leader</button>
-              <button class="perm-role-btn" onclick="loadPermissions('employee',this)">👤 Employee</button>
-              <button class="perm-role-btn" onclick="loadPermissions('store',this)">🏪 Store</button>
-            </div>
+            <div class="perm-roles" id="permRolesBtns"><div class="loading">Loading roles...</div></div>
             <div id="permContent"><div class="loading">Select a role to view permissions</div></div>
           </div>
         </div>
@@ -546,6 +565,64 @@
     <div class="modal-actions">
       <button class="btn-cancel" onclick="closeRpmModal()">Cancel</button>
       <button class="btn-confirm accent" onclick="saveEditUser()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Role Modals -->
+<div class="modal-overlay" id="addRoleModal" onclick="if(event.target.id==='addRoleModal')closeModal('addRoleModal')">
+  <div class="modal">
+    <div class="modal-title">➕ Add Role</div>
+    <div class="field-wrap">
+      <label class="field-label">Role Key * <span style="font-size:10px;color:var(--muted);font-weight:400">(lowercase, no spaces)</span></label>
+      <input type="text" id="addRoleKey" placeholder="e.g. supervisor" />
+    </div>
+    <div class="field-wrap"><label class="field-label">Display Label *</label><input type="text" id="addRoleLabel" placeholder="e.g. 🧑‍💼 Supervisor" /></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('addRoleModal')">Cancel</button>
+      <button class="btn-confirm accent" onclick="saveAddRole()">➕ Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editRoleModal" onclick="if(event.target.id==='editRoleModal')closeModal('editRoleModal')">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Role</div>
+    <div class="field-wrap">
+      <label class="field-label">Role Key * <span style="font-size:10px;color:#fb923c;font-weight:400">⚠️ تغييره يأثر على كل اليوزرز</span></label>
+      <input type="text" id="editRoleKey" />
+    </div>
+    <div class="field-wrap"><label class="field-label">Display Label *</label><input type="text" id="editRoleLabel" /></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('editRoleModal')">Cancel</button>
+      <button class="btn-confirm accent" onclick="saveEditRole()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Store Modals -->
+<div class="modal-overlay" id="addStoreModal" onclick="overlayCloseStore(event,'addStoreModal')">
+  <div class="modal">
+    <div class="modal-title">➕ Add Store</div>
+    <div class="field-wrap"><label class="field-label">Store Name *</label><input type="text" id="addStoreName" placeholder="e.g. El Fayoum Atsa" /></div>
+    <div class="field-wrap"><label class="field-label">Area</label><input type="text" id="addStoreArea" placeholder="e.g. North Upper" /></div>
+    <div class="field-wrap"><label class="field-label">Region</label><input type="text" id="addStoreRegion" placeholder="e.g. Upper Egypt" /></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('addStoreModal')">Cancel</button>
+      <button class="btn-confirm accent" onclick="saveAddStore()">➕ Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editStoreModal" onclick="overlayCloseStore(event,'editStoreModal')">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Store</div>
+    <div class="field-wrap"><label class="field-label">Store Name *</label><input type="text" id="editStoreName" /></div>
+    <div class="field-wrap"><label class="field-label">Area</label><input type="text" id="editStoreArea" placeholder="e.g. North Upper" /></div>
+    <div class="field-wrap"><label class="field-label">Region</label><input type="text" id="editStoreRegion" placeholder="e.g. Upper Egypt" /></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('editStoreModal')">Cancel</button>
+      <button class="btn-confirm accent" onclick="saveEditStore()">💾 Save</button>
     </div>
   </div>
 </div>
@@ -745,7 +822,7 @@ function switchSection(name, btn) {
 // ══════════════════════════════════════════════════════════════
 // RPM ADMIN
 // ══════════════════════════════════════════════════════════════
-async function loadRpmData() { await loadStores(); await loadUsers(); }
+async function loadRpmData() { await loadRoles(); await loadStores(); await loadUsers(); }
 
 async function loadStores() {
   const {data} = await sb.from('stores').select('*').order('name');
@@ -797,7 +874,24 @@ function filterUsers() {
 function renderStoresGrid() {
   document.getElementById('storesGrid').innerHTML = allStores.map(s => {
     const count=allUsers.filter(u=>u.store_id===s.id).length;
-    return `<div class="store-card"><div><div class="store-name">${s.name}</div><div class="store-count">${count} user${count!==1?'s':''}</div></div><div class="store-num">${count}</div></div>`;
+    const meta = [s.area, s.region].filter(Boolean).join(' · ');
+    const sid = s.id;
+    return `<div class="store-card">
+      <div class="store-card-top">
+        <div>
+          <div class="store-name">${s.name}</div>
+          ${meta ? '<div class="store-meta" style="font-size:10px;color:var(--muted);margin-top:2px">📍 ' + meta + '</div>' : ''}
+        </div>
+        <div class="store-card-actions">
+          <button onclick="openEditStoreModal('${sid}')" title="Edit">✏️</button>
+          <button onclick="deleteStore('${sid}')" title="Delete">🗑️</button>
+        </div>
+      </div>
+      <div class="store-card-bottom">
+        <span class="store-count">${count} user${count!==1?'s':''}</span>
+        <span class="store-num">${count}</span>
+      </div>
+    </div>`;
   }).join('');
 }
 
@@ -807,6 +901,202 @@ function switchRpmTab(name,btn) {
   document.getElementById(`tab-${name}`).classList.add('active');
   if (btn) btn.classList.add('active');
   if (name==='stores') renderStoresGrid();
+  if (name==='roles') renderRolesGrid();
+  if (name==='permissions') loadRolesForPermissions();
+}
+
+
+
+// ── Roles Management ──────────────────────────────────
+let allRoles = [];
+let editingRoleId = null;
+
+async function loadRoles() {
+  const { data } = await sb.from('roles').select('*').order('name');
+  allRoles = data || [];
+}
+
+function renderRolesGrid() {
+  const grid = document.getElementById('rolesGrid');
+  if (!allRoles.length) { grid.innerHTML = '<div class="empty">No roles found</div>'; return; }
+  grid.innerHTML = allRoles.map(r => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-weight:700;font-size:14px">${r.label || r.name}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${r.name}</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-edit" onclick="openEditRoleModal('${r.id}')">✏️ Edit</button>
+        <button class="btn-delete" onclick="deleteRole('${r.id}','${(r.label||r.name).replace(/'/g,"\\'")}')">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function loadRolesForPermissions() {
+  if (!allRoles.length) await loadRoles();
+  const container = document.getElementById('permRolesBtns');
+  if (!allRoles.length) { container.innerHTML = '<div class="loading">No roles found</div>'; return; }
+  container.innerHTML = allRoles.map((r, i) =>
+    `<button class="perm-role-btn${i===0?' active':''}" onclick="loadPermissions('${r.name}',this)">${r.label || r.name}</button>`
+  ).join('');
+  if (allRoles.length > 0) loadPermissions(allRoles[0].name, container.querySelector('.perm-role-btn'));
+}
+
+function openAddRoleModal() {
+  document.getElementById('addRoleKey').value = '';
+  document.getElementById('addRoleLabel').value = '';
+  document.getElementById('addRoleModal').classList.add('open');
+  setTimeout(() => document.getElementById('addRoleKey').focus(), 100);
+}
+
+function openEditRoleModal(id) {
+  const r = allRoles.find(x => x.id === id);
+  if (!r) return;
+  editingRoleId = id;
+  document.getElementById('editRoleKey').value   = r.name  || '';
+  document.getElementById('editRoleLabel').value = r.label || '';
+  document.getElementById('editRoleModal').classList.add('open');
+  setTimeout(() => document.getElementById('editRoleLabel').focus(), 100);
+}
+
+async function saveAddRole() {
+  const name  = document.getElementById('addRoleKey').value.trim().toLowerCase().replace(/\s+/g,'_');
+  const label = document.getElementById('addRoleLabel').value.trim();
+  if (!name || !label) return;
+
+  const { data, error } = await sb.from('roles').insert({ name, label }).select().single();
+  if (error) { showRpmToast('❌ ' + error.message, 'error'); return; }
+  allRoles.push(data);
+  allRoles.sort((a,b) => a.name.localeCompare(b.name));
+  closeModal('addRoleModal');
+  renderRolesGrid();
+  showRpmToast('✓ Role added!');
+}
+
+async function saveEditRole() {
+  const name  = document.getElementById('editRoleKey').value.trim().toLowerCase().replace(/\s+/g,'_');
+  const label = document.getElementById('editRoleLabel').value.trim();
+  if (!name || !label || !editingRoleId) return;
+
+  const oldRole = allRoles.find(r => r.id === editingRoleId);
+  const oldName = oldRole?.name;
+
+  const { error } = await sb.from('roles').update({ name, label }).eq('id', editingRoleId);
+  if (error) { showRpmToast('❌ ' + error.message, 'error'); return; }
+
+  // لو الـ key اتغير → حدث profiles تلقائياً
+  if (oldName && oldName !== name) {
+    await sb.from('profiles').update({ role: name }).eq('role', oldName);
+  }
+
+  const idx = allRoles.findIndex(r => r.id === editingRoleId);
+  if (idx !== -1) allRoles[idx] = { ...allRoles[idx], name, label };
+  allRoles.sort((a,b) => a.name.localeCompare(b.name));
+  closeModal('editRoleModal');
+  renderRolesGrid();
+  showRpmToast('✓ Role updated!');
+}
+
+async function deleteRole(id, label) {
+  if (!confirm(`Delete role "${label}"?\n⚠️ Users with this role will lose their permissions!`)) return;
+  const { error } = await sb.from('roles').delete().eq('id', id);
+  if (error) { showRpmToast('❌ ' + error.message, 'error'); return; }
+  allRoles = allRoles.filter(r => r.id !== id);
+  renderRolesGrid();
+  showRpmToast('✓ Role deleted!');
+}
+
+// ── Store Management ──────────────────────────────────
+let editingStoreId = null;
+
+function overlayCloseStore(e, id) {
+  if (e.target.id === id) closeModal(id);
+}
+
+function openAddStoreModal() {
+  document.getElementById('addStoreName').value = '';
+  document.getElementById('addStoreArea').value = '';
+  document.getElementById('addStoreRegion').value = '';
+  document.getElementById('addStoreModal').classList.add('open');
+  setTimeout(() => document.getElementById('addStoreName').focus(), 100);
+}
+
+function openEditStoreModal(id) {
+  const s = allStores.find(x => x.id === id);
+  if (!s) return;
+  editingStoreId = id;
+  document.getElementById('editStoreName').value   = s.name   || '';
+  document.getElementById('editStoreArea').value   = s.area   || '';
+  document.getElementById('editStoreRegion').value = s.region || '';
+  document.getElementById('editStoreModal').classList.add('open');
+  setTimeout(() => document.getElementById('editStoreName').focus(), 100);
+}
+
+async function saveAddStore() {
+  const name   = document.getElementById('addStoreName').value.trim();
+  const area   = document.getElementById('addStoreArea').value.trim()   || null;
+  const region = document.getElementById('addStoreRegion').value.trim() || null;
+  if (!name) { document.getElementById('addStoreName').focus(); return; }
+
+  const { data, error } = await sb.from('stores').insert({ name, area, region }).select().single();
+  if (error) { showRpmToast('❌ ' + error.message, 'error'); return; }
+  allStores.push(data);
+  allStores.sort((a, b) => a.name.localeCompare(b.name));
+  closeModal('addStoreModal');
+  renderStoresGrid();
+  document.getElementById('statStores').textContent = allStores.length;
+  showRpmToast('✓ Store added!');
+}
+
+async function saveEditStore() {
+  const name   = document.getElementById('editStoreName').value.trim();
+  const area   = document.getElementById('editStoreArea').value.trim()   || null;
+  const region = document.getElementById('editStoreRegion').value.trim() || null;
+  if (!name || !editingStoreId) return;
+
+  const oldStore = allStores.find(s => s.id === editingStoreId);
+  const oldName  = oldStore?.name;
+
+  const { error } = await sb.from('stores').update({ name, area, region }).eq('id', editingStoreId);
+  if (error) { showRpmToast('❌ ' + error.message, 'error'); return; }
+
+  // لو الاسم اتغير → حدث daily_sales_reports و mobile_numbers تلقائياً
+  if (oldName && oldName !== name) {
+    await sb.from('daily_sales_reports').update({ store_name: name }).eq('store_name', oldName);
+    await sb.from('mobile_numbers').update({ store: name }).eq('store', oldName);
+  }
+
+  const idx = allStores.findIndex(s => s.id === editingStoreId);
+  if (idx !== -1) allStores[idx] = { ...allStores[idx], name, area, region };
+  allStores.sort((a, b) => a.name.localeCompare(b.name));
+
+  closeModal('editStoreModal');
+  renderStoresGrid();
+  showRpmToast('✓ Store updated!');
+}
+
+async function deleteStore(id) {
+  const store = allStores.find(s => s.id === id);
+  const name = store?.name || id;
+  const usersCount = allUsers.filter(u => u.store_id === id).length;
+  const msg = usersCount > 0
+    ? `Delete "${name}"? ⚠️ ${usersCount} user${usersCount !== 1 ? 's' : ''} assigned to this store!`
+    : `Delete "${name}"?`;
+  if (!confirm(msg)) return;
+
+  const { error } = await sb.from('stores').delete().eq('id', id);
+  if (error) { showRpmToast('❌ ' + error.message, 'error'); return; }
+  allStores = allStores.filter(s => s.id !== id);
+  renderStoresGrid();
+  document.getElementById('statStores').textContent = allStores.length;
+  showRpmToast('✓ Store deleted!');
+}
+
+function showRpmToast(msg, type = 'success') {
+  // reuse existing showToast if available, else alert
+  if (typeof showToast === 'function') showToast(msg);
+  else console.log(msg);
 }
 
 function loadNotifTargets() {
@@ -818,6 +1108,7 @@ async function sendNotification() {
   const target=document.getElementById('notifTarget').value;
   const title=document.getElementById('notifTitle').value.trim();
   const body=document.getElementById('notifBody').value.trim();
+  const type=document.getElementById('notifType').value;
   const status=document.getElementById('notifStatus');
   if (!title||!body) return showToast('⚠️ Please fill in title and message');
   status.style.display='block'; status.textContent='Sending...';
@@ -826,7 +1117,7 @@ async function sendNotification() {
   const {data:tokens}=await query;
   if (!tokens||!tokens.length) { status.textContent='⚠️ No tokens found'; return; }
   const {data:{session}}=await sb.auth.getSession();
-  const res=await fetch('https://sipudzdeouzqjigyoazg.supabase.co/functions/v1/send-notification',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session.access_token}`},body:JSON.stringify({tokens:tokens.map(t=>t.token),title,body})});
+  const res=await fetch('https://sipudzdeouzqjigyoazg.supabase.co/functions/v1/send-notification',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${session.access_token}`},body:JSON.stringify({tokens:tokens.map(t=>t.token),title,body,data:{type}})});
   const result=await res.json();
   if (result.error) { status.textContent=`❌ ${result.error}`; return; }
   status.textContent=`✅ Sent to ${result.sent}/${result.total} devices`;

@@ -161,8 +161,6 @@
     .month-selector { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
     .month-selector select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 8px 12px; appearance: none; cursor: pointer; }
     .month-selector select:focus { outline: none; border-color: var(--accent); }
-    .target-info { background: rgba(247,195,79,0.05); border: 1px solid rgba(247,195,79,0.15); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; font-size: 13px; color: var(--muted); line-height: 1.6; }
-    .target-info strong { color: var(--accent); }
     .analytics-chart { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 14px; }
     .chart-title { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
     .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
@@ -265,7 +263,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-let currentUser = null, userProfile = null, monthlyTargets = {}, analyticsChart = null;
+let currentUser = null, userProfile = null, analyticsChart = null;
 let sb = null;
 
 async function init() {
@@ -311,7 +309,6 @@ function buildUI(role, perms) {
   const canStoreData = perms?.features?.view_store_data !== false;
   const canAdjust    = perms?.features?.manage_adjustments !== false;
   const canAnalytics = perms?.features?.view_analytics !== false;
-  const canTargets   = perms?.features?.manage_targets !== false;
 
   document.getElementById('tabsNav').innerHTML = `
     ${isEmployee ? '<button class="tab-nav-btn active" onclick="switchTab(\'entry\',this)"><span class="tab-icon">📝</span> Daily Entry</button>' : ''}
@@ -319,7 +316,6 @@ function buildUI(role, perms) {
     ${isManager && canAdjust ? '<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)"><span class="tab-icon">📈</span> Achievement</button>' : ''}
     ${canAnalytics ? '<button class="tab-nav-btn" onclick="switchTab(\'analytics\',this)"><span class="tab-icon">📊</span> Analytics</button>' : ''}
     ${isEmployee ? '<button class="tab-nav-btn" onclick="switchTab(\'history\',this)"><span class="tab-icon">📅</span> History</button>' : ''}
-    ${canTargets ? '<button class="tab-nav-btn" onclick="switchTab(\'targets\',this)"><span class="tab-icon">🎯</span> Targets</button>' : ''}
     <button class="tab-nav-btn" onclick="switchTab(\'calc\',this)"><span class="tab-icon">⚡</span> Calculator</button>
   `;
 
@@ -329,7 +325,6 @@ function buildUI(role, perms) {
     (isManager ? buildAdjustmentTab() : '') +
     buildAnalyticsTab() +
     (isEmployee ? buildHistoryTab() : '') +
-    buildTargetsTab() +
     buildCalcTab() +
     buildProfileTab();
 
@@ -339,7 +334,6 @@ function buildUI(role, perms) {
   if (entryDateEl) entryDateEl.value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
   const calcDateEl = document.getElementById('calc_date');
   if(calcDateEl) calcDateEl.value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
-  loadTargets();
   if(isEmployee) { loadHistory(); }
   loadAnalytics();
   if (isManager) {
@@ -773,47 +767,6 @@ function buildHistoryTab() { return `<div class="tab-content" id="tab-history">
   <div id="historyContent"><div class="loading">Loading...</div></div>
 </div>`; }
 
-function buildTargetsTab() {
-  const isAdmin = userProfile?.role === 'admin';
-  const storeSelector = isAdmin ? `
-    <select id="targetStoreSelector" onchange="loadTargets()" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:8px 14px;min-width:200px;appearance:none;cursor:pointer">
-      <option value="">— Select Store —</option>
-    </select>` : '';
-  return `<div class="tab-content" id="tab-targets">
-  <div class="target-info"><strong>Monthly Targets</strong> — Set once per month. Used as default in daily entries.</div>
-  <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-    <div class="month-picker" id="picker_targetMonth">
-      <button class="month-picker-btn" onclick="changeMonth('targetMonth', -1)">&#8249;</button>
-      <span class="month-picker-label" id="label_targetMonth">—</span>
-      <button class="month-picker-btn" onclick="changeMonth('targetMonth', 1)">&#8250;</button>
-    </div>
-    <input type="month" id="targetMonth" style="display:none!important;position:fixed;width:0;height:0;opacity:0" onchange="loadTargets(); updatePickerLabel('targetMonth')">
-    ${storeSelector}
-  </div>
-  <div id="targetsFormContent">
-    <div class="category"><div class="category-header">📞 Voice & Consumer Voice</div>
-      <div class="category-body" style="grid-template-columns:1fr 1fr;">
-        <div class="product"><div class="product-label">Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_voice" placeholder="0"></div></div>
-        <div class="product"><div class="product-label">Consumer Voice</div><div class="field"><label>Monthly Target</label><input type="number" id="t_cv" placeholder="0"></div></div>
-      </div></div>
-    <div class="category"><div class="category-header">⭐ EP</div>
-      <div class="category-body three-col">
-        <div class="product"><div class="product-label">EP Points</div><div class="field"><label>Monthly Target</label><input type="number" id="t_eppts" placeholder="0"></div></div>
-        <div class="product"><div class="product-label">EP Lines</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epln" placeholder="0"></div></div>
-        <div class="product"><div class="product-label">EP Gate</div><div class="field"><label>Monthly Target</label><input type="number" id="t_epgt" placeholder="0"></div></div>
-      </div></div>
-    <div class="category"><div class="category-header">📱 Terminals</div>
-      <div class="category-body" style="grid-template-columns:1fr 1fr;">
-        <div class="product"><div class="product-label">Terminals</div><div class="field"><label>Monthly Target</label><input type="number" id="t_term" placeholder="0"></div></div>
-      </div></div>
-    <div class="category"><div class="category-header">🌐 ADSL & Connectivity</div>
-      <div class="category-body" style="grid-template-columns:1fr 1fr;">
-        <div class="product"><div class="product-label">ADSL</div><div class="field"><label>Monthly Target</label><input type="number" id="t_adsl" placeholder="0"></div></div>
-        <div class="product"><div class="product-label">Connectivity</div><div class="field"><label>Monthly Target</label><input type="number" id="t_conn" placeholder="0"></div></div>
-      </div></div>
-    <button class="btn-calc" style="width:100%" onclick="saveTargets()">💾 Save Targets</button>
-  </div>
-</div>`; }
 
 function buildStoreDataTab() {
   const isAdmin = userProfile?.role === 'admin';
@@ -1407,7 +1360,7 @@ function changeMonth(id, delta) {
 
 function populateMonthSelectors() {
   const now=new Date(), val=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-  ['analyticsMonth','historyMonth','targetMonth','storeMonth','storeDataMonth','adjMonth'].forEach(id => {
+  ['analyticsMonth','historyMonth','storeMonth','storeDataMonth','adjMonth'].forEach(id => {
     const el=document.getElementById(id);
     if(el){ el.value=val; updatePickerLabel(id); }
   });
@@ -1423,109 +1376,14 @@ function switchTab(name, btn) {
   if(btn) btn.classList.add('active');
   if(name==='history') loadHistory();
   if(name==='analytics') loadAnalytics();
-  if(name==='targets') loadTargets();
   if(name==='storedata') loadStoreData();
   if(name==='adjustment') loadAdjustment();
   if(name==='calc') loadCalcData();
   if(name==='profile') loadProfileTab();
 }
 
-async function loadTargets() {
-  const sel=document.getElementById('targetMonth'); if(!sel) return;
-  const month=sel.value;
-  const isAdmin=userProfile?.role==='admin';
-  const isEmployee=userProfile?.role==='employee';
-  if(isAdmin) {
-    const storeSel=document.getElementById('targetStoreSelector');
-    if(storeSel&&storeSel.options.length===1){
-      const {data:stores}=await sb.from('stores').select('id, name').order('name');
-      (stores||[]).forEach(s=>{const opt=document.createElement('option');opt.value=s.id;opt.textContent=s.name;storeSel.appendChild(opt);});
-    }
-    const storeId=storeSel?.value;
-    if(!storeId){['t_voice','t_cv','t_eppts','t_epln','t_epgt','t_term','t_adsl','t_conn'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});return;}
-    const {data}=await sb.from('monthly_targets').select('*').eq('store_id',storeId).eq('month',month).order('created_at',{ascending:false}).limit(1);
-    const tgt=data?.[0]||null; monthlyTargets=tgt||{};
-    const map={t_voice:'voice_target',t_cv:'cv_target',t_eppts:'eppts_target',t_epln:'epln_target',t_epgt:'epgt_target',t_term:'term_target',t_adsl:'adsl_target',t_conn:'conn_target'};
-    Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=tgt?.[key]||'';});
-    return;
-  }
-  let data=null;
-  if(isEmployee){
-    const {data:byUser}=await sb.from('monthly_targets').select('*').eq('user_id',currentUser.id).eq('month',month).is('store_id',null).maybeSingle();
-    data=byUser||null;
-  } else {
-    const {data:byUser}=await sb.from('monthly_targets').select('*').eq('user_id',currentUser.id).eq('month',month).maybeSingle();
-    if(byUser){data=byUser;}
-    else if(userProfile?.store_id){
-      const {data:byStore}=await sb.from('monthly_targets').select('*').eq('store_id',userProfile.store_id).eq('month',month).order('created_at',{ascending:false}).limit(1);
-      data=byStore?.[0]||null;
-    }
-  }
-  monthlyTargets=data||{};
-  const map={t_voice:'voice_target',t_cv:'cv_target',t_eppts:'eppts_target',t_epln:'epln_target',t_epgt:'epgt_target',t_term:'term_target',t_adsl:'adsl_target',t_conn:'conn_target'};
-  Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=data?.[key]||'';});
-  await fillEntryTargets();
-}
 
-async function saveTargets() {
-  const month=document.getElementById('targetMonth').value;
-  const g=id=>parseFloat(document.getElementById(id)?.value)||0;
-  const isAdmin=userProfile?.role==='admin';
-  const isEmployee=userProfile?.role==='employee';
-  if(isAdmin){
-    const storeSel=document.getElementById('targetStoreSelector');
-    const storeId=storeSel?.value||null;
-    if(!storeId) return showToast('⚠️ Please select a store first');
-    const targets={user_id:currentUser.id,month,store_id:storeId,voice_target:g('t_voice'),cv_target:g('t_cv'),eppts_target:g('t_eppts'),epln_target:g('t_epln'),epgt_target:g('t_epgt'),term_target:g('t_term'),adsl_target:g('t_adsl'),conn_target:g('t_conn')};
-    const {error}=await sb.from('monthly_targets').upsert(targets,{onConflict:'store_id,month'});
-    if(error) return showToast('❌ '+error.message);
-    monthlyTargets=targets; showToast('✓ Targets saved!'); return;
-  }
-  const targets = {
-    user_id: currentUser.id, month,
-    store_id: isEmployee ? null : (userProfile?.store_id || null),
-    voice_target:g('t_voice'), cv_target:g('t_cv'),
-    eppts_target:g('t_eppts'), epln_target:g('t_epln'), epgt_target:g('t_epgt'),
-    term_target:g('t_term'), adsl_target:g('t_adsl'), conn_target:g('t_conn')
-  };
-  let error;
-  if (isEmployee) {
-    const { data: existing } = await sb.from('monthly_targets').select('id').eq('user_id', currentUser.id).eq('month', month).is('store_id', null).maybeSingle();
-    if (existing) { const { error: e } = await sb.from('monthly_targets').update(targets).eq('id', existing.id); error = e; }
-    else { const { error: e } = await sb.from('monthly_targets').insert(targets); error = e; }
-  } else {
-    const { error: e } = await sb.from('monthly_targets').upsert(targets, { onConflict: 'store_id,month' }); error = e;
-  }
-  if(error) return showToast('❌ '+error.message);
-  monthlyTargets=targets; await fillEntryTargets(); showToast('✓ Targets saved!');
-}
 
-async function fillEntryTargets() {
-  if(!monthlyTargets||!Object.keys(monthlyTargets).length) return;
-  const dateEl=document.getElementById('entryDate');
-  const dateVal=dateEl?dateEl.value:''; if(!dateVal) return;
-  const [year,mon,day]=dateVal.split('-').map(Number);
-  const monthDays=new Date(year,mon,0).getDate();
-  const daysLeft=Math.max(1,monthDays-day+1);
-  const pad=n=>String(n).padStart(2,'0');
-  const startDate=`${year}-${pad(mon)}-01`;
-  let totals={voice:0,cv:0,eppts:0,epln:0,epgt:0,term:0,adsl:0,conn:0};
-  if(day>1){
-    const yesterday=new Date(year,mon-1,day-1);
-    const yStr=`${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-${pad(yesterday.getDate())}`;
-    const {data}=await sb.from('daily_entries').select('voice_sales,cv_sales,eppts_sales,epln_sales,epgt_sales,term_sales,adsl_sales,conn_sales').eq('user_id',currentUser.id).gte('date',startDate).lte('date',yStr);
-    if(data) data.forEach(e=>{totals.voice+=parseFloat(e.voice_sales)||0;totals.cv+=parseFloat(e.cv_sales)||0;totals.eppts+=parseFloat(e.eppts_sales)||0;totals.epln+=parseFloat(e.epln_sales)||0;totals.epgt+=parseFloat(e.epgt_sales)||0;totals.term+=parseFloat(e.term_sales)||0;totals.adsl+=parseFloat(e.adsl_sales)||0;totals.conn+=parseFloat(e.conn_sales)||0;});
-  }
-  const tMap={voice:'voice_target',cv:'cv_target',eppts:'eppts_target',epln:'epln_target',epgt:'epgt_target',term:'term_target',adsl:'adsl_target',conn:'conn_target'};
-  ['voice','cv','eppts','epln','epgt','term','adsl','conn'].forEach(k=>{
-    const el=document.getElementById(`e_${k}_t`); if(!el) return;
-    const target=parseFloat(monthlyTargets[tMap[k]])||0;
-    if(!target){el.value='';return;}
-    const remaining=target-totals[k];
-    if(remaining<=0){el.value=0;return;}
-    el.value=Math.max(1,Math.ceil(remaining/daysLeft));
-  });
-}
 
 async function loadEntryForDate() {
   const dateEl=document.getElementById('entryDate'); if(!dateEl) return;
@@ -1537,7 +1395,7 @@ async function loadEntryForDate() {
       if(s) s.value=data[k+'_sales']||''; if(t) t.value=data[k+'_target']||'';
     });
     calculateAndShow(data);
-  } else { clearEntryForm(); await fillEntryTargets(); }
+  } else { clearEntryForm(); }
 }
 
 async function saveEntry() {
