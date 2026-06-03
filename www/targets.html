@@ -303,9 +303,16 @@
       await loadStores();
     } else if (isStoreRole) {
       document.getElementById('storeLockedWrap').style.display = 'flex';
-      document.getElementById('storeLockedName').textContent =
-        userProfile?.stores?.name || userProfile?.name || 'Your Store';
       selectedStoreId = userProfile?.store_id;
+
+      // جيب اسم الفرع من store_id
+      if (selectedStoreId) {
+        const { data: storeData } = await sb.from('stores').select('name').eq('id', selectedStoreId).maybeSingle();
+        document.getElementById('storeLockedName').textContent = storeData?.name || 'Your Store';
+      } else {
+        document.getElementById('storeLockedName').textContent = 'Your Store';
+      }
+
       await loadTargets();
     } else {
       await loadTargets();
