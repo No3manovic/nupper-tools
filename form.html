@@ -339,10 +339,13 @@
     showApp();
   }
 
-  function showApp() {
+  async function showApp() {
     document.getElementById('mainApp').style.display = 'block';
     document.getElementById('mainApp').classList.add('app');
-    setupStoreField();
+    // إخفاء الاتنين في البداية لحد ما setupStoreField تخلص
+    document.getElementById('storeSelectWrap').style.display = 'none';
+    document.getElementById('storeLockedDisplay').style.display = 'none';
+    await setupStoreField();
     setTodayDate();
   }
 
@@ -356,15 +359,23 @@
     const badge = document.getElementById('userBadge');
     badge.style.display = 'flex';
 
-    // Fetch profile to check username
+    // Fetch profile with role and store_id
     const { data: profile } = await sb.from('profiles')
-      .select('username, name, stores(name)')
+      .select('username, name, role, store_id')
       .eq('id', currentUser.id)
       .maybeSingle();
 
-    const username  = profile?.username || null;
-    const storeName = profile?.stores?.name || null;
-    const isBranch  = username && STORE_ACCOUNTS[username] !== undefined;
+    const role      = profile?.role || 'agent';
+    const storeId   = profile?.store_id || null;
+    const isAdmin   = role === 'admin';
+    const isBranch  = ['manager', 'leader', 'store'].includes(role);
+
+    // جيب اسم الفرع من الـ store_id
+    let storeName = null;
+    if (storeId) {
+      const { data: storeData } = await sb.from('stores').select('name').eq('id', storeId).maybeSingle();
+      storeName = storeData?.name || null;
+    }
 
     if (isBranch && storeName) {
       // Branch account — lock the store
