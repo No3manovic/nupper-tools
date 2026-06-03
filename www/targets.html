@@ -359,10 +359,13 @@
     await loadTargets();
   }
 
+  let currentTargetId = null; // نحفظ الـ id بتاع الـ record الحالي
+
   // ── Load Targets ──────────────────────────────────────
   async function loadTargets() {
     showSpinner(true);
     clearFields();
+    currentTargetId = null;
     try {
       let query = sb.from('monthly_targets').select('*');
 
@@ -383,6 +386,7 @@
 
       if (data && data.length > 0) {
         const t = data[0];
+        currentTargetId = t.id; // نحفظ الـ id
         setVal('f_voice', t.voice_target);
         setVal('f_cv',    t.cv_target);
         setVal('f_eppts', t.eppts_target);
@@ -431,17 +435,17 @@
 
     try {
       if (isAgentRole) {
-        const { data: existing } = await sb.from('monthly_targets')
-          .select('id').eq('user_id', userId).eq('month', selectedMonth)
-          .is('store_id', null).maybeSingle();
-
-        if (existing) {
-          await sb.from('monthly_targets').update(data).eq('id', existing.id);
+        if (currentTargetId) {
+          await sb.from('monthly_targets').update(data).eq('id', currentTargetId);
         } else {
-          await sb.from('monthly_targets').insert(data);
+          const { data: inserted } = await sb.from('monthly_targets').insert(data).select('id').single();
+          currentTargetId = inserted?.id;
         }
       } else {
-        await sb.from('monthly_targets').upsert(data, { onConflict: 'store_id,month' });
+        const { data: upserted } = await sb.from('monthly_targets')
+          .upsert(data, { onConflict: 'store_id,month' })
+          .select('id').single();
+        currentTargetId = upserted?.id;
       }
       showToast('✓ Targets saved successfully!', 'success');
       await loadTargets();
