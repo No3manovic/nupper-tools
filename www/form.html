@@ -339,10 +339,13 @@
     showApp();
   }
 
-  function showApp() {
+  async function showApp() {
     document.getElementById('mainApp').style.display = 'block';
     document.getElementById('mainApp').classList.add('app');
-    setupStoreField();
+    // إخفاء الاتنين في البداية لحد ما setupStoreField تخلص
+    document.getElementById('storeSelectWrap').style.display = 'none';
+    document.getElementById('storeLockedDisplay').style.display = 'none';
+    await setupStoreField();
     setTodayDate();
   }
 
@@ -364,6 +367,7 @@
 
     const role      = profile?.role || 'agent';
     const storeId   = profile?.store_id || null;
+    const isAdmin   = role === 'admin';
     const isBranch  = ['manager', 'leader', 'store'].includes(role);
 
     // جيب اسم الفرع من الـ store_id
