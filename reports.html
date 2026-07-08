@@ -43,26 +43,29 @@
     .btn-share:hover { opacity: 0.9; }
 
     .table-container { padding: 20px; overflow-x: auto; }
-    .report-wrap { min-width: 700px; }
+    .report-wrap { min-width: 1000px; }
 
     .table-title { background: var(--header-bg); color: #fff; text-align: center; padding: 10px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; border-radius: 8px 8px 0 0; border: 1px solid rgba(255,255,255,0.1); border-bottom: none; }
-    .date-row { background: #1e3a5f; color: #7bb3ff; text-align: left; padding: 8px 12px; font-size: 13px; font-weight: 600; border: 1px solid rgba(255,255,255,0.08); border-top: none; border-bottom: none; }
+    .date-row { background: #1e3a5f; color: #7bb3ff; text-align: center; padding: 8px 12px; font-size: 13px; font-weight: 600; border: 1px solid rgba(255,255,255,0.08); border-top: none; border-bottom: none; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    thead tr th { background: var(--header-bg); color: #fff; padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
-    thead tr th:first-child { text-align: center; min-width: 130px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+    col.col-store { width: 130px; }
+    col.col-data { width: 56px; }
+    col.col-pct { width: 52px; }
 
-    table { table-layout: fixed; }
-    col.col-store { width: 140px; }
-    col.col-data { width: 80px; }
+    thead tr th { background: var(--header-bg); color: #fff; padding: 6px 4px; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: 0.03em; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
 
-    tbody tr td { padding: 8px 6px; text-align: center; border: 1px solid rgba(255,255,255,0.06); font-size: 13px; background: var(--surface2); }
-    tbody tr td:first-child { text-align: left; font-weight: 600; color: var(--text); background: var(--surface); }
+    tbody tr td { padding: 7px 4px; text-align: center; border: 1px solid rgba(255,255,255,0.06); font-size: 12px; background: var(--surface2); }
+    tbody tr td:first-child { font-weight: 600; color: var(--text); background: var(--surface); }
     tbody tr:hover td { background: rgba(255,255,255,0.03); }
     tbody tr:hover td:first-child { background: rgba(255,255,255,0.04); }
 
-    tfoot tr td { padding: 9px 10px; text-align: center; border: 1px solid rgba(255,255,255,0.1); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 700; background: var(--header-bg); color: #fff; }
-    tfoot tr td:first-child { text-align: left; }
+    tfoot tr td { padding: 8px 4px; text-align: center; border: 1px solid rgba(255,255,255,0.1); font-size: 12px; font-weight: 700; background: var(--header-bg); color: #fff; }
+
+    .pct-cell { padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; display: inline-block; min-width: 40px; text-align: center; }
+    .pct-green { background: #166534; color: #4ade80; }
+    .pct-yellow { background: #FFFF00; color: #1a1a00; }
+    .pct-red { background: #7f1d1d; color: #f87171; }
 
     .num { color: var(--text); }
     .num-muted { color: var(--muted); }
@@ -136,21 +139,40 @@
   }
   init();
 
+  function pctCell(val) {
+    if (val === null || val === undefined) return '<span class="num-muted">—</span>';
+    const cls = val >= 100 ? 'pct-green' : val >= 90 ? 'pct-yellow' : 'pct-red';
+    return `<span class="pct-cell ${cls}">${val.toFixed(0)}%</span>`;
+  }
+
   async function loadReport() {
     const date  = document.getElementById('ctrlDate').value;
     const shift = document.getElementById('ctrlShift').value;
     if (!date) { showToast('⚠️ Please select a date'); return; }
 
-    const { data, error } = await sb.from('daily_sales_reports')
-      .select('*').eq('date', date).eq('shift', shift);
+    const month = date.slice(0,7);
 
+    // Fetch reports + targets in parallel
+    const [reportsRes, targetsRes, storesRes] = await Promise.all([
+      sb.from('daily_sales_reports').select('*').eq('date', date).eq('shift', shift),
+      sb.from('monthly_targets').select('*, stores(name)').eq('month', month),
+      sb.from('stores').select('id, name')
+    ]);
+
+    const data = reportsRes.data;
     const container = document.getElementById('reportContent');
 
-    if (error || !data || data.length === 0) {
+    if (reportsRes.error || !data || data.length === 0) {
       container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No reports found for this date & shift</div></div>`;
       document.getElementById('shareBtn').style.display = 'none';
       return;
     }
+
+    // Build targets map by store name
+    const targetsByStore = {};
+    (targetsRes.data || []).forEach(t => {
+      if (t.stores?.name) targetsByStore[t.stores.name] = t;
+    });
 
     // Guest mode: fake numbers
     if (window.isGuestMode) {
@@ -169,14 +191,21 @@
     STORES.forEach(s => { byStore[s] = null; });
     data.forEach(r => { byStore[r.store_name] = r; });
 
-    let tot = { lines:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0, red:0, mnp:0 };
+    let tot = { lines_t:0, lines_s:0, cash_t:0, cash_s:0, tot_t:0, tot_s:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0, red:0, mnp:0 };
 
     const rows = STORES.map(store => {
       const r = byStore[store];
-      if (!r) return `<tr><td>${store}</td><td colspan="9" style="color:var(--muted);font-size:12px;text-align:center">—</td></tr>`;
+      if (!r) return `<tr><td>${store}</td><td colspan="14" style="color:var(--muted);font-size:11px">—</td></tr>`;
 
-      const linesV   = r.lines || 0;
-      const cashV    = r.cash || 0;
+      const tgt = targetsByStore[store] || {};
+      const linesT = tgt.lines_target || 0;
+      const cashT  = tgt.cash_target || 0;
+      const linesS = r.lines || 0;
+      const cashS  = r.cash || 0;
+      const totalT = linesT + cashT;
+      const totalS = linesS + cashS;
+      const pct    = totalT > 0 ? (totalS / totalT) * 100 : null;
+
       const epLinesV = r.ep_lines || 0;
       const epAccV   = r.ep_accounts || 0;
       const termV    = r.terminal || 0;
@@ -185,25 +214,27 @@
       const redV     = r.red || 0;
       const mnpV     = r.mnp || 0;
 
-      tot.lines += linesV; tot.cash += cashV;
+      tot.lines_t += linesT; tot.lines_s += linesS;
+      tot.cash_t += cashT; tot.cash_s += cashS;
+      tot.tot_t += totalT; tot.tot_s += totalS;
       tot.ep_lines += epLinesV; tot.ep_accounts += epAccV;
       tot.terminal += termV; tot.connectivity += connV;
       tot.adsl += adslV; tot.red += redV; tot.mnp += mnpV;
 
       return `<tr>
         <td>${store}</td>
-        <td class="num">${linesV}</td>
-        <td class="num">${cashV}</td>
-        <td class="num">${epLinesV}</td>
-        <td class="num">${epAccV}</td>
-        <td class="num">${termV}</td>
-        <td class="num">${connV}</td>
-        <td class="num">${adslV}</td>
-        <td class="num">${redV}</td>
+        <td class="num">${linesT}</td><td class="num">${linesS}</td>
+        <td class="num">${cashT}</td><td class="num">${cashS}</td>
+        <td class="num">${totalT}</td><td class="num">${totalS}</td>
+        <td>${pctCell(pct)}</td>
+        <td class="num">${epLinesV}</td><td class="num">${epAccV}</td>
+        <td class="num">${termV}</td><td class="num">${connV}</td>
+        <td class="num">${adslV}</td><td class="num">${redV}</td>
         <td class="num">${mnpV}</td>
       </tr>`;
     }).join('');
 
+    const totPct = tot.tot_t > 0 ? (tot.tot_s / tot.tot_t) * 100 : null;
     const shiftLabel = shift === 'am_shift' ? 'AM Shift' : 'Final Day';
     const displayDate = new Date(date+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});
 
@@ -216,36 +247,46 @@
             <col class="col-store">
             <col class="col-data"><col class="col-data">
             <col class="col-data"><col class="col-data">
+            <col class="col-data"><col class="col-data">
+            <col class="col-pct">
+            <col class="col-data"><col class="col-data">
             <col class="col-data"><col class="col-data"><col class="col-data">
             <col class="col-data"><col class="col-data">
           </colgroup>
           <thead>
             <tr>
-              <th rowspan="2">Store</th>
-              <th colspan="2">Acquisition</th>
-              <th colspan="2">EP</th>
-              <th rowspan="2">Terminal</th>
-              <th rowspan="2">Connectivity</th>
-              <th rowspan="2">ADSL</th>
-              <th rowspan="2">RED</th>
-              <th rowspan="2">MNP</th>
+              <th rowspan="3">Store</th>
+              <th colspan="7">Acquisition</th>
+              <th colspan="2" rowspan="2">EP</th>
+              <th rowspan="3">Terminal</th>
+              <th rowspan="3">Conn.</th>
+              <th rowspan="3">ADSL</th>
+              <th rowspan="3">RED</th>
+              <th rowspan="3">MNP</th>
             </tr>
             <tr>
-              <th>Lines</th><th>Cash</th>
-              <th>EP Lines</th><th>EP Accounts</th>
+              <th colspan="2">Lines</th>
+              <th colspan="2">Cash</th>
+              <th colspan="2">Total</th>
+              <th rowspan="2">%</th>
+            </tr>
+            <tr>
+              <th>T</th><th>S</th>
+              <th>T</th><th>S</th>
+              <th>T</th><th>S</th>
+              <th>EP Lines</th><th>EP Acc</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
           <tfoot><tr>
             <td>Total</td>
-            <td>${tot.lines}</td>
-            <td>${tot.cash}</td>
-            <td>${tot.ep_lines}</td>
-            <td>${tot.ep_accounts}</td>
-            <td>${tot.terminal}</td>
-            <td>${tot.connectivity}</td>
-            <td>${tot.adsl}</td>
-            <td>${tot.red}</td>
+            <td>${tot.lines_t}</td><td>${tot.lines_s}</td>
+            <td>${tot.cash_t}</td><td>${tot.cash_s}</td>
+            <td>${tot.tot_t}</td><td>${tot.tot_s}</td>
+            <td>${pctCell(totPct)}</td>
+            <td>${tot.ep_lines}</td><td>${tot.ep_accounts}</td>
+            <td>${tot.terminal}</td><td>${tot.connectivity}</td>
+            <td>${tot.adsl}</td><td>${tot.red}</td>
             <td>${tot.mnp}</td>
           </tr></tfoot>
         </table>
@@ -259,7 +300,7 @@
     const el = document.getElementById('reportTable');
     if (!el) return;
     const isNative = !!(window.Capacitor?.isNativePlatform?.());
-    const FIXED_WIDTH = 900;
+    const FIXED_WIDTH = 1200;
     try {
       const canvas = await html2canvas(el, {
         backgroundColor: '#ffffff', scale: 2, useCORS: true, logging: false,
@@ -270,9 +311,12 @@
           if (titleEl) Object.assign(titleEl.style, {background:'#1565C0',color:'#fff',fontFamily:'Arial,sans-serif',fontSize:'16px',fontWeight:'700',padding:'12px',borderRadius:'0',border:'2px solid #1565C0'});
           const dateEl = clone.querySelector('.date-row');
           if (dateEl) Object.assign(dateEl.style, {background:'#1976D2',color:'#fff',fontFamily:'Arial,sans-serif',fontSize:'14px',fontWeight:'700',padding:'8px 12px',border:'2px solid #1565C0',borderTop:'none'});
-          clone.querySelectorAll('thead tr th').forEach(th => Object.assign(th.style,{background:'#1976D2',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'12px',fontWeight:'700',padding:'8px 6px',textAlign:'center'}));
-          clone.querySelectorAll('tbody tr td').forEach(td => Object.assign(td.style,{background:'#fff',color:'#212121',border:'1px solid #bbdefb',fontFamily:'Arial,sans-serif',fontSize:'13px',padding:'7px 8px',textAlign:'center'}));
-          clone.querySelectorAll('tfoot tr td').forEach(td => Object.assign(td.style,{background:'#1565C0',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'13px',fontWeight:'700',padding:'8px 6px',textAlign:'center'}));
+          clone.querySelectorAll('thead tr th').forEach(th => Object.assign(th.style,{background:'#1976D2',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'11px',fontWeight:'700',padding:'6px 4px',textAlign:'center'}));
+          clone.querySelectorAll('tbody tr td').forEach(td => Object.assign(td.style,{background:'#fff',color:'#212121',border:'1px solid #bbdefb',fontFamily:'Arial,sans-serif',fontSize:'12px',padding:'6px 4px',textAlign:'center'}));
+          clone.querySelectorAll('tfoot tr td').forEach(td => Object.assign(td.style,{background:'#1565C0',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'12px',fontWeight:'700',padding:'7px 4px',textAlign:'center'}));
+          clone.querySelectorAll('.pct-cell.pct-green').forEach(el => Object.assign(el.style,{background:'#2e7d32',color:'#fff',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'11px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
+          clone.querySelectorAll('.pct-cell.pct-yellow').forEach(el => Object.assign(el.style,{background:'#FFFF00',color:'#1a1a00',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'11px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
+          clone.querySelectorAll('.pct-cell.pct-red').forEach(el => Object.assign(el.style,{background:'#c62828',color:'#fff',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'11px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
           const tbl = clone.querySelector('table');
           if (tbl) Object.assign(tbl.style,{minWidth:'unset',width:'100%',borderCollapse:'collapse',tableLayout:'fixed'});
           const tw = clone.querySelector('.report-wrap');
