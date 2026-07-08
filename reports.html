@@ -43,16 +43,20 @@
     .btn-share:hover { opacity: 0.9; }
 
     .table-container { padding: 20px; overflow-x: auto; }
-    .report-wrap { min-width: 800px; }
+    .report-wrap { min-width: 700px; }
 
     .table-title { background: var(--header-bg); color: #fff; text-align: center; padding: 10px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; border-radius: 8px 8px 0 0; border: 1px solid rgba(255,255,255,0.1); border-bottom: none; }
     .date-row { background: #1e3a5f; color: #7bb3ff; text-align: left; padding: 8px 12px; font-size: 13px; font-weight: 600; border: 1px solid rgba(255,255,255,0.08); border-top: none; border-bottom: none; }
 
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     thead tr th { background: var(--header-bg); color: #fff; padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
-    thead tr th:first-child { text-align: left; min-width: 130px; }
+    thead tr th:first-child { text-align: center; min-width: 130px; }
 
-    tbody tr td { padding: 8px 10px; text-align: center; border: 1px solid rgba(255,255,255,0.06); font-size: 13px; background: var(--surface2); }
+    table { table-layout: fixed; }
+    col.col-store { width: 140px; }
+    col.col-data { width: 80px; }
+
+    tbody tr td { padding: 8px 6px; text-align: center; border: 1px solid rgba(255,255,255,0.06); font-size: 13px; background: var(--surface2); }
     tbody tr td:first-child { text-align: left; font-weight: 600; color: var(--text); background: var(--surface); }
     tbody tr:hover td { background: rgba(255,255,255,0.03); }
     tbody tr:hover td:first-child { background: rgba(255,255,255,0.04); }
@@ -208,6 +212,13 @@
         <div class="table-title">North Upper Sales — ${shiftLabel}</div>
         <div class="date-row">${displayDate}</div>
         <table>
+          <colgroup>
+            <col class="col-store">
+            <col class="col-data"><col class="col-data">
+            <col class="col-data"><col class="col-data">
+            <col class="col-data"><col class="col-data"><col class="col-data">
+            <col class="col-data"><col class="col-data">
+          </colgroup>
           <thead>
             <tr>
               <th rowspan="2">Store</th>
@@ -248,7 +259,7 @@
     const el = document.getElementById('reportTable');
     if (!el) return;
     const isNative = !!(window.Capacitor?.isNativePlatform?.());
-    const FIXED_WIDTH = 1100;
+    const FIXED_WIDTH = 900;
     try {
       const canvas = await html2canvas(el, {
         backgroundColor: '#ffffff', scale: 2, useCORS: true, logging: false,
@@ -263,7 +274,7 @@
           clone.querySelectorAll('tbody tr td').forEach(td => Object.assign(td.style,{background:'#fff',color:'#212121',border:'1px solid #bbdefb',fontFamily:'Arial,sans-serif',fontSize:'13px',padding:'7px 8px',textAlign:'center'}));
           clone.querySelectorAll('tfoot tr td').forEach(td => Object.assign(td.style,{background:'#1565C0',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'13px',fontWeight:'700',padding:'8px 6px',textAlign:'center'}));
           const tbl = clone.querySelector('table');
-          if (tbl) Object.assign(tbl.style,{minWidth:'unset',width:'100%',borderCollapse:'collapse'});
+          if (tbl) Object.assign(tbl.style,{minWidth:'unset',width:'100%',borderCollapse:'collapse',tableLayout:'fixed'});
           const tw = clone.querySelector('.report-wrap');
           if (tw) Object.assign(tw.style,{minWidth:'unset',width:'100%',overflow:'visible'});
         }
