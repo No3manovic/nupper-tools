@@ -43,15 +43,14 @@
     .btn-share:hover { opacity: 0.9; }
 
     .table-container { padding: 20px; overflow-x: auto; }
-    .report-wrap { min-width: 900px; }
+    .report-wrap { min-width: 800px; }
 
     .table-title { background: var(--header-bg); color: #fff; text-align: center; padding: 10px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; border-radius: 8px 8px 0 0; border: 1px solid rgba(255,255,255,0.1); border-bottom: none; }
     .date-row { background: #1e3a5f; color: #7bb3ff; text-align: left; padding: 8px 12px; font-size: 13px; font-weight: 600; border: 1px solid rgba(255,255,255,0.08); border-top: none; border-bottom: none; }
 
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     thead tr th { background: var(--header-bg); color: #fff; padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
-    thead tr:first-child th:first-child { text-align: left; min-width: 130px; }
-    thead tr:last-child th { background: #1a3a6e; font-size: 11px; }
+    thead tr th:first-child { text-align: left; min-width: 130px; }
 
     tbody tr td { padding: 8px 10px; text-align: center; border: 1px solid rgba(255,255,255,0.06); font-size: 13px; background: var(--surface2); }
     tbody tr td:first-child { text-align: left; font-weight: 600; color: var(--text); background: var(--surface); }
@@ -60,11 +59,6 @@
 
     tfoot tr td { padding: 9px 10px; text-align: center; border: 1px solid rgba(255,255,255,0.1); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 700; background: var(--header-bg); color: #fff; }
     tfoot tr td:first-child { text-align: left; }
-
-    .pct-cell { padding: 3px 8px; border-radius: 4px; font-weight: 700; font-size: 12px; display: inline-block; min-width: 44px; text-align: center; }
-    .pct-green { background: #166534; color: #4ade80; }
-    .pct-yellow { background: #FFFF00; color: #1a1a00; }
-    .pct-red { background: #7f1d1d; color: #f87171; }
 
     .num { color: var(--text); }
     .num-muted { color: var(--muted); }
@@ -121,7 +115,6 @@
 
 <script>
   let sb = null;
-
   let STORES = [];
 
   const today = new Date();
@@ -134,20 +127,10 @@
     sb = auth.sb;
     window.isGuestMode = auth.isGuest;
     RPMAuth.buildSidebar('reports');
-    // جيب الفروع من Supabase ورتبهم أبجدي
     const { data: storesData } = await sb.from('stores').select('name').order('name');
     STORES = (storesData || []).map(s => s.name);
   }
   init();
-
-  function pctCell(val) {
-    const cls = val >= 100 ? 'pct-green' : val >= 90 ? 'pct-yellow' : 'pct-red';
-    return `<span class="pct-cell ${cls}">${val.toFixed(0)}%</span>`;
-  }
-
-  function displayTarget(t, shift) {
-    return shift === 'am_shift' ? Math.round(t / 2) : t;
-  }
 
   async function loadReport() {
     const date  = document.getElementById('ctrlDate').value;
@@ -157,12 +140,6 @@
     const { data, error } = await sb.from('daily_sales_reports')
       .select('*').eq('date', date).eq('shift', shift);
 
-    const month = date.slice(0,7);
-    const { data: allAdj } = await sb.from('store_adjustments')
-      .select('*, stores(name)').eq('month', month);
-    const adjByStore = {};
-    (allAdj||[]).forEach(a => { if(a.stores?.name) adjByStore[a.stores.name] = a; });
-
     const container = document.getElementById('reportContent');
 
     if (error || !data || data.length === 0) {
@@ -171,18 +148,16 @@
       return;
     }
 
-    // للـ guest: استبدل كل الأرقام بأرقام وهمية
+    // Guest mode: fake numbers
     if (window.isGuestMode) {
       data.forEach(r => {
         const fake = () => Math.floor(Math.random() * 80) + 20;
-        r.cv_sales = fake(); r.cv_target = fake() + 10;
-        r.voice_sales = fake() * 10; r.voice_target = (fake() + 5) * 10;
-        r.adsl = fake(); r.connectivity = fake();
-        r.ep_gas = fake(); r.terminal = fake();
-        r.vmt = Math.floor(Math.random() * 10);
+        r.lines = fake(); r.cash = fake();
+        r.ep_lines = fake(); r.ep_accounts = fake();
+        r.terminal = fake(); r.connectivity = fake();
+        r.adsl = fake();
         r.red = Math.floor(Math.random() * 5);
         r.mnp = Math.floor(Math.random() * 8);
-        r.cr_pct = (Math.random() * 3).toFixed(1);
       });
     }
 
@@ -190,49 +165,41 @@
     STORES.forEach(s => { byStore[s] = null; });
     data.forEach(r => { byStore[r.store_name] = r; });
 
-    let tot = { cv_t:0, cv_s:0, v_t:0, v_s:0, adsl:0, conn:0, ep:0, term:0, vmt:0, red:0, mnp:0, cr:0, cr_count:0 };
+    let tot = { lines:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0, red:0, mnp:0 };
 
     const rows = STORES.map(store => {
       const r = byStore[store];
-      if (!r) return `<tr><td>${store}</td><td colspan="14" style="color:var(--muted);font-size:12px;text-align:center">—</td></tr>`;
+      if (!r) return `<tr><td>${store}</td><td colspan="9" style="color:var(--muted);font-size:12px;text-align:center">—</td></tr>`;
 
-      const a = adjByStore[r.store_name] || {};
-      const cv_s  = (r.cv_sales||0)     + (a.cv_adj||0);
-      const v_s   = (r.voice_sales||0)  + (a.voice_adj||0);
-      const adslV = (r.adsl||0)         + (a.adsl_adj||0);
-      const connV = (r.connectivity||0) + (a.connectivity_adj||0);
-      const epV   = (r.ep_gas||0)       + (a.ep_adj||0);
-      const termV = (r.terminal||0)     + (a.terminal_adj||0);
-      const vmtV  = (r.vmt||0)          + (a.vmt_adj||0);
-      const redV  = (r.red||0)          + (a.red_adj||0);
-      const mnpV  = (r.mnp||0)          + (a.mnp_adj||0);
+      const linesV   = r.lines || 0;
+      const cashV    = r.cash || 0;
+      const epLinesV = r.ep_lines || 0;
+      const epAccV   = r.ep_accounts || 0;
+      const termV    = r.terminal || 0;
+      const connV    = r.connectivity || 0;
+      const adslV    = r.adsl || 0;
+      const redV     = r.red || 0;
+      const mnpV     = r.mnp || 0;
 
-      const cv_pct = r.cv_target    > 0 ? (cv_s / r.cv_target)    * 100 : 0;
-      const v_pct  = r.voice_target > 0 ? (v_s  / r.voice_target) * 100 : 0;
-
-      tot.cv_t += r.cv_target||0; tot.cv_s += cv_s;
-      tot.v_t  += r.voice_target||0; tot.v_s += v_s;
-      tot.adsl += adslV; tot.conn += connV; tot.ep += epV;
-      tot.term += termV; tot.vmt += vmtV; tot.red += redV; tot.mnp += mnpV;
-      if (r.cr_pct) { tot.cr += r.cr_pct; tot.cr_count++; }
+      tot.lines += linesV; tot.cash += cashV;
+      tot.ep_lines += epLinesV; tot.ep_accounts += epAccV;
+      tot.terminal += termV; tot.connectivity += connV;
+      tot.adsl += adslV; tot.red += redV; tot.mnp += mnpV;
 
       return `<tr>
         <td>${store}</td>
-        <td class="num">${r.cv_target||0}</td><td class="num">${cv_s}</td>
-        <td>${r.cv_target>0?pctCell(cv_pct):'<span class="num-muted">—</span>'}</td>
-        <td class="num">${r.voice_target||0}</td><td class="num">${v_s}</td>
-        <td>${r.voice_target>0?pctCell(v_pct):'<span class="num-muted">—</span>'}</td>
-        <td class="num">${adslV}</td><td class="num">${connV}</td>
-        <td class="num">${epV}</td><td class="num">${termV}</td>
-        <td class="num">${vmtV}</td><td class="num">${redV}</td>
+        <td class="num">${linesV}</td>
+        <td class="num">${cashV}</td>
+        <td class="num">${epLinesV}</td>
+        <td class="num">${epAccV}</td>
+        <td class="num">${termV}</td>
+        <td class="num">${connV}</td>
+        <td class="num">${adslV}</td>
+        <td class="num">${redV}</td>
         <td class="num">${mnpV}</td>
-        <td class="num">${r.cr_pct ? Math.round(r.cr_pct * 100) + '%' : '—'}</td>
       </tr>`;
     }).join('');
 
-    const tot_cv_pct = tot.cv_t > 0 ? (tot.cv_s/tot.cv_t)*100 : 0;
-    const tot_v_pct  = tot.v_t  > 0 ? (tot.v_s/tot.v_t)*100  : 0;
-    const avg_cr     = tot.cr_count > 0 ? Math.round((tot.cr/tot.cr_count) * 100) + '%' : '—';
     const shiftLabel = shift === 'am_shift' ? 'AM Shift' : 'Final Day';
     const displayDate = new Date(date+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});
 
@@ -244,25 +211,31 @@
           <thead>
             <tr>
               <th rowspan="2">Store</th>
-              <th colspan="3">GAs (CV)</th><th colspan="3">Voice Points</th>
-              <th rowspan="2">ADSL</th><th rowspan="2">Connectivity</th>
-              <th rowspan="2">EP</th><th rowspan="2">Terminal</th>
-              <th rowspan="2">VMT</th><th rowspan="2">RED</th>
-              <th rowspan="2">MNP</th><th rowspan="2">CR%</th>
+              <th colspan="2">Acquisition</th>
+              <th colspan="2">EP</th>
+              <th rowspan="2">Terminal</th>
+              <th rowspan="2">Connectivity</th>
+              <th rowspan="2">ADSL</th>
+              <th rowspan="2">RED</th>
+              <th rowspan="2">MNP</th>
             </tr>
             <tr>
-              <th>Target</th><th>Sales</th><th>%</th>
-              <th>Target</th><th>Sales</th><th>%</th>
+              <th>Lines</th><th>Cash</th>
+              <th>EP Lines</th><th>EP Accounts</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
           <tfoot><tr>
             <td>Total</td>
-            <td>${tot.cv_t}</td><td>${tot.cv_s}</td><td>${pctCell(tot_cv_pct)}</td>
-            <td>${tot.v_t}</td><td>${tot.v_s}</td><td>${pctCell(tot_v_pct)}</td>
-            <td>${tot.adsl}</td><td>${tot.conn}</td><td>${tot.ep}</td>
-            <td>${tot.term}</td><td>${tot.vmt}</td><td>${tot.red}</td>
-            <td>${tot.mnp}</td><td>${avg_cr}</td>
+            <td>${tot.lines}</td>
+            <td>${tot.cash}</td>
+            <td>${tot.ep_lines}</td>
+            <td>${tot.ep_accounts}</td>
+            <td>${tot.terminal}</td>
+            <td>${tot.connectivity}</td>
+            <td>${tot.adsl}</td>
+            <td>${tot.red}</td>
+            <td>${tot.mnp}</td>
           </tr></tfoot>
         </table>
       </div>`;
@@ -275,7 +248,7 @@
     const el = document.getElementById('reportTable');
     if (!el) return;
     const isNative = !!(window.Capacitor?.isNativePlatform?.());
-    const FIXED_WIDTH = 1200;
+    const FIXED_WIDTH = 1100;
     try {
       const canvas = await html2canvas(el, {
         backgroundColor: '#ffffff', scale: 2, useCORS: true, logging: false,
@@ -287,11 +260,8 @@
           const dateEl = clone.querySelector('.date-row');
           if (dateEl) Object.assign(dateEl.style, {background:'#1976D2',color:'#fff',fontFamily:'Arial,sans-serif',fontSize:'14px',fontWeight:'700',padding:'8px 12px',border:'2px solid #1565C0',borderTop:'none'});
           clone.querySelectorAll('thead tr th').forEach(th => Object.assign(th.style,{background:'#1976D2',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'12px',fontWeight:'700',padding:'8px 6px',textAlign:'center'}));
-          clone.querySelectorAll('tbody tr td').forEach((td,j) => Object.assign(td.style,{background:'#fff',color:'#212121',border:'1px solid #bbdefb',fontFamily:'Arial,sans-serif',fontSize:'13px',padding:'7px 8px',textAlign:'center'}));
+          clone.querySelectorAll('tbody tr td').forEach(td => Object.assign(td.style,{background:'#fff',color:'#212121',border:'1px solid #bbdefb',fontFamily:'Arial,sans-serif',fontSize:'13px',padding:'7px 8px',textAlign:'center'}));
           clone.querySelectorAll('tfoot tr td').forEach(td => Object.assign(td.style,{background:'#1565C0',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'13px',fontWeight:'700',padding:'8px 6px',textAlign:'center'}));
-          clone.querySelectorAll('.pct-cell.pct-green').forEach(el => Object.assign(el.style,{background:'#2e7d32',color:'#fff',borderRadius:'4px',padding:'3px 8px',fontWeight:'700',fontSize:'12px',display:'inline-block',minWidth:'48px',textAlign:'center'}));
-          clone.querySelectorAll('.pct-cell.pct-yellow').forEach(el => Object.assign(el.style,{background:'#FFFF00',color:'#1a1a00',borderRadius:'4px',padding:'3px 8px',fontWeight:'700',fontSize:'12px',display:'inline-block',minWidth:'48px',textAlign:'center'}));
-          clone.querySelectorAll('.pct-cell.pct-red').forEach(el => Object.assign(el.style,{background:'#c62828',color:'#fff',borderRadius:'4px',padding:'3px 8px',fontWeight:'700',fontSize:'12px',display:'inline-block',minWidth:'48px',textAlign:'center'}));
           const tbl = clone.querySelector('table');
           if (tbl) Object.assign(tbl.style,{minWidth:'unset',width:'100%',borderCollapse:'collapse'});
           const tw = clone.querySelector('.report-wrap');
@@ -303,33 +273,19 @@
         const file = new File([blob], 'north-upper-sales.png', { type: 'image/png' });
 
         if (isNative && window.Capacitor?.Plugins?.Filesystem && window.Capacitor?.Plugins?.Share) {
-          // ── Capacitor: حفظ وشير ──
           const { Filesystem, Share } = window.Capacitor.Plugins;
           const reader = new FileReader();
           reader.onloadend = async () => {
             const base64 = reader.result.split(',')[1];
             try {
-              await Filesystem.writeFile({
-                path: 'north-upper-sales.png',
-                data: base64,
-                directory: 'CACHE',
-                recursive: true,
-              });
+              await Filesystem.writeFile({ path: 'north-upper-sales.png', data: base64, directory: 'CACHE', recursive: true });
               const uriResult = await Filesystem.getUri({ path: 'north-upper-sales.png', directory: 'CACHE' });
-              await Share.share({
-                title: 'North Upper Sales Report',
-                url: uriResult.uri,
-                dialogTitle: 'Share Report',
-              });
+              await Share.share({ title: 'North Upper Sales Report', url: uriResult.uri, dialogTitle: 'Share Report' });
               showToast('✅ Done!');
-            } catch(e) {
-              console.error(e);
-              showToast('❌ Share failed');
-            }
+            } catch(e) { console.error(e); showToast('❌ Share failed'); }
           };
           reader.readAsDataURL(blob);
         } else {
-          // ── Web: navigator.share أو download ──
           if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
             try { await navigator.share({ title: 'North Upper Sales Report', files: [file] }); return; }
             catch(e) { if (e.name === 'AbortError') return; }
@@ -374,11 +330,7 @@
     if (isStandalone && isIos) platform = 'ios_pwa';
     else if (isStandalone && isAndroid) platform = 'android_pwa';
     else if (isStandalone) platform = 'desktop_pwa';
-    await sb.from('app_visits').insert({
-      user_id: session.user.id,
-      page: 'reports',
-      platform
-    });
+    await sb.from('app_visits').insert({ user_id: session.user.id, page: 'reports', platform });
   } catch(_) {}
 })();
 </script>
