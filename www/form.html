@@ -152,7 +152,7 @@
           </div>
           <!-- Editable select (personal account) -->
           <div class="select-wrap" id="storeSelectWrap">
-            <select id="f_store" onchange="fetchTargets()">
+            <select id="f_store">
               <option value="">Select store...</option>
               <option value="El-Menya">El-Menya</option>
               <option value="El Fayoum">El Fayoum</option>
@@ -169,32 +169,17 @@
         </div>
       </div>
 
-      <!-- Consumer Voice -->
+      <!-- Acquisition -->
       <div class="card">
-        <div class="card-header">🗣️ Consumer Voice</div>
+        <div class="card-header">📈 Acquisition</div>
         <div class="two-col">
           <div class="field">
-            <label>CV Target <span class="auto-tag">AUTO</span></label>
-            <input type="number" id="f_cv_target" placeholder="Auto from RPM" readonly>
+            <label>Lines <span class="req">*</span></label>
+            <input type="number" id="f_lines" placeholder="0">
           </div>
           <div class="field">
-            <label>CV Sales <span class="req">*</span></label>
-            <input type="number" id="f_cv_sales" placeholder="0">
-          </div>
-        </div>
-      </div>
-
-      <!-- Voice Points -->
-      <div class="card">
-        <div class="card-header">📞 Voice Points</div>
-        <div class="two-col">
-          <div class="field">
-            <label>Voice Target <span class="auto-tag">AUTO</span></label>
-            <input type="number" id="f_voice_target" placeholder="Auto from RPM" readonly>
-          </div>
-          <div class="field">
-            <label>Voice Sales <span class="req">*</span></label>
-            <input type="number" id="f_voice_sales" placeholder="0">
+            <label>Cash <span class="req">*</span></label>
+            <input type="number" id="f_cash" placeholder="0">
           </div>
         </div>
       </div>
@@ -202,17 +187,13 @@
       <!-- EP -->
       <div class="card">
         <div class="card-header">⭐ EP</div>
-        <div class="three-col">
+        <div class="two-col">
           <div class="field">
-            <label>Points</label>
-            <input type="number" id="f_ep" placeholder="0">
+            <label>EP Lines</label>
+            <input type="number" id="f_ep_lines" placeholder="0">
           </div>
           <div class="field">
-            <label>GAs</label>
-            <input type="number" id="f_ep_gas" placeholder="0">
-          </div>
-          <div class="field">
-            <label>Accounts</label>
+            <label>EP Accounts</label>
             <input type="number" id="f_ep_accounts" placeholder="0">
           </div>
         </div>
@@ -222,32 +203,26 @@
       <div class="card">
         <div class="card-header">📱 Terminal</div>
         <div class="field">
-          <label>Terminal Amount</label>
+          <label>Terminal</label>
           <input type="number" id="f_terminal" placeholder="0">
         </div>
       </div>
 
-      <!-- Fixed -->
+      <!-- Connectivity -->
       <div class="card">
-        <div class="card-header">🌐 Fixed</div>
-        <div class="two-col">
-          <div class="field">
-            <label>Connectivity</label>
-            <input type="number" id="f_connectivity" placeholder="0">
-          </div>
-          <div class="field">
-            <label>ADSL</label>
-            <input type="number" id="f_adsl" placeholder="0">
-          </div>
+        <div class="card-header">🌐 Connectivity</div>
+        <div class="field">
+          <label>Connectivity</label>
+          <input type="number" id="f_connectivity" placeholder="0">
         </div>
       </div>
 
-      <!-- VMT -->
+      <!-- ADSL -->
       <div class="card">
-        <div class="card-header">📊 VMT</div>
+        <div class="card-header">📡 ADSL</div>
         <div class="field">
-          <label>VMT</label>
-          <input type="number" id="f_vmt" placeholder="0">
+          <label>ADSL</label>
+          <input type="number" id="f_adsl" placeholder="0">
         </div>
       </div>
 
@@ -266,15 +241,6 @@
         <div class="field">
           <label>MNP</label>
           <input type="number" id="f_mnp" placeholder="0">
-        </div>
-      </div>
-
-      <!-- CR% -->
-      <div class="card">
-        <div class="card-header">📉 CR%</div>
-        <div class="field">
-          <label>CR %</label>
-          <input type="number" id="f_cr" placeholder="0.00" step="0.01">
         </div>
       </div>
 
@@ -310,7 +276,6 @@
 <script>
   const sb = RPMAuth.getSb();
 
-  // Store accounts — email prefix maps to store name
   const STORE_ACCOUNTS = {
     'El-Menya':           'El-Menya',
     'El_Fayoum':          'El Fayoum',
@@ -325,7 +290,7 @@
   };
 
   let currentUser = null;
-  let lockedStore = null; // set if branch account
+  let lockedStore = null;
 
   const pad = n => String(n).padStart(2, '0');
 
@@ -342,14 +307,12 @@
   async function showApp() {
     document.getElementById('mainApp').style.display = 'block';
     document.getElementById('mainApp').classList.add('app');
-    // إخفاء الاتنين في البداية لحد ما setupStoreField تخلص
     document.getElementById('storeSelectWrap').style.display = 'none';
     document.getElementById('storeLockedDisplay').style.display = 'none';
     await setupStoreField();
     setTodayDate();
   }
 
-  // ── LOGOUT ── (kept for any inline calls, delegates to RPMAuth)
   async function handleLogout() {
     RPMAuth.logout();
   }
@@ -359,7 +322,6 @@
     const badge = document.getElementById('userBadge');
     badge.style.display = 'flex';
 
-    // Fetch profile with role and store_id
     const { data: profile } = await sb.from('profiles')
       .select('username, name, role, store_id')
       .eq('id', currentUser.id)
@@ -367,10 +329,8 @@
 
     const role      = profile?.role || 'agent';
     const storeId   = profile?.store_id || null;
-    const isAdmin   = role === 'admin';
     const isBranch  = ['manager', 'leader', 'store'].includes(role);
 
-    // جيب اسم الفرع من الـ store_id
     let storeName = null;
     if (storeId) {
       const { data: storeData } = await sb.from('stores').select('name').eq('id', storeId).maybeSingle();
@@ -378,7 +338,6 @@
     }
 
     if (isBranch && storeName) {
-      // Branch account — lock the store
       lockedStore = storeName;
       document.getElementById('userBadgeName').textContent = storeName;
       document.getElementById('userBadgeSub').textContent = 'Branch Account';
@@ -387,7 +346,6 @@
       document.getElementById('storeLockedName').textContent = storeName;
       document.getElementById('storeSelectWrap').style.display = 'none';
     } else {
-      // Personal account — show dropdown
       lockedStore = null;
       document.getElementById('userBadgeName').textContent = profile?.name || currentUser.email;
       document.getElementById('userBadgeSub').textContent = 'Personal Account';
@@ -399,84 +357,11 @@
   function setTodayDate() {
     const today = new Date();
     document.getElementById('f_date').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
-    document.getElementById('f_date').addEventListener('change', fetchTargets);
-    if (lockedStore) fetchTargets();
   }
 
-  // ── GET ACTIVE STORE ──
   function getActiveStore() {
     if (lockedStore) return lockedStore;
     return document.getElementById('f_store').value;
-  }
-
-  // ── FETCH TARGETS ──
-  async function fetchTargets() {
-    const storeName = getActiveStore();
-    const dateVal   = document.getElementById('f_date').value;
-    if (!storeName || !dateVal) return;
-
-    const [year, mon, day] = dateVal.split('-').map(Number);
-    const month      = dateVal.slice(0, 7);
-    const monthDays  = new Date(year, mon, 0).getDate();
-    const daysLeft   = Math.max(1, monthDays - day + 1);
-    const startDate  = `${year}-${pad(mon)}-01`;
-
-    const { data: storeData } = await sb.from('stores').select('id').eq('name', storeName).maybeSingle();
-    if (!storeData) return;
-
-    const { data: rows } = await sb.from('monthly_targets')
-      .select('cv_target, voice_target')
-      .eq('store_id', storeData.id)
-      .eq('month', month)
-      .order('created_at', { ascending: false })
-      .limit(1);
-
-    const targets = rows && rows.length > 0 ? rows[0] : null;
-    if (!targets) return;
-
-    // Get cumulative sales from daily_sales_reports (Final Day only)
-    let cvDone = 0, voiceDone = 0;
-    if (day > 1) {
-      const yesterday = new Date(year, mon - 1, day - 1);
-      const yStr = `${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-${pad(yesterday.getDate())}`;
-
-      const [reportsRes, adjRes] = await Promise.all([
-        sb.from('daily_sales_reports')
-          .select('cv_sales, voice_sales')
-          .eq('store_name', storeName)
-          .eq('shift', 'final_day')
-          .gte('date', startDate)
-          .lte('date', yStr),
-        sb.from('store_adjustments')
-          .select('cv_adj, voice_adj')
-          .eq('store_id', storeData.id)
-          .eq('month', month)
-          .maybeSingle()
-      ]);
-
-      if (reportsRes.data) reportsRes.data.forEach(r => {
-        cvDone    += parseFloat(r.cv_sales)    || 0;
-        voiceDone += parseFloat(r.voice_sales) || 0;
-      });
-
-      // Apply adjustments to done totals
-      if (adjRes.data) {
-        cvDone    += parseFloat(adjRes.data.cv_adj)    || 0;
-        voiceDone += parseFloat(adjRes.data.voice_adj) || 0;
-      }
-    }
-
-    const cvEl    = document.getElementById('f_cv_target');
-    const voiceEl = document.getElementById('f_voice_target');
-
-    if (targets.cv_target > 0) {
-      cvEl.value = cvDone >= targets.cv_target ? 0 : Math.max(1, Math.ceil((targets.cv_target - cvDone) / daysLeft));
-      cvEl.style.borderColor = 'rgba(247,195,79,0.4)';
-    }
-    if (targets.voice_target > 0) {
-      voiceEl.value = voiceDone >= targets.voice_target ? 0 : Math.max(1, Math.ceil((targets.voice_target - voiceDone) / daysLeft));
-      voiceEl.style.borderColor = 'rgba(247,195,79,0.4)';
-    }
   }
 
   // ── SUBMIT ──
@@ -499,11 +384,9 @@
     const shiftVal  = gStr('f_shift');
 
     // Validate required
-    if (!dateVal) { document.getElementById('f_date').classList.add('error'); showError('⚠️ Please select a date'); return; }
-    if (!storeName) { document.getElementById('f_store').classList.add('error'); showError('⚠️ Please select a store'); return; }
-    if (!gStr('f_cv_sales') && document.getElementById('f_cv_sales').value === '') { document.getElementById('f_cv_sales').classList.add('error'); }
-    if (!gStr('f_voice_sales') && document.getElementById('f_voice_sales').value === '') { document.getElementById('f_voice_sales').classList.add('error'); }
-    if (!shiftVal) { document.getElementById('f_shift').classList.add('error'); showError('⚠️ Please fill in all required fields'); return; }
+    if (!dateVal)   { document.getElementById('f_date').classList.add('error'); showError('⚠️ Please select a date'); return; }
+    if (!storeName) { document.getElementById('f_store')?.classList.add('error'); showError('⚠️ Please select a store'); return; }
+    if (!shiftVal)  { document.getElementById('f_shift').classList.add('error'); showError('⚠️ Please select a shift'); return; }
 
     const btn = document.getElementById('submitBtn');
     btn.disabled = true; btn.textContent = 'Submitting...';
@@ -511,20 +394,15 @@
     const report = {
       date:         dateVal,
       store_name:   storeName,
-      cv_target:    g('f_cv_target'),
-      cv_sales:     g('f_cv_sales'),
-      voice_target: g('f_voice_target'),
-      voice_sales:  g('f_voice_sales'),
-      ep_gas:       g('f_ep'),        // EP Points
-      ep_lines:     g('f_ep_gas'),    // EP GAs (same field, different DB column name)
+      lines:        g('f_lines'),
+      cash:         g('f_cash'),
+      ep_lines:     g('f_ep_lines'),
       ep_accounts:  g('f_ep_accounts'),
       terminal:     g('f_terminal'),
       connectivity: g('f_connectivity'),
       adsl:         g('f_adsl'),
-      vmt:          g('f_vmt'),
       red:          g('f_red'),
       mnp:          g('f_mnp'),
-      cr_pct:       g('f_cr'),
       shift:        shiftVal,
       submitted_by: currentUser?.id || null,
     };
@@ -544,9 +422,8 @@
   function resetForm() {
     document.getElementById('formSection').style.display = 'block';
     document.getElementById('successScreen').style.display = 'none';
-    ['f_cv_target','f_cv_sales','f_voice_target','f_voice_sales',
-     'f_ep','f_ep_gas','f_ep_accounts','f_terminal',
-     'f_connectivity','f_adsl','f_vmt','f_red','f_mnp','f_cr'].forEach(id => {
+    ['f_lines','f_cash','f_ep_lines','f_ep_accounts',
+     'f_terminal','f_connectivity','f_adsl','f_red','f_mnp'].forEach(id => {
       const el = document.getElementById(id); if (el) el.value = '';
     });
     document.getElementById('f_shift').value = '';
@@ -560,7 +437,7 @@
     el.addEventListener('input', () => el.classList.remove('error'));
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && document.getElementById('loginScreen').style.display !== 'none') handleLogin();
+    if (e.key === 'Enter' && document.getElementById('loginScreen')?.style.display !== 'none') handleLogin();
   });
 
   init();

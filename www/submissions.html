@@ -19,12 +19,10 @@
     html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
     body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.015) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
 
-    /* FORBIDDEN */
     .forbidden { display: none; position: fixed; inset: 0; background: var(--bg); align-items: center; justify-content: center; flex-direction: column; gap: 16px; z-index: 200; }
     .forbidden h2 { font-family: 'Syne', sans-serif; font-size: 24px; color: var(--red); }
     .forbidden p { font-size: 14px; color: var(--muted); }
 
-    /* LOGIN */
     .login-screen { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
     .login-box { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px; width: 100%; max-width: 380px; }
     .login-logo { text-align: center; margin-bottom: 28px; }
@@ -38,7 +36,6 @@
     .lerr { font-size: 12px; color: var(--red); margin-top: 10px; text-align: center; display: none; }
     .lerr.show { display: block; }
 
-    /* MAIN */
     .main { position: relative; z-index: 1; display: none; }
     .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 50; backdrop-filter: blur(12px); }
     .topbar-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); }
@@ -74,7 +71,6 @@
     .shift-final { background: rgba(61,214,140,0.12); color: var(--green); border: 1px solid rgba(61,214,140,0.2); }
     .sub-actions { display: flex; gap: 8px; }
 
-    /* EDIT FORM */
     .sub-body { display: none; padding: 16px; border-top: 1px solid var(--border); }
     .sub-body.open { display: block; }
     .edit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
@@ -106,10 +102,6 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
-
-
-
-
 
 <div class="main" id="mainApp" style="display:block; margin-left:200px">
   <div class="controls">
@@ -201,21 +193,22 @@
 
     let { data, error } = await query;
     const list = document.getElementById('subsList');
-    // للـ guest: أرقام وهمية
+
+    // Guest mode: fake numbers
     if (!error && data && window.isGuestMode) {
       const fake = () => Math.floor(Math.random()*80)+20;
       data = data.map(r => ({
         ...r,
-        cv_sales: fake(), cv_target: fake()+10,
-        voice_sales: fake()*10, voice_target: (fake()+5)*10,
-        ep_gas: fake(), ep_lines: Math.floor(Math.random()*20)+5,
+        lines: fake(), cash: fake(),
+        ep_lines: Math.floor(Math.random()*20)+5,
         ep_accounts: Math.floor(Math.random()*10)+1,
-        terminal: fake(), adsl: Math.floor(Math.random()*20)+3,
-        connectivity: Math.floor(Math.random()*15)+2,
+        terminal: fake(), connectivity: Math.floor(Math.random()*15)+2,
+        adsl: Math.floor(Math.random()*20)+3,
+        red: Math.floor(Math.random()*5),
         mnp: Math.floor(Math.random()*8),
-        cr_pct: +(Math.random()*3).toFixed(1),
       }));
     }
+
     const statsRow = document.getElementById('statsRow');
 
     if (error || !data || data.length === 0) {
@@ -226,13 +219,11 @@
 
     statsRow.style.display = 'grid';
 
-    // Client-side search
     const filtered = search ? data.filter(r =>
       r.store_name?.toLowerCase().includes(search) ||
       r.date?.includes(search)
     ) : data;
 
-    // Update stats with filtered data
     document.getElementById('statTotal').textContent  = filtered.length;
     document.getElementById('statAM').textContent     = filtered.filter(r => r.shift === 'am_shift').length;
     document.getElementById('statFinal').textContent  = filtered.filter(r => r.shift === 'final_day').length;
@@ -276,18 +267,15 @@
                 <option value="final_day" ${r.shift==='final_day'?'selected':''}>Final Day</option>
               </select>
             </div>
-            <div class="edit-field"><label>CV Target</label><input type="number" id="e_cv_t_${r.id}" value="${r.cv_target||0}"></div>
-            <div class="edit-field"><label>CV Sales</label><input type="number" id="e_cv_s_${r.id}" value="${r.cv_sales||0}"></div>
-            <div class="edit-field"><label>Voice Target</label><input type="number" id="e_vt_${r.id}" value="${r.voice_target||0}"></div>
-            <div class="edit-field"><label>Voice Sales</label><input type="number" id="e_vs_${r.id}" value="${r.voice_sales||0}"></div>
-            <div class="edit-field"><label>ADSL</label><input type="number" id="e_adsl_${r.id}" value="${r.adsl||0}"></div>
-            <div class="edit-field"><label>Connectivity</label><input type="number" id="e_conn_${r.id}" value="${r.connectivity||0}"></div>
-            <div class="edit-field"><label>EP GAs</label><input type="number" id="e_ep_${r.id}" value="${r.ep_gas||0}"></div>
+            <div class="edit-field"><label>Lines</label><input type="number" id="e_lines_${r.id}" value="${r.lines||0}"></div>
+            <div class="edit-field"><label>Cash</label><input type="number" id="e_cash_${r.id}" value="${r.cash||0}"></div>
+            <div class="edit-field"><label>EP Lines</label><input type="number" id="e_ep_lines_${r.id}" value="${r.ep_lines||0}"></div>
+            <div class="edit-field"><label>EP Accounts</label><input type="number" id="e_ep_acc_${r.id}" value="${r.ep_accounts||0}"></div>
             <div class="edit-field"><label>Terminal</label><input type="number" id="e_term_${r.id}" value="${r.terminal||0}"></div>
-            <div class="edit-field"><label>VMT</label><input type="number" id="e_vmt_${r.id}" value="${r.vmt||0}"></div>
+            <div class="edit-field"><label>Connectivity</label><input type="number" id="e_conn_${r.id}" value="${r.connectivity||0}"></div>
+            <div class="edit-field"><label>ADSL</label><input type="number" id="e_adsl_${r.id}" value="${r.adsl||0}"></div>
             <div class="edit-field"><label>RED</label><input type="number" id="e_red_${r.id}" value="${r.red||0}"></div>
             <div class="edit-field"><label>MNP</label><input type="number" id="e_mnp_${r.id}" value="${r.mnp||0}"></div>
-            <div class="edit-field"><label>CR %</label><input type="number" id="e_cr_${r.id}" value="${r.cr_pct||0}" step="0.01"></div>
           </div>
           <div class="edit-actions">
             <button class="btn btn-primary" onclick="saveSubmission('${r.id}')">💾 Save Changes</button>
@@ -312,18 +300,15 @@
       date:         s(`e_date_${id}`),
       store_name:   s(`e_store_${id}`),
       shift:        s(`e_shift_${id}`),
-      cv_target:    g(`e_cv_t_${id}`),
-      cv_sales:     g(`e_cv_s_${id}`),
-      voice_target: g(`e_vt_${id}`),
-      voice_sales:  g(`e_vs_${id}`),
-      adsl:         g(`e_adsl_${id}`),
-      connectivity: g(`e_conn_${id}`),
-      ep_gas:       g(`e_ep_${id}`),
+      lines:        g(`e_lines_${id}`),
+      cash:         g(`e_cash_${id}`),
+      ep_lines:     g(`e_ep_lines_${id}`),
+      ep_accounts:  g(`e_ep_acc_${id}`),
       terminal:     g(`e_term_${id}`),
-      vmt:          g(`e_vmt_${id}`),
+      connectivity: g(`e_conn_${id}`),
+      adsl:         g(`e_adsl_${id}`),
       red:          g(`e_red_${id}`),
       mnp:          g(`e_mnp_${id}`),
-      cr_pct:       g(`e_cr_${id}`),
     };
     const { error } = await sb.from('daily_sales_reports').update(updates).eq('id', id);
     if (error) { showToast('❌ ' + error.message); return; }
@@ -351,9 +336,7 @@
 </script>
 <script>
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('service-worker.js');
-    });
+    window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js'));
   }
 </script>
 <script>
@@ -372,11 +355,7 @@
     if (isStandalone && isIos) platform = 'ios_pwa';
     else if (isStandalone && isAndroid) platform = 'android_pwa';
     else if (isStandalone) platform = 'desktop_pwa';
-    await sb.from('app_visits').insert({
-      user_id: session.user.id,
-      page: 'submissions',
-      platform
-    });
+    await sb.from('app_visits').insert({ user_id: session.user.id, page: 'submissions', platform });
   } catch(_) {}
 })();
 </script>
