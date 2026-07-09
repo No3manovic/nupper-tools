@@ -180,6 +180,12 @@
     <div class="adj-controls">
       <span class="ctrl-label">Month:</span>
       <input type="month" id="adjMonth" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:7px 12px;color-scheme:dark;" onchange="loadAdjustments()">
+      <span id="adjStoreWrap" style="display:none">
+        <span class="ctrl-label">Store:</span>
+        <select id="adjStoreSelect" onchange="loadAdjustments()" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 10px;appearance:none;cursor:pointer;">
+          <option value="">Select store...</option>
+        </select>
+      </span>
       <button class="btn btn-primary" onclick="loadAdjustments()">Load</button>
     </div>
     <div class="page" id="adjContent">
@@ -192,6 +198,8 @@
 
 <script>
   let sb = null;
+  let userProfile = null;
+  let userRole = '';
 
   const today = new Date();
   const pad = n => String(n).padStart(2,'0');
@@ -201,6 +209,8 @@
     const auth = await RPMAuth.init('submissions');
     if (!auth) return;
     sb = auth.sb;
+    userProfile = auth.profile;
+    userRole = auth.role || auth.profile?.role || '';
     window.isGuestMode = auth.isGuest;
     RPMAuth.buildSidebar('submissions');
     document.getElementById('userName').textContent = auth.profile?.name || auth.user.email;
@@ -403,42 +413,65 @@
     { key: 'adsl_adj', label: 'ADSL' }
   ];
 
+  let adjStoresLoaded = false;
+
   async function loadAdjustments() {
     const month = document.getElementById('adjMonth').value;
     const container = document.getElementById('adjContent');
     if (!month) { container.innerHTML = '<div class="empty"><div class="empty-icon">⚖️</div><p>Select a month</p></div>'; return; }
 
+    const isAdmin = userRole === 'admin';
+    const storeId = userProfile?.store_id || null;
+
+    // Admin: show store dropdown
+    const selectorWrap = document.getElementById('adjStoreWrap');
+    if (isAdmin) {
+      selectorWrap.style.display = 'inline';
+      const sel = document.getElementById('adjStoreSelect');
+      if (!adjStoresLoaded) {
+        const { data: stores } = await sb.from('stores').select('id, name').order('name');
+        (stores || []).forEach(s => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; sel.appendChild(o); });
+        adjStoresLoaded = true;
+      }
+      const selectedStore = sel.value;
+      if (!selectedStore) { container.innerHTML = '<div class="empty"><div class="empty-icon">🏪</div><p>Select a store</p></div>'; return; }
+      await loadStoreAdj(selectedStore, month, container);
+    } else {
+      // Manager/Leader/Agent: their own store only
+      selectorWrap.style.display = 'none';
+      if (!storeId) { container.innerHTML = '<div class="empty"><div class="empty-icon">🏪</div><p>No store assigned to your account</p></div>'; return; }
+      await loadStoreAdj(storeId, month, container);
+    }
+  }
+
+  async function loadStoreAdj(storeId, month, container) {
     container.innerHTML = '<div class="empty"><p>Loading...</p></div>';
 
-    const [storesRes, adjRes] = await Promise.all([
-      sb.from('stores').select('id, name').order('name'),
-      sb.from('store_adjustments').select('*').eq('month', month)
+    const [storeRes, adjRes] = await Promise.all([
+      sb.from('stores').select('id, name').eq('id', storeId).single(),
+      sb.from('store_adjustments').select('*').eq('store_id', storeId).eq('month', month).maybeSingle()
     ]);
 
-    const stores = storesRes.data || [];
-    const adjByStoreId = {};
-    (adjRes.data || []).forEach(a => { adjByStoreId[a.store_id] = a; });
+    const store = storeRes.data;
+    if (!store) { container.innerHTML = '<div class="empty"><div class="empty-icon">🏪</div><p>Store not found</p></div>'; return; }
 
-    if (!stores.length) { container.innerHTML = '<div class="empty"><div class="empty-icon">🏪</div><p>No stores found</p></div>'; return; }
+    const adj = adjRes.data || {};
 
-    container.innerHTML = stores.map(store => {
-      const adj = adjByStoreId[store.id] || {};
-      return `<div class="adj-card" id="adj-${store.id}">
-        <div class="adj-store-name">🏪 ${store.name}</div>
-        <div class="adj-grid">
-          ${ADJ_FIELDS.map(f => `<div class="adj-field">
-            <label>${f.label}</label>
-            <input type="number" id="adj_${store.id}_${f.key}" value="${adj[f.key] || 0}" placeholder="0">
-          </div>`).join('')}
-        </div>
-        <div class="adj-actions">
-          <button class="btn btn-primary" style="padding:7px 16px;font-size:12px" onclick="saveAdj('${store.id}')">💾 Save</button>
-          <button class="btn btn-secondary" style="padding:7px 12px;font-size:12px" onclick="resetAdj('${store.id}')">Reset</button>
-          <span class="adj-saved" id="adj-saved-${store.id}">✓ Saved!</span>
-          ${adj.updated_at ? `<span style="font-size:10px;color:var(--muted);margin-left:auto">Updated: ${new Date(adj.updated_at).toLocaleDateString()}</span>` : ''}
-        </div>
-      </div>`;
-    }).join('');
+    container.innerHTML = `<div class="adj-card" id="adj-${store.id}">
+      <div class="adj-store-name">🏪 ${store.name}</div>
+      <div class="adj-grid">
+        ${ADJ_FIELDS.map(f => `<div class="adj-field">
+          <label>${f.label}</label>
+          <input type="number" id="adj_${store.id}_${f.key}" value="${adj[f.key] || 0}" placeholder="0">
+        </div>`).join('')}
+      </div>
+      <div class="adj-actions">
+        <button class="btn btn-primary" style="padding:7px 16px;font-size:12px" onclick="saveAdj('${store.id}')">💾 Save</button>
+        <button class="btn btn-secondary" style="padding:7px 12px;font-size:12px" onclick="resetAdj('${store.id}')">Reset</button>
+        <span class="adj-saved" id="adj-saved-${store.id}">✓ Saved!</span>
+        ${adj.updated_at ? `<span style="font-size:10px;color:var(--muted);margin-left:auto">Updated: ${new Date(adj.updated_at).toLocaleDateString()}</span>` : ''}
+      </div>
+    </div>`;
   }
 
   async function saveAdj(storeId) {
