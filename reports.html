@@ -21,7 +21,8 @@
     html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
     body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.015) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
 
-    .main { position: relative; z-index: 1; }
+    .main { position: relative; z-index: 1; margin-left: 200px; }
+    @media (max-width: 768px) { .main { margin-left: 0; } }
 
     .controls { padding: 16px 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
     .ctrl-label { font-size: 12px; color: var(--muted); font-weight: 500; }
@@ -161,11 +162,12 @@
     const yesterday = new Date(year, mon - 1, day - 1);
     const yStr = day > 1 ? `${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}` : null;
 
-    // Fetch: today's reports, monthly targets, cumulative final_day reports (1st → yesterday)
+    // Fetch: today's reports, monthly targets, stores, adjustments
     const fetches = [
       sb.from('daily_sales_reports').select('*').eq('date', date).eq('shift', shift),
       sb.from('monthly_targets').select('*, stores(name)').eq('month', month),
-      sb.from('stores').select('id, name')
+      sb.from('stores').select('id, name'),
+      sb.from('store_adjustments').select('*, stores(name)').eq('month', month)
     ];
     // Cumulative sales from final_day entries (day 1 to yesterday)
     if (yStr) {
@@ -176,8 +178,8 @@
     }
 
     const results = await Promise.all(fetches);
-    const [reportsRes, targetsRes, storesRes] = results;
-    const cumulativeRes = yStr ? results[3] : { data: [] };
+    const [reportsRes, targetsRes, storesRes, adjRes] = results;
+    const cumulativeRes = yStr ? results[4] : { data: [] };
 
     const data = reportsRes.data;
     const container = document.getElementById('reportContent');
@@ -194,6 +196,12 @@
       if (t.stores?.name) targetsByStore[t.stores.name] = t;
     });
 
+    // Build adjustments map by store name
+    const adjByStore = {};
+    (adjRes.data || []).forEach(a => {
+      if (a.stores?.name) adjByStore[a.stores.name] = a;
+    });
+
     // Build cumulative sales map by store name
     const cumByStore = {};
     (cumulativeRes.data || []).forEach(r => {
@@ -202,6 +210,16 @@
       c.lines += r.lines||0; c.cash += r.cash||0;
       c.ep_lines += r.ep_lines||0; c.ep_accounts += r.ep_accounts||0;
       c.terminal += r.terminal||0; c.connectivity += r.connectivity||0; c.adsl += r.adsl||0;
+    });
+
+    // Apply adjustments to cumulative totals
+    Object.keys(adjByStore).forEach(store => {
+      const a = adjByStore[store];
+      if (!cumByStore[store]) cumByStore[store] = { lines:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
+      const c = cumByStore[store];
+      c.lines += a.lines_adj||0; c.cash += a.cash_adj||0;
+      c.ep_lines += a.ep_lines_adj||0; c.ep_accounts += a.ep_accounts_adj||0;
+      c.terminal += a.terminal_adj||0; c.connectivity += a.connectivity_adj||0; c.adsl += a.adsl_adj||0;
     });
 
     // Calculate daily target for a factor
