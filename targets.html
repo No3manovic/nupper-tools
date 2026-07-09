@@ -26,7 +26,9 @@
     input[type=number] { -moz-appearance: textfield; }
 
     .app { display: none; }
+    .rpm-main-content { margin-left: 200px; }
     .page { position: relative; z-index: 1; max-width: 580px; margin: 0 auto; padding: 20px 16px 80px; }
+    @media (max-width: 768px) { .rpm-main-content { margin-left: 0; } }
 
     .header { margin-bottom: 24px; display: flex; align-items: center; gap: 16px; }
     .header-icon { width: 52px; height: 52px; background: linear-gradient(135deg, rgba(247,195,79,0.15), rgba(247,195,79,0.05)); border: 1px solid rgba(247,195,79,0.25); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
