@@ -151,13 +151,33 @@
     if (!date) { showToast('⚠️ Please select a date'); return; }
 
     const month = date.slice(0,7);
+    const [year, mon, day] = date.split('-').map(Number);
+    const monthDays = new Date(year, mon, 0).getDate();
+    const daysLeft  = Math.max(1, monthDays - day + 1); // including today
+    const startDate = `${year}-${String(mon).padStart(2,'0')}-01`;
+    const isAM = shift === 'am_shift';
 
-    // Fetch reports + targets in parallel
-    const [reportsRes, targetsRes, storesRes] = await Promise.all([
+    // Yesterday's date for cumulative calc
+    const yesterday = new Date(year, mon - 1, day - 1);
+    const yStr = day > 1 ? `${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}` : null;
+
+    // Fetch: today's reports, monthly targets, cumulative final_day reports (1st → yesterday)
+    const fetches = [
       sb.from('daily_sales_reports').select('*').eq('date', date).eq('shift', shift),
       sb.from('monthly_targets').select('*, stores(name)').eq('month', month),
       sb.from('stores').select('id, name')
-    ]);
+    ];
+    // Cumulative sales from final_day entries (day 1 to yesterday)
+    if (yStr) {
+      fetches.push(
+        sb.from('daily_sales_reports').select('store_name, lines, cash, ep_lines, ep_accounts, terminal, connectivity, adsl')
+          .eq('shift', 'final_day').gte('date', startDate).lte('date', yStr)
+      );
+    }
+
+    const results = await Promise.all(fetches);
+    const [reportsRes, targetsRes, storesRes] = results;
+    const cumulativeRes = yStr ? results[3] : { data: [] };
 
     const data = reportsRes.data;
     const container = document.getElementById('reportContent');
@@ -168,21 +188,40 @@
       return;
     }
 
-    // Build targets map by store name
+    // Build monthly targets map by store name
     const targetsByStore = {};
     (targetsRes.data || []).forEach(t => {
       if (t.stores?.name) targetsByStore[t.stores.name] = t;
     });
 
-    // Guest mode: fake numbers
+    // Build cumulative sales map by store name
+    const cumByStore = {};
+    (cumulativeRes.data || []).forEach(r => {
+      if (!cumByStore[r.store_name]) cumByStore[r.store_name] = { lines:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
+      const c = cumByStore[r.store_name];
+      c.lines += r.lines||0; c.cash += r.cash||0;
+      c.ep_lines += r.ep_lines||0; c.ep_accounts += r.ep_accounts||0;
+      c.terminal += r.terminal||0; c.connectivity += r.connectivity||0; c.adsl += r.adsl||0;
+    });
+
+    // Calculate daily target for a factor
+    function dailyTarget(monthlyTgt, cumSales) {
+      if (!monthlyTgt || monthlyTgt <= 0) return 0;
+      const remaining = Math.max(0, monthlyTgt - cumSales);
+      if (remaining <= 0) return 0;
+      let daily = Math.ceil(remaining / daysLeft);
+      if (isAM) daily = Math.ceil(daily / 2);
+      return daily;
+    }
+
+    // Guest mode
     if (window.isGuestMode) {
       data.forEach(r => {
         const fake = () => Math.floor(Math.random() * 80) + 20;
         r.lines = fake(); r.cash = fake();
         r.ep_lines = fake(); r.ep_accounts = fake();
         r.terminal = fake(); r.connectivity = fake();
-        r.adsl = fake();
-        r.red = Math.floor(Math.random() * 5);
+        r.adsl = fake(); r.red = Math.floor(Math.random() * 5);
         r.mnp = Math.floor(Math.random() * 8);
       });
     }
@@ -197,9 +236,12 @@
       const r = byStore[store];
       if (!r) return `<tr><td>${store}</td><td colspan="14" style="color:var(--muted);font-size:11px">—</td></tr>`;
 
-      const tgt = targetsByStore[store] || {};
-      const linesT = tgt.lines_target || 0;
-      const cashT  = tgt.cash_target || 0;
+      const mTgt = targetsByStore[store] || {};
+      const cum  = cumByStore[store] || { lines:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
+
+      // Calculate daily targets
+      const linesT = dailyTarget(mTgt.lines_target, cum.lines);
+      const cashT  = dailyTarget(mTgt.cash_target, cum.cash);
       const linesS = r.lines || 0;
       const cashS  = r.cash || 0;
       const totalT = linesT + cashT;
