@@ -85,12 +85,33 @@
     .empty { text-align: center; padding: 60px; color: var(--muted); }
     .empty-icon { font-size: 40px; margin-bottom: 12px; }
 
+    /* Tabs */
+    .tab-bar { display: flex; gap: 4px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .tab-btn { padding: 8px 20px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); transition: all 0.15s; }
+    .tab-btn:hover { border-color: rgba(255,255,255,0.15); color: var(--text); }
+    .tab-btn.active { color: var(--accent); background: rgba(247,195,79,0.08); border-color: rgba(247,195,79,0.35); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Adjustment cards */
+    .adj-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 10px; }
+    .adj-store-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 12px; color: var(--accent); }
+    .adj-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .adj-field label { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; display: block; }
+    .adj-field input { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 8px 10px; width: 100%; appearance: none; }
+    .adj-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.08); }
+    .adj-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+    .adj-saved { font-size: 12px; color: var(--green); display: none; }
+    .adj-saved.show { display: inline; }
+    .adj-controls { padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
     .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; }
     .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
     @media (max-width: 600px) {
       .stats-row { grid-template-columns: repeat(2, 1fr); }
       .edit-grid { grid-template-columns: repeat(2, 1fr); }
+      .adj-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
   <link rel="manifest" href="manifest.json">
@@ -104,44 +125,64 @@
 <body>
 
 <div class="main" id="mainApp" style="display:block; margin-left:200px">
-  <div class="controls">
-    <span class="ctrl-label">Date:</span>
-    <input type="date" id="ctrlDate">
-    <span class="ctrl-label">Store:</span>
-    <select id="ctrlStore" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 10px;appearance:none;cursor:pointer;">
-      <option value="">All Stores</option>
-      <option value="El-Menya">El-Menya</option>
-      <option value="El Fayoum">El Fayoum</option>
-      <option value="Bany Sweif">Bany Sweif</option>
-      <option value="Senores">Senores</option>
-      <option value="ElShawashna">ElShawashna</option>
-      <option value="El Fayoum Atsa">El Fayoum Atsa</option>
-      <option value="Bany Sweef Nasser">Bany Sweef Nasser</option>
-      <option value="Bany Sweef Sharq">Bany Sweef Sharq</option>
-      <option value="Abo Qurqas">Abo Qurqas</option>
-      <option value="Beny Sweif Kornesh">Beny Sweif Kornesh</option>
-    </select>
-    <span class="ctrl-label">Shift:</span>
-    <select id="ctrlShift" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 10px;appearance:none;cursor:pointer;">
-      <option value="">All Shifts</option>
-      <option value="am_shift">AM Shift</option>
-      <option value="final_day">Final Day</option>
-    </select>
-    <input type="text" id="ctrlSearch" placeholder="🔍 Search..." style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 12px;width:160px;">
-    <button class="btn btn-primary" onclick="loadSubmissions()">Show</button>
-    <button class="btn btn-secondary" onclick="loadSubmissions()">↻ Refresh</button>
-    <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
+  <!-- Tab Bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchSubTab('submissions',this)">📋 Submissions</button>
+    <button class="tab-btn" onclick="switchSubTab('adjustments',this)">⚖️ Adjustments</button>
   </div>
 
-  <div class="page">
-    <div class="stats-row" id="statsRow" style="display:none">
-      <div class="stat"><div class="stat-label">Total Submissions</div><div class="stat-value" id="statTotal">0</div></div>
-      <div class="stat"><div class="stat-label">AM Shift</div><div class="stat-value" id="statAM">0</div></div>
-      <div class="stat"><div class="stat-label">Final Day</div><div class="stat-value" id="statFinal">0</div></div>
-      <div class="stat"><div class="stat-label">Stores Reported</div><div class="stat-value" id="statStores">0</div></div>
+  <!-- ── SUBMISSIONS TAB ── -->
+  <div class="tab-panel active" id="panel-submissions">
+    <div class="controls">
+      <span class="ctrl-label">Date:</span>
+      <input type="date" id="ctrlDate">
+      <span class="ctrl-label">Store:</span>
+      <select id="ctrlStore" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 10px;appearance:none;cursor:pointer;">
+        <option value="">All Stores</option>
+        <option value="El-Menya">El-Menya</option>
+        <option value="El Fayoum">El Fayoum</option>
+        <option value="Bany Sweif">Bany Sweif</option>
+        <option value="Senores">Senores</option>
+        <option value="ElShawashna">ElShawashna</option>
+        <option value="El Fayoum Atsa">El Fayoum Atsa</option>
+        <option value="Bany Sweef Nasser">Bany Sweef Nasser</option>
+        <option value="Bany Sweef Sharq">Bany Sweef Sharq</option>
+        <option value="Abo Qurqas">Abo Qurqas</option>
+        <option value="Beny Sweif Kornesh">Beny Sweif Kornesh</option>
+      </select>
+      <span class="ctrl-label">Shift:</span>
+      <select id="ctrlShift" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 10px;appearance:none;cursor:pointer;">
+        <option value="">All Shifts</option>
+        <option value="am_shift">AM Shift</option>
+        <option value="final_day">Final Day</option>
+      </select>
+      <input type="text" id="ctrlSearch" placeholder="🔍 Search..." style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 12px;width:160px;">
+      <button class="btn btn-primary" onclick="loadSubmissions()">Show</button>
+      <button class="btn btn-secondary" onclick="loadSubmissions()">↻ Refresh</button>
+      <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
     </div>
-    <div class="submissions-list" id="subsList">
-      <div class="empty"><div class="empty-icon">📋</div><p>Select a date or click Show to see all submissions</p></div>
+    <div class="page">
+      <div class="stats-row" id="statsRow" style="display:none">
+        <div class="stat"><div class="stat-label">Total Submissions</div><div class="stat-value" id="statTotal">0</div></div>
+        <div class="stat"><div class="stat-label">AM Shift</div><div class="stat-value" id="statAM">0</div></div>
+        <div class="stat"><div class="stat-label">Final Day</div><div class="stat-value" id="statFinal">0</div></div>
+        <div class="stat"><div class="stat-label">Stores Reported</div><div class="stat-value" id="statStores">0</div></div>
+      </div>
+      <div class="submissions-list" id="subsList">
+        <div class="empty"><div class="empty-icon">📋</div><p>Select a date or click Show to see all submissions</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ADJUSTMENTS TAB ── -->
+  <div class="tab-panel" id="panel-adjustments">
+    <div class="adj-controls">
+      <span class="ctrl-label">Month:</span>
+      <input type="month" id="adjMonth" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:7px 12px;color-scheme:dark;" onchange="loadAdjustments()">
+      <button class="btn btn-primary" onclick="loadAdjustments()">Load</button>
+    </div>
+    <div class="page" id="adjContent">
+      <div class="empty"><div class="empty-icon">⚖️</div><p>Select a month to view & edit adjustments</p></div>
     </div>
   </div>
 </div>
@@ -332,6 +373,94 @@
     const t = document.getElementById('toast');
     t.textContent = msg; t.classList.add('show');
     setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ── Tab Switching ──
+  function switchSubTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + name)?.classList.add('active');
+    if (btn) btn.classList.add('active');
+    if (name === 'adjustments') {
+      const sel = document.getElementById('adjMonth');
+      if (!sel.value) {
+        const now = new Date();
+        sel.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+      }
+      loadAdjustments();
+    }
+  }
+
+  // ── Adjustments ──
+  const ADJ_FIELDS = [
+    { key: 'lines_adj', label: 'Lines' },
+    { key: 'cash_adj', label: 'Cash' },
+    { key: 'ep_lines_adj', label: 'EP Lines' },
+    { key: 'ep_accounts_adj', label: 'EP Accounts' },
+    { key: 'terminal_adj', label: 'Terminal' },
+    { key: 'connectivity_adj', label: 'Connectivity' },
+    { key: 'adsl_adj', label: 'ADSL' }
+  ];
+
+  async function loadAdjustments() {
+    const month = document.getElementById('adjMonth').value;
+    const container = document.getElementById('adjContent');
+    if (!month) { container.innerHTML = '<div class="empty"><div class="empty-icon">⚖️</div><p>Select a month</p></div>'; return; }
+
+    container.innerHTML = '<div class="empty"><p>Loading...</p></div>';
+
+    const [storesRes, adjRes] = await Promise.all([
+      sb.from('stores').select('id, name').order('name'),
+      sb.from('store_adjustments').select('*').eq('month', month)
+    ]);
+
+    const stores = storesRes.data || [];
+    const adjByStoreId = {};
+    (adjRes.data || []).forEach(a => { adjByStoreId[a.store_id] = a; });
+
+    if (!stores.length) { container.innerHTML = '<div class="empty"><div class="empty-icon">🏪</div><p>No stores found</p></div>'; return; }
+
+    container.innerHTML = stores.map(store => {
+      const adj = adjByStoreId[store.id] || {};
+      return `<div class="adj-card" id="adj-${store.id}">
+        <div class="adj-store-name">🏪 ${store.name}</div>
+        <div class="adj-grid">
+          ${ADJ_FIELDS.map(f => `<div class="adj-field">
+            <label>${f.label}</label>
+            <input type="number" id="adj_${store.id}_${f.key}" value="${adj[f.key] || 0}" placeholder="0">
+          </div>`).join('')}
+        </div>
+        <div class="adj-actions">
+          <button class="btn btn-primary" style="padding:7px 16px;font-size:12px" onclick="saveAdj('${store.id}')">💾 Save</button>
+          <button class="btn btn-secondary" style="padding:7px 12px;font-size:12px" onclick="resetAdj('${store.id}')">Reset</button>
+          <span class="adj-saved" id="adj-saved-${store.id}">✓ Saved!</span>
+          ${adj.updated_at ? `<span style="font-size:10px;color:var(--muted);margin-left:auto">Updated: ${new Date(adj.updated_at).toLocaleDateString()}</span>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function saveAdj(storeId) {
+    if (window.isGuestMode) { showToast('👀 Guest mode — saving is disabled'); return; }
+    const month = document.getElementById('adjMonth').value;
+    const g = key => parseFloat(document.getElementById(`adj_${storeId}_${key}`)?.value) || 0;
+
+    const data = { store_id: storeId, month, updated_at: new Date().toISOString() };
+    ADJ_FIELDS.forEach(f => { data[f.key] = g(f.key); });
+
+    const { error } = await sb.from('store_adjustments').upsert(data, { onConflict: 'store_id,month' });
+    if (error) { showToast('❌ ' + error.message); return; }
+
+    const badge = document.getElementById('adj-saved-' + storeId);
+    if (badge) { badge.classList.add('show'); setTimeout(() => badge.classList.remove('show'), 2000); }
+    showToast('✓ Adjustment saved!');
+  }
+
+  function resetAdj(storeId) {
+    ADJ_FIELDS.forEach(f => {
+      const el = document.getElementById(`adj_${storeId}_${f.key}`);
+      if (el) el.value = 0;
+    });
   }
 </script>
 <script>
