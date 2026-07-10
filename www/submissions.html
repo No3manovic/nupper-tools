@@ -211,17 +211,15 @@
     userRole = auth.role || auth.profile?.role || '';
     window.isGuestMode = auth.isGuest;
 
-    // حفظ الـ user id من أول ما نسجل دخول
-    try {
-      const { data: { session } } = await sb.auth.getSession();
-      currentUserId = session?.user?.id || null;
-    } catch(e) {}
+    // حفظ الـ user id من كل الطرق الممكنة
+    currentUserId = auth.user?.id || auth.profile?.id || auth.profile?.user_id || null;
     if (!currentUserId) {
-      try {
-        const { data: { user } } = await sb.auth.getUser();
-        currentUserId = user?.id || null;
-      } catch(e) {}
+      try { const { data: { session } } = await sb.auth.getSession(); currentUserId = session?.user?.id || null; } catch(e) {}
     }
+    if (!currentUserId) {
+      try { const { data: { user } } = await sb.auth.getUser(); currentUserId = user?.id || null; } catch(e) {}
+    }
+    console.log('Current User ID:', currentUserId);
 
     RPMAuth.buildSidebar('submissions');
     document.getElementById('userName').textContent = auth.profile?.name || auth.user.email;
