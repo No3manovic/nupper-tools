@@ -507,7 +507,6 @@
     const data = {
       store_id: storeId,
       month: month,
-      user_id: currentUserId,
       updated_at: new Date().toISOString()
     };
     ADJ_FIELDS.forEach(f => { data[f.key] = g(f.key); });
