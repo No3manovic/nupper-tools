@@ -86,7 +86,6 @@
     .empty { text-align: center; padding: 60px; color: var(--muted); }
     .empty-icon { font-size: 40px; margin-bottom: 12px; }
 
-    /* Tabs */
     .tab-bar { display: flex; gap: 4px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
     .tab-btn { padding: 8px 20px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); transition: all 0.15s; }
     .tab-btn:hover { border-color: rgba(255,255,255,0.15); color: var(--text); }
@@ -94,7 +93,6 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* Adjustment cards */
     .adj-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 10px; }
     .adj-store-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 12px; color: var(--accent); }
     .adj-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -126,7 +124,6 @@
 <body>
 
 <div class="main" id="mainApp" style="display:block">
-  <!-- Tab Bar -->
   <div class="tab-bar">
     <button class="tab-btn active" onclick="switchSubTab('submissions',this)">📋 Submissions</button>
     <button class="tab-btn" onclick="switchSubTab('adjustments',this)">⚖️ Adjustments</button>
@@ -200,6 +197,7 @@
   let sb = null;
   let userProfile = null;
   let userRole = '';
+  let currentUserId = null;
 
   const today = new Date();
   const pad = n => String(n).padStart(2,'0');
@@ -212,6 +210,19 @@
     userProfile = auth.profile;
     userRole = auth.role || auth.profile?.role || '';
     window.isGuestMode = auth.isGuest;
+
+    // حفظ الـ user id من أول ما نسجل دخول
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      currentUserId = session?.user?.id || null;
+    } catch(e) {}
+    if (!currentUserId) {
+      try {
+        const { data: { user } } = await sb.auth.getUser();
+        currentUserId = user?.id || null;
+      } catch(e) {}
+    }
+
     RPMAuth.buildSidebar('submissions');
     document.getElementById('userName').textContent = auth.profile?.name || auth.user.email;
     loadSubmissions();
@@ -246,7 +257,6 @@
     let { data, error } = await query;
     const list = document.getElementById('subsList');
 
-    // Guest mode: fake numbers
     if (!error && data && window.isGuestMode) {
       const fake = () => Math.floor(Math.random()*80)+20;
       data = data.map(r => ({
@@ -423,7 +433,6 @@
     const isAdmin = userRole === 'admin';
     const storeId = userProfile?.store_id || null;
 
-    // Admin: show store dropdown
     const selectorWrap = document.getElementById('adjStoreWrap');
     if (isAdmin) {
       selectorWrap.style.display = 'inline';
@@ -437,7 +446,6 @@
       if (!selectedStore) { container.innerHTML = '<div class="empty"><div class="empty-icon">🏪</div><p>Select a store</p></div>'; return; }
       await loadStoreAdj(selectedStore, month, container);
     } else {
-      // Manager/Leader/Agent: their own store only
       selectorWrap.style.display = 'none';
       if (!storeId) { container.innerHTML = '<div class="empty"><div class="empty-icon">🏪</div><p>No store assigned to your account</p></div>'; return; }
       await loadStoreAdj(storeId, month, container);
@@ -476,10 +484,34 @@
 
   async function saveAdj(storeId) {
     if (window.isGuestMode) { showToast('👀 Guest mode — saving is disabled'); return; }
+
+    // التأكد من وجود user id
+    if (!currentUserId) {
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        currentUserId = session?.user?.id || null;
+      } catch(e) {}
+    }
+    if (!currentUserId) {
+      try {
+        const { data: { user } } = await sb.auth.getUser();
+        currentUserId = user?.id || null;
+      } catch(e) {}
+    }
+    if (!currentUserId) {
+      showToast('❌ No user session found. Please re-login.');
+      return;
+    }
+
     const month = document.getElementById('adjMonth').value;
     const g = key => parseFloat(document.getElementById(`adj_${storeId}_${key}`)?.value) || 0;
 
-    const data = { store_id: storeId, month, updated_at: new Date().toISOString() };
+    const data = {
+      store_id: storeId,
+      month: month,
+      user_id: currentUserId,
+      updated_at: new Date().toISOString()
+    };
     ADJ_FIELDS.forEach(f => { data[f.key] = g(f.key); });
 
     const { error } = await sb.from('store_adjustments').upsert(data, { onConflict: 'store_id,month' });
