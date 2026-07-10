@@ -479,7 +479,8 @@
     const month = document.getElementById('adjMonth').value;
     const g = key => parseFloat(document.getElementById(`adj_${storeId}_${key}`)?.value) || 0;
 
-    const data = { store_id: storeId, month, updated_at: new Date().toISOString() };
+    const { data: { session } } = await sb.auth.getSession();
+    const data = { store_id: storeId, month, updated_at: new Date().toISOString(), user_id: session.user.id };
     ADJ_FIELDS.forEach(f => { data[f.key] = g(f.key); });
 
     const { error } = await sb.from('store_adjustments').upsert(data, { onConflict: 'store_id,month' });
