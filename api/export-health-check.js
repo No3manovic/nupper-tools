@@ -23,9 +23,8 @@ function sc(cell, { bold = false, white = false, fill = null, L, R, T, B, wrap =
   if (numFmt) cell.numFmt        = numFmt;
 }
 
-async function buildExcel(storeLabel, dateStr, amNids, pmNids) {
-  const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet('Multiple %');
+async function addSheet(wb, sheetName, storeLabel, dateStr, amNids, pmNids) {
+  const ws = wb.addWorksheet(sheetName);
 
   function calc(nids) {
     const tl  = nids.reduce((s, v, i) => s + v * (i + 1), 0);
@@ -141,12 +140,9 @@ async function buildExcel(storeLabel, dateStr, amNids, pmNids) {
     const c = ws.getCell(18, col); c.value = val;
     sc(c, { L, R, T:'thin', B:'medium', numFmt: fmt });
   });
-
-  return await wb.xlsx.writeBuffer();
 }
 
 export default async function handler(req, res) {
-  // CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -155,18 +151,22 @@ export default async function handler(req, res) {
   if (req.method !== 'POST')   { res.status(405).json({ error: 'Method not allowed' }); return; }
 
   try {
-    const { store_label, date, shift, am_nids, pm_nids } = req.body;
+    const { sheets, date, shift } = req.body;
 
-    if (!store_label) { res.status(400).json({ error: 'store_label required' }); return; }
-    if (!date)        { res.status(400).json({ error: 'date required' });        return; }
+    if (!sheets || !sheets.length) { res.status(400).json({ error: 'sheets required' }); return; }
+    if (!date)                      { res.status(400).json({ error: 'date required' });   return; }
 
-    const amNids = (am_nids || Array(10).fill(0)).map(Number);
-    const pmNids = (pm_nids || Array(10).fill(0)).map(Number);
+    const wb = new ExcelJS.Workbook();
 
-    if (shift === 'AM') pmNids.fill(0);
-    if (shift === 'PM') amNids.fill(0);
+    for (const sheet of sheets) {
+      const amNids = (sheet.am_nids || Array(10).fill(0)).map(Number);
+      const pmNids = (sheet.pm_nids || Array(10).fill(0)).map(Number);
+      // Sheet name max 31 chars, no special chars
+      const sheetName = (sheet.label || 'Sheet').slice(0, 31).replace(/[\\\/\?\*\[\]]/g, '-');
+      await addSheet(wb, sheetName, sheet.label, date, amNids, pmNids);
+    }
 
-    const buf      = await buildExcel(store_label, date, amNids, pmNids);
+    const buf      = await wb.xlsx.writeBuffer();
     const shiftTag = shift ? `_${shift}` : '';
     const filename = `Health_Check_${date}${shiftTag}.xlsx`;
 
