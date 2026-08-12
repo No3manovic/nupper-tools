@@ -23,7 +23,7 @@ TABLE        = "health_check_reports"
 FONT_NAME = "Calibri"
 
 def mk_font(bold=False, white=False, sz=11):
-    color = "FFFFFF" if white else "000000"
+    color = "FFFFFFFF" if white else "FF000000"
     return Font(name=FONT_NAME, bold=bold, size=sz, color=color)
 
 def mk_fill(hex_rgb):
@@ -37,7 +37,7 @@ def mk_border(L=None, R=None, T=None, B=None):
     return Border(left=s(L), right=s(R), top=s(T), bottom=s(B))
 
 MED, THN = "medium", "thin"
-RED_FILL  = mk_fill("C00000")
+RED_FILL  = mk_fill("FFC00000")
 
 def style_cell(cell, bold=False, white=False, fill=None,
                L=None, R=None, T=None, B=None, wrap=False, num_fmt=None):
