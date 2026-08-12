@@ -273,8 +273,10 @@
       transition: border-color 0.15s;
     }
     .store-summary-card:hover { border-color: var(--border-hover); }
+    .store-summary-card-empty { opacity: 0.45; }
     .store-summary-card-name { font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.3; }
     .store-summary-card-total { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--text); line-height: 1; }
+    .store-summary-card-total.muted { color: var(--muted); }
     .store-summary-card-total span { font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 400; color: var(--muted); }
     .store-summary-card-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
     .shift-count { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; }
@@ -1065,15 +1067,17 @@ async function loadReports() {
     document.getElementById('storeSummary').style.display = 'none';
     return;
   }
-  if (!data || !data.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="reports-empty">No reports found</td></tr>`;
-    document.getElementById('storeSummary').style.display = 'none';
-    return;
-  }
 
-  // ── Build store summary cards ──
+  // ── جيب كل الفروع من stores table ──
+  const { data: allStores } = await sb.from('stores').select('name').order('name');
+  const allStoreNames = (allStores || []).map(s => s.name);
+
+  // ── Build store summary cards (كل الفروع حتى اللي معملتش ريبورت) ──
   const storeMap = {};
-  data.forEach(r => {
+  // ابدأ بـ 0 لكل الفروع
+  allStoreNames.forEach(name => { storeMap[name] = { AM: 0, PM: 0 }; });
+  // ضيف البيانات الموجودة
+  (data || []).forEach(r => {
     if (!storeMap[r.store]) storeMap[r.store] = { AM: 0, PM: 0 };
     storeMap[r.store][r.shift] = (storeMap[r.store][r.shift] || 0) + 1;
   });
@@ -1087,9 +1091,10 @@ async function loadReports() {
         const am  = storeMap[s].AM || 0;
         const pm  = storeMap[s].PM || 0;
         const tot = am + pm;
-        return `<div class="store-summary-card">
+        const hasData = tot > 0;
+        return `<div class="store-summary-card${hasData ? '' : ' store-summary-card-empty'}">
           <div class="store-summary-card-name">${s}</div>
-          <div class="store-summary-card-total">${tot} <span>report${tot !== 1 ? 's' : ''}</span></div>
+          <div class="store-summary-card-total${hasData ? '' : ' muted'}">${tot} <span>report${tot !== 1 ? 's' : ''}</span></div>
           <div class="store-summary-card-badges">
             <span class="shift-count ${am > 0 ? 'am' : 'none'}">AM ${am}</span>
             <span class="shift-count ${pm > 0 ? 'pm' : 'none'}">PM ${pm}</span>
@@ -1098,6 +1103,12 @@ async function loadReports() {
       }).join('')}
     </div>
   `;
+
+  // لو مفيش بيانات خالص، سيب الجدول فاضي بس السمري يظهر
+  if (!data || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="reports-empty">No reports found for this period</td></tr>`;
+    return;
+  }
 
   let reportsData = data; // keep reference for editFromHistory lookup
 
