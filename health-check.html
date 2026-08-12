@@ -1049,10 +1049,12 @@ async function loadReports() {
     return;
   }
 
-  tbody.innerHTML = data.map(r => {
+  let reportsData = data; // keep reference for editFromHistory lookup
+
+  tbody.innerHTML = data.map((r, idx) => {
     const pct      = r.multiple_pct != null ? (r.multiple_pct * 100).toFixed(2) + '%' : '—';
     const shiftCls = r.shift === 'AM' ? 'shift-am' : 'shift-pm';
-    const canEdit  = r.submitted_by === currentUser.id || ['admin'].includes(RPMAuth.getRole());
+    const canEdit  = r.submitted_by === currentUser.id || RPMAuth.getRole() === 'admin';
     return `<tr>
       <td style="font-weight:600">${r.date}</td>
       <td style="color:var(--muted)">${r.store || '—'}</td>
@@ -1060,13 +1062,18 @@ async function loadReports() {
       <td>${r.total_lines ?? 0}</td>
       <td>${r.total_nid ?? 0}</td>
       <td style="color:var(--accent);font-weight:600">${pct}</td>
-      <td>${canEdit ? `<button class="btn-edit-row" onclick="editFromHistory(${JSON.stringify(r)})">✏️ Edit</button>` : ''}</td>
+      <td>${canEdit ? `<button class="btn-edit-row" onclick="editFromHistory(${idx})">✏️ Edit</button>` : ''}</td>
     </tr>`;
   }).join('');
+
+  // Store data on window for editFromHistory access
+  window._reportsData = data;
 }
 
 // ── EDIT FROM HISTORY ──
-function editFromHistory(r) {
+function editFromHistory(idx) {
+  const r = window._reportsData?.[idx];
+  if (!r) { showToast('❌ Could not load report', 'error'); return; }
   // Switch to form tab
   switchTab('form', document.querySelectorAll('.tab-nav-btn')[0]);
 
