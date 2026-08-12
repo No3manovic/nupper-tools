@@ -65,7 +65,7 @@
     .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 
     /* Error / info banners */
-    .error-banner { background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.2); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: var(--red); margin-bottom: 12px; display: none; }
+    .error-banner { background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.2); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: var(--red); margin-bottom: 12px; display: none; line-height: 1.6; }
     .error-banner.show { display: block; }
     .info-banner { background: rgba(79,142,247,0.08); border: 1px solid rgba(79,142,247,0.2); border-radius: 10px; padding: 14px 16px; font-size: 13px; color: var(--blue); margin-bottom: 12px; display: none; }
     .info-banner.show { display: flex; align-items: flex-start; gap: 10px; }
@@ -1328,9 +1328,24 @@ async function doExport() {
     const { data: reports, error } = await query;
 
     if (error) { errEl.textContent = '❌ ' + error.message; errEl.classList.add('show'); return; }
-    if (!reports || reports.length === 0) {
-      errEl.textContent = '⚠️ No reports found for the selected stores/date/shift.';
-      errEl.classList.add('show'); return;
+
+    // ── تحقق من البيانات المفقودة — لو أي حاجة ناقصة نوقف الـ export ──
+    const shiftsToCheck = shift ? [shift] : ['AM', 'PM'];
+    const missing = [];
+
+    storees.forEach(store => {
+      const storeReports = (reports || []).filter(r => r.store === store);
+      shiftsToCheck.forEach(sh => {
+        if (!storeReports.some(r => r.shift === sh)) {
+          missing.push(`• ${store} — ${sh}`);
+        }
+      });
+    });
+
+    if (missing.length > 0) {
+      errEl.innerHTML = `⚠️ Export cancelled — the following reports are missing:<br><small style="opacity:0.85;line-height:2;display:block;margin-top:6px">${missing.join('<br>')}</small>`;
+      errEl.classList.add('show');
+      return;
     }
 
     // 2. Aggregate NIDs — per store or combined
