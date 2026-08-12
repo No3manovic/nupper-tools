@@ -76,26 +76,61 @@
     .btn-sm-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
     .btn-sm-ghost:hover { border-color: var(--border-hover); color: var(--text); }
 
-    /* ── LINES INPUT TABLE ── */
-    .lines-table { width: 100%; border-collapse: collapse; }
-    .lines-table th {
-      font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-      color: var(--muted); padding: 0 0 12px; text-align: left;
+    /* ── ADD ENTRY ROW ── */
+    .add-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .add-row .select-wrap { flex: 1; min-width: 110px; }
+    .add-row .select-wrap::after { top: 50%; }
+    .add-row input[type="number"] { flex: 1; min-width: 80px; text-align: center; }
+    .add-btn {
+      padding: 11px 18px; background: var(--accent); border: none; border-radius: 10px;
+      color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: opacity 0.15s, transform 0.1s; white-space: nowrap; flex-shrink: 0;
     }
-    .lines-table th:last-child { text-align: right; }
-    .lines-table tr { border-top: 1px solid var(--border); }
-    .lines-table tr:first-child { border-top: none; }
-    .lines-table td { padding: 8px 0; vertical-align: middle; }
-    .lines-table td:first-child { width: 110px; }
-    .lines-table td:last-child { text-align: right; color: var(--accent); font-weight: 600; font-size: 14px; min-width: 60px; }
-    .line-label { font-size: 13px; font-weight: 500; color: var(--text); }
-    .line-badge { display: inline-block; background: rgba(247,195,79,0.1); border: 1px solid rgba(247,195,79,0.2); border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; color: var(--accent); margin-left: 8px; }
-    .lines-table input[type="number"] {
-      width: 90px; text-align: center; padding: 8px 10px; font-size: 14px;
+    .add-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .add-btn:active { transform: translateY(0); }
+
+    /* ── ENTRIES LIST ── */
+    .entries-list { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .entry-item {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px;
+      animation: fadeIn 0.2s ease;
     }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .entry-lines {
+      background: rgba(247,195,79,0.1); border: 1px solid rgba(247,195,79,0.2);
+      border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 700;
+      color: var(--accent); white-space: nowrap; flex-shrink: 0;
+    }
+    .entry-nid { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; }
+    .entry-nid span { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+    .entry-calc { font-size: 13px; color: var(--green); font-weight: 600; white-space: nowrap; }
+    .entry-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .entry-btn {
+      width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--border);
+      background: transparent; cursor: pointer; display: flex; align-items: center;
+      justify-content: center; font-size: 14px; transition: all 0.15s; color: var(--muted);
+    }
+    .entry-btn:hover { background: var(--surface); border-color: var(--border-hover); color: var(--text); }
+    .entry-btn.del:hover { border-color: rgba(255,68,68,0.3); color: var(--red); background: rgba(255,68,68,0.06); }
+    .entry-btn.edit:hover { border-color: rgba(247,195,79,0.3); color: var(--accent); background: rgba(247,195,79,0.06); }
+
+    .entries-empty { text-align: center; padding: 20px; color: var(--muted); font-size: 13px; }
+
+    /* edit mode on add row */
+    .add-btn.editing { background: var(--blue); }
+    .cancel-edit-btn {
+      padding: 11px 14px; background: transparent; border: 1px solid var(--border);
+      border-radius: 10px; color: var(--muted); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap; flex-shrink: 0;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .cancel-edit-btn:hover { border-color: var(--border-hover); color: var(--text); }
+
     @media (max-width: 480px) {
-      .lines-table td:first-child { width: 90px; }
-      .line-badge { display: none; }
+      .add-row { gap: 6px; }
+      .entry-calc { display: none; }
     }
 
     /* ── STATS CARDS ── */
@@ -238,19 +273,35 @@
     <div class="section-title">Lines Per NID</div>
 
     <div class="card">
-      <div class="card-header">📋 Enter Number of NIDs per Line Count</div>
-      <table class="lines-table">
-        <thead>
-          <tr>
-            <th>Lines / NID</th>
-            <th style="text-align:center">NIDs</th>
-            <th>Lines</th>
-          </tr>
-        </thead>
-        <tbody id="linesTableBody">
-          <!-- Rows injected by JS -->
-        </tbody>
-      </table>
+      <div class="card-header">📋 Add Entry</div>
+      <div class="add-row">
+        <!-- Lines dropdown -->
+        <div class="select-wrap">
+          <select id="sel_lines">
+            <option value="">Lines…</option>
+            <option value="1">1 Line</option>
+            <option value="2">2 Lines</option>
+            <option value="3">3 Lines</option>
+            <option value="4">4 Lines</option>
+            <option value="5">5 Lines</option>
+            <option value="6">6 Lines</option>
+            <option value="7">7 Lines</option>
+            <option value="8">8 Lines</option>
+            <option value="9">9 Lines</option>
+            <option value="10">10 Lines</option>
+          </select>
+        </div>
+        <!-- NIDs input -->
+        <input type="number" id="inp_nid" min="1" step="1" placeholder="# NIDs">
+        <!-- Add / Update button -->
+        <button class="add-btn" id="addBtn" onclick="addEntry()">+ Add</button>
+        <!-- Cancel edit button (hidden by default) -->
+        <button class="cancel-edit-btn" id="cancelEditBtn" style="display:none" onclick="cancelEdit()">✕ Cancel</button>
+      </div>
+      <!-- Entries list -->
+      <div class="entries-list" id="entriesList">
+        <div class="entries-empty" id="entriesEmpty">No entries yet — select lines and NIDs above to add.</div>
+      </div>
     </div>
 
     <!-- ── SECTION: Live Statistics ── -->
@@ -334,35 +385,125 @@ async function init() {
   window.isGuestMode = auth.isGuest;
   RPMAuth.buildSidebar('health-check');
 
-  buildLinesTable();
   buildDistTable();
   setTodayDate();
   await setupBranchField();
   document.getElementById('mainApp').style.display = 'block';
 }
 
-// ── LINES TABLE ──
-function buildLinesTable() {
-  const tbody = document.getElementById('linesTableBody');
-  tbody.innerHTML = '';
-  for (let i = 1; i <= MAX_LINES; i++) {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>
-        <span class="line-label">${i} Line${i > 1 ? 's' : ''}</span>
-        <span class="line-badge">×${i}</span>
-      </td>
-      <td style="text-align:center">
-        <input type="number" id="l_${i}" value="0" min="0" step="1"
-          oninput="sanitizeInput(this); recalculate();"
-          onblur="if(this.value===''||this.value<0)this.value=0; recalculate();">
-      </td>
-      <td id="lc_${i}">0</td>
-    `;
-    tbody.appendChild(tr);
+// ── ENTRIES STATE ──
+// entries: Map<linesCount(1-10), nidCount>
+let entries = new Map();
+let editingLines = null; // which lines value is being edited
+
+// ── ADD / EDIT ENTRY ──
+function addEntry() {
+  const selLines = document.getElementById('sel_lines');
+  const inpNid   = document.getElementById('inp_nid');
+  const lines    = parseInt(selLines.value, 10);
+  const nid      = parseInt(inpNid.value, 10);
+
+  if (!lines || lines < 1 || lines > 10) {
+    selLines.classList.add('error');
+    selLines.focus();
+    return;
   }
+  if (!nid || nid < 1) {
+    inpNid.classList.add('error');
+    inpNid.focus();
+    return;
+  }
+
+  selLines.classList.remove('error');
+  inpNid.classList.remove('error');
+
+  entries.set(lines, nid);
+  editingLines = null;
+
+  // Reset add row
+  selLines.value = '';
+  inpNid.value   = '';
+  document.getElementById('addBtn').textContent = '+ Add';
+  document.getElementById('addBtn').classList.remove('editing');
+  document.getElementById('cancelEditBtn').style.display = 'none';
+
+  renderEntries();
+  recalculate();
 }
 
+// Allow pressing Enter on the NID input to add
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('inp_nid')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') addEntry();
+  });
+});
+
+function startEdit(lines) {
+  editingLines = lines;
+  const nid = entries.get(lines);
+  document.getElementById('sel_lines').value = lines;
+  document.getElementById('inp_nid').value   = nid;
+  document.getElementById('addBtn').textContent = '✓ Update';
+  document.getElementById('addBtn').classList.add('editing');
+  document.getElementById('cancelEditBtn').style.display = 'block';
+  document.getElementById('inp_nid').focus();
+}
+
+function cancelEdit() {
+  editingLines = null;
+  document.getElementById('sel_lines').value = '';
+  document.getElementById('inp_nid').value   = '';
+  document.getElementById('addBtn').textContent = '+ Add';
+  document.getElementById('addBtn').classList.remove('editing');
+  document.getElementById('cancelEditBtn').style.display = 'none';
+  document.getElementById('sel_lines').classList.remove('error');
+  document.getElementById('inp_nid').classList.remove('error');
+}
+
+function deleteEntry(lines) {
+  entries.delete(lines);
+  renderEntries();
+  recalculate();
+}
+
+// ── RENDER ENTRIES LIST ──
+function renderEntries() {
+  const list  = document.getElementById('entriesList');
+  const empty = document.getElementById('entriesEmpty');
+
+  if (entries.size === 0) {
+    empty.style.display = 'block';
+    // Remove all entry items
+    list.querySelectorAll('.entry-item').forEach(el => el.remove());
+    return;
+  }
+  empty.style.display = 'none';
+
+  // Sort by lines count
+  const sorted = [...entries.entries()].sort((a, b) => a[0] - b[0]);
+
+  // Remove old items
+  list.querySelectorAll('.entry-item').forEach(el => el.remove());
+
+  sorted.forEach(([lines, nid]) => {
+    const calcLines = lines * nid;
+    const div = document.createElement('div');
+    div.className = 'entry-item';
+    div.id = `entry_${lines}`;
+    div.innerHTML = `
+      <div class="entry-lines">${lines} Line${lines > 1 ? 's' : ''}</div>
+      <div class="entry-nid">${nid} <span>NID${nid > 1 ? 's' : ''}</span></div>
+      <div class="entry-calc">= ${calcLines} lines</div>
+      <div class="entry-actions">
+        <button class="entry-btn edit" onclick="startEdit(${lines})" title="Edit">✏️</button>
+        <button class="entry-btn del"  onclick="deleteEntry(${lines})" title="Delete">✕</button>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+// ── BUILD DIST TABLE (static structure, filled by recalculate) ──
 function buildDistTable() {
   const tbody = document.getElementById('distTableBody');
   tbody.innerHTML = '';
@@ -383,31 +524,18 @@ function buildDistTable() {
   }
 }
 
-function sanitizeInput(el) {
-  // Strip decimals and negatives
-  const v = parseInt(el.value, 10);
-  if (isNaN(v) || v < 0) { el.value = 0; }
-  else { el.value = v; }
-  el.classList.remove('error');
-}
-
-// ── RECALCULATE (live) ──
+// ── RECALCULATE (from entries Map) ──
 function recalculate() {
   let totalLines = 0, totalNID = 0, multipleNID = 0;
   const vals = [];
 
   for (let i = 1; i <= MAX_LINES; i++) {
-    const nid  = Math.max(0, parseInt(document.getElementById(`l_${i}`)?.value || 0, 10));
+    const nid        = entries.get(i) || 0;
     const linesCount = nid * i;
     vals.push({ nid, linesCount });
-
     totalNID   += nid;
     totalLines += linesCount;
     if (i >= 2) multipleNID += nid;
-
-    // Update inline "Calculated Lines" cell
-    const lc = document.getElementById(`lc_${i}`);
-    if (lc) lc.textContent = linesCount;
   }
 
   const multiplePct = totalNID > 0 ? (multipleNID / totalNID * 100) : 0;
@@ -416,21 +544,19 @@ function recalculate() {
   document.getElementById('statTotalNID').textContent    = totalNID;
   document.getElementById('statMultipleNID').textContent = multipleNID;
   document.getElementById('statMultiplePct').textContent = totalNID > 0
-    ? multiplePct.toFixed(2) + '%'
-    : '0%';
+    ? multiplePct.toFixed(2) + '%' : '0%';
 
   // Distribution table + bars
   const maxNID = Math.max(...vals.map(v => v.nid), 1);
   for (let i = 1; i <= MAX_LINES; i++) {
     const { nid, linesCount } = vals[i - 1];
-    const row = document.getElementById(`dist_row_${i}`);
-    const bar = document.getElementById(`d_bar_${i}`);
     document.getElementById(`d_nid_${i}`).textContent   = nid;
     document.getElementById(`d_lines_${i}`).textContent = linesCount;
+    const row = document.getElementById(`dist_row_${i}`);
+    const bar = document.getElementById(`d_bar_${i}`);
     if (row) row.className = nid > 0 ? 'has-value' : '';
     if (bar) {
-      const pct = Math.max(4, Math.round(nid / maxNID * 80));
-      bar.style.width = pct + 'px';
+      bar.style.width = Math.max(4, Math.round(nid / maxNID * 80)) + 'px';
       bar.className   = nid > 0 ? 'dist-bar' : 'dist-bar dist-bar-zero';
     }
   }
@@ -535,12 +661,13 @@ function loadExistingAndEdit() {
   editingId = existingReport.id;
   updateEditBadge(true);
 
-  // Load values into inputs
+  // Load values into entries Map
+  entries.clear();
   for (let i = 1; i <= MAX_LINES; i++) {
     const val = existingReport[`nid_${i}`] ?? 0;
-    const el = document.getElementById(`l_${i}`);
-    if (el) el.value = val;
+    if (val > 0) entries.set(i, val);
   }
+  renderEntries();
   recalculate();
   showToast('📋 Existing report loaded. Make your changes and save.', 'info');
   document.querySelector('.page').scrollIntoView({ behavior: 'smooth' });
@@ -589,15 +716,6 @@ async function saveReport() {
   if (!branch) { document.getElementById('f_branch')?.classList.add('error'); showError('⚠️ Please select a branch'); return; }
   if (!shift)  { document.getElementById('f_shift').classList.add('error');  showError('⚠️ Please select a shift'); return; }
 
-  // Validate all number inputs
-  for (let i = 1; i <= MAX_LINES; i++) {
-    const el = document.getElementById(`l_${i}`);
-    const v = parseInt(el.value, 10);
-    if (isNaN(v) || v < 0) {
-      el.value = 0;
-    }
-  }
-
   const { totalLines, totalNID, multipleNID, multiplePct } = recalculate();
 
   // Build payload
@@ -613,7 +731,7 @@ async function saveReport() {
     updated_at:     new Date().toISOString(),
   };
   for (let i = 1; i <= MAX_LINES; i++) {
-    payload[`nid_${i}`] = Math.max(0, parseInt(document.getElementById(`l_${i}`).value, 10) || 0);
+    payload[`nid_${i}`] = entries.get(i) || 0;
   }
 
   const btn = document.getElementById('submitBtn');
@@ -666,6 +784,9 @@ async function saveReport() {
   editingId = null;
   existingReport = null;
   updateEditBadge(false);
+  entries.clear();
+  renderEntries();
+  recalculate();
 }
 
 // ── TOAST ──
