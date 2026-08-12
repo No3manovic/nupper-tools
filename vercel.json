@@ -1,5 +1,11 @@
 {
+  "functions": {
+    "api/export-health-check.py": {
+      "runtime": "python3.12"
+    }
+  },
   "rewrites": [
-    { "source": "/(.*)", "destination": "/$1" }
+    { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/(.*)",     "destination": "/$1"     }
   ]
 }

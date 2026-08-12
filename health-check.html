@@ -7,7 +7,6 @@
   <title>NU Area · Health Check — Multiple Lines</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="updater.js"></script>
   <script src="auth.js"></script>
   <style>
@@ -1007,191 +1006,53 @@ function getSelectedStorees() {
 }
 
 async function doExport() {
-  const date     = document.getElementById('exp_date').value;
-  const shift    = document.getElementById('exp_shift').value;
+  const date    = document.getElementById('exp_date').value;
+  const shift   = document.getElementById('exp_shift').value;
   const storees = getSelectedStorees();
-  const errEl    = document.getElementById('exportError');
+  const errEl   = document.getElementById('exportError');
 
   errEl.classList.remove('show');
 
-  if (!date)            { errEl.textContent = '⚠️ Please select a date.';          errEl.classList.add('show'); return; }
-  if (!storees.length) { errEl.textContent = '⚠️ Please select at least one store.'; errEl.classList.add('show'); return; }
+  if (!date)           { errEl.textContent = '⚠️ Please select a date.';              errEl.classList.add('show'); return; }
+  if (!storees.length) { errEl.textContent = '⚠️ Please select at least one store.';  errEl.classList.add('show'); return; }
 
   const btn = document.getElementById('doExportBtn');
-  btn.disabled = true; btn.textContent = 'Loading data…';
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" style="border-top-color:#0a0a0a"></span>Generating…';
 
-  // Fetch reports from Supabase
-  let query = sb.from(TABLE).select('*').eq('date', date).in('store', storees);
-  if (shift) query = query.eq('shift', shift);
-  const { data: reports, error } = await query;
-
-  btn.disabled = false; btn.textContent = 'Generate Excel';
-
-  if (error) { errEl.textContent = '❌ ' + error.message; errEl.classList.add('show'); return; }
-  if (!reports || reports.length === 0) {
-    errEl.textContent = '⚠️ No reports found for the selected storees/date/shift.';
-    errEl.classList.add('show'); return;
-  }
-
-  buildExcel(storees, date, shift, reports);
-  closeExportModal();
-  showToast('✅ Excel file downloaded!', 'success');
-}
-
-// ── BUILD EXCEL (matching original format exactly) ──
-function buildExcel(storees, date, shift, reports) {
-  const wb = XLSX.utils.book_new();
-
-  function aggregate(shiftFilter) {
-    const nids = Array(10).fill(0);
-    reports.filter(r => r.shift === shiftFilter).forEach(r => {
-      for (let i = 1; i <= 10; i++) nids[i-1] += (r[`nid_${i}`] || 0);
+  try {
+    const res = await fetch('/api/export-health-check', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ stores: storees, date, shift })
     });
-    return nids;
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      errEl.textContent = '❌ ' + (err.error || 'Server error');
+      errEl.classList.add('show');
+      return;
+    }
+
+    const blob     = await res.blob();
+    const url      = URL.createObjectURL(blob);
+    const a        = document.createElement('a');
+    const shiftTag = shift ? `_${shift}` : '';
+    a.href         = url;
+    a.download     = `Health_Check_${date}${shiftTag}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    closeExportModal();
+    showToast('✅ Excel file downloaded!', 'success');
+
+  } catch (e) {
+    errEl.textContent = '❌ Network error: ' + e.message;
+    errEl.classList.add('show');
+  } finally {
+    btn.disabled    = false;
+    btn.textContent = 'Generate Excel';
   }
-
-  const shiftsToShow = shift ? [shift] : ['AM', 'PM'];
-  const amNids = shiftsToShow.includes('AM') ? aggregate('AM') : Array(10).fill(0);
-  const pmNids = shiftsToShow.includes('PM') ? aggregate('PM') : Array(10).fill(0);
-
-  function calc(nids) {
-    const tl  = nids.reduce((s,v,i) => s + v*(i+1), 0);
-    const tn  = nids.reduce((s,v) => s+v, 0);
-    const mn  = nids.slice(1).reduce((s,v) => s+v, 0);
-    const pct = tn > 0 ? mn/tn : 0;
-    return { tl, tn, mn, pct };
-  }
-
-  const am  = calc(amNids);
-  const pm  = calc(pmNids);
-  const tot = {
-    tl:  am.tl  + pm.tl,
-    tn:  am.tn  + pm.tn,
-    mn:  am.mn  + pm.mn,
-    pct: (am.tn + pm.tn) > 0 ? (am.mn + pm.mn) / (am.tn + pm.tn) : 0
-  };
-
-  const storeLabel = storees.length === 1 ? storees[0] : storees.join(', ');
-  const LINE_HDRS  = ['1 line per NID','2 Lines per NID','3 Lines per NID','4 Lines per NID',
-                      '5 Lines per NID','6 Lines per NID','7 Lines per NID','8 Lines per NID',
-                      '9 Lines per NID','10 Lines per NID'];
-
-  // ── Style helpers ──
-  const MED = 'medium', THN = 'thin';
-  function bd(L,R,T,B) {
-    const s = x => x ? { style: x } : {};
-    return { left:s(L), right:s(R), top:s(T), bottom:s(B) };
-  }
-  const RED_FILL   = { patternType:'solid', fgColor:{ rgb:'C00000' } };
-  const boldCenter = { font:{ bold:true, sz:11, name:'Calibri' }, alignment:{ horizontal:'center', vertical:'center', wrapText:true } };
-  const redBold    = { font:{ bold:true, sz:11, name:'Calibri', color:{ rgb:'FFFFFF' } }, fill:RED_FILL, alignment:{ horizontal:'center', vertical:'center', wrapText:true } };
-  const regCenter  = { font:{ sz:11, name:'Calibri' }, alignment:{ horizontal:'center', vertical:'center' } };
-  const pctCenter  = { font:{ sz:11, name:'Calibri' }, alignment:{ horizontal:'center', vertical:'center' }, numFmt:'0.00%' };
-
-  // ── Build cells manually (full control over style+value) ──
-  const ws = { '!type': 'sheet' };
-
-  function setCell(ref, value, style, numFmt) {
-    let t = 's', v = value;
-    if (typeof value === 'number') { t = 'n'; v = value; }
-    else if (value === null || value === undefined) { t = 'z'; v = ''; }
-    ws[ref] = { v, t, s: style };
-    if (numFmt) ws[ref].z = numFmt;
-  }
-
-  // Row 1-2: Store + Date (A1:A2 merged, B1:C2 merged)
-  setCell('A1', 'Store Name', { ...boldCenter, border: bd(MED,MED,MED,MED) });
-  setCell('B1', storeLabel,   { ...boldCenter, border: bd(MED,MED,MED,MED) });
-  setCell('F1', 'Date',       { ...boldCenter, border: bd(MED,THN,MED,THN) });
-  setCell('G1', date,         { ...boldCenter, border: bd(MED,MED,MED,MED) });
-  // merged cell anchors need empty cells too
-  setCell('A2', null, { border: bd(MED,MED,null,MED) });
-  setCell('C2', null, { border: bd(null,MED,null,MED) });
-
-  // Row 4: AM shift header (A4:A5 merged)
-  setCell('A4', 'AM shift', { ...boldCenter, border: bd(MED,THN,MED,THN) });
-  setCell('A5', null,        { border: bd(MED,THN,null,THN) });
-  LINE_HDRS.forEach((h,i) => {
-    const col = String.fromCharCode(66+i); // B..K
-    const L = i===0 ? MED : THN, R = i===9 ? MED : THN;
-    setCell(col+'4', h,            { ...boldCenter, border: bd(L,R,MED,THN) });
-    setCell(col+'5', amNids[i],    { ...regCenter,  border: bd(L,R,THN,MED) });
-  });
-
-  // Row 7: AM stats headers (red)
-  const STAT_HDRS = ['#Lines','#NID','#Multiple NID','Multiple%'];
-  STAT_HDRS.forEach((h,i) => {
-    const col = String.fromCharCode(66+i); // B..E
-    const L = i===0 ? MED : THN, R = i===3 ? MED : THN;
-    setCell(col+'7', h, { ...redBold, border: bd(L,R,MED,THN) });
-  });
-
-  // Row 8: AM stats values
-  setCell('B8', am.tl,  { ...regCenter, border: bd(MED,THN,THN,MED) });
-  setCell('C8', am.tn,  { ...regCenter, border: bd(THN,THN,THN,MED) });
-  setCell('D8', am.mn,  { ...regCenter, border: bd(THN,THN,THN,MED) });
-  setCell('E8', am.pct, { ...pctCenter, border: bd(THN,MED,THN,MED) }, '0.00%');
-
-  // Row 10: PM shift header (A10:A11 merged)
-  setCell('A10', 'PM shift', { ...boldCenter, border: bd(MED,THN,MED,THN) });
-  setCell('A11', null,        { border: bd(MED,THN,null,THN) });
-  LINE_HDRS.forEach((h,i) => {
-    const col = String.fromCharCode(66+i);
-    const L = i===0 ? MED : THN, R = i===9 ? MED : THN;
-    setCell(col+'10', h,          { ...boldCenter, border: bd(L,R,MED,THN) });
-    setCell(col+'11', pmNids[i],  { ...regCenter,  border: bd(L,R,THN,MED) });
-  });
-
-  // Row 13: PM stats headers
-  STAT_HDRS.forEach((h,i) => {
-    const col = String.fromCharCode(66+i);
-    const L = i===0 ? MED : THN, R = i===3 ? MED : THN;
-    setCell(col+'13', h, { ...redBold, border: bd(L,R,MED,THN) });
-  });
-
-  // Row 14: PM stats values
-  setCell('B14', pm.tl,  { ...regCenter, border: bd(MED,THN,THN,MED) });
-  setCell('C14', pm.tn,  { ...regCenter, border: bd(THN,THN,THN,MED) });
-  setCell('D14', pm.mn,  { ...regCenter, border: bd(THN,THN,THN,MED) });
-  setCell('E14', pm.pct, { ...pctCenter, border: bd(THN,MED,THN,MED) }, '0.00%');
-
-  // Row 17: Total header (A17:A18 merged)
-  setCell('A17', 'Total', { ...redBold, border: bd(MED,THN,MED,MED) });
-  setCell('A18', null,     { border: bd(MED,THN,null,MED) });
-  STAT_HDRS.forEach((h,i) => {
-    const col = String.fromCharCode(66+i);
-    const L = i===0 ? MED : THN, R = i===3 ? MED : THN;
-    setCell(col+'17', h, { ...redBold, border: bd(L,R,MED,THN) });
-  });
-
-  // Row 18: Total values
-  setCell('B18', tot.tl,  { ...regCenter, border: bd(MED,THN,THN,MED) });
-  setCell('C18', tot.tn,  { ...regCenter, border: bd(THN,THN,THN,MED) });
-  setCell('D18', tot.mn,  { ...regCenter, border: bd(THN,THN,THN,MED) });
-  setCell('E18', tot.pct, { ...pctCenter, border: bd(THN,MED,THN,MED) }, '0.00%');
-
-  // ── Sheet range + merges + col widths + row heights ──
-  ws['!ref'] = 'A1:K18';
-  ws['!merges'] = [
-    { s:{r:0,c:0}, e:{r:1,c:0} },   // A1:A2
-    { s:{r:0,c:1}, e:{r:1,c:2} },   // B1:C2
-    { s:{r:3,c:0}, e:{r:4,c:0} },   // A4:A5
-    { s:{r:9,c:0}, e:{r:10,c:0} },  // A10:A11
-    { s:{r:16,c:0},e:{r:17,c:0} },  // A17:A18
-  ];
-  ws['!cols'] = [
-    {wch:12},{wch:14},{wch:14},{wch:16},{wch:13},
-    {wch:14},{wch:14},{wch:14},{wch:14},{wch:14},{wch:16}
-  ];
-  ws['!rows'] = new Array(18).fill({});
-  ws['!rows'][3]  = { hpt: 40 }; // row 4
-  ws['!rows'][9]  = { hpt: 40 }; // row 10
-  ws['!rows'][16] = { hpt: 20 }; // row 17
-
-  XLSX.utils.book_append_sheet(wb, ws, 'Multiple %');
-
-  const shiftLabel = shift ? `_${shift}` : '';
-  XLSX.writeFile(wb, `Health_Check_${date}${shiftLabel}.xlsx`);
 }
 
 init();
