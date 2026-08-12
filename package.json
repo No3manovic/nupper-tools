@@ -1,5 +1,6 @@
 {
   "name": "nupper-tools",
+  "type": "module",
   "scripts": {
     "sync": "powershell -Command \"Copy-Item www/*.html -Destination .; Copy-Item www/auth.js -Destination .; Copy-Item www/updater.js -Destination .\"",
     "studio": "\"E:\\Apps\\android-studio-panda4-patch1-windows\\android-studio\\bin\\studio64.exe\" android"
@@ -20,6 +21,7 @@
     "@capacitor/core": "^8.3.3",
     "@capacitor/filesystem": "^8.1.2",
     "@capacitor/share": "^8.0.1",
-    "@capgo/capacitor-updater": "^8.45.11"
+    "@capgo/capacitor-updater": "^8.45.11",
+    "exceljs": "^4.4.0"
   }
 }
