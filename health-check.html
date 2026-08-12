@@ -264,6 +264,20 @@
     .reports-filter { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     .reports-filter select, .reports-filter input[type="month"] { flex: 1; min-width: 120px; padding: 8px 12px; font-size: 13px; }
 
+    .store-summary-grid { display: flex; flex-direction: column; gap: 8px; }
+    .store-summary-row {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px;
+    }
+    .store-summary-name { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .store-summary-badges { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
+    .shift-count { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .shift-count.am   { background: rgba(247,195,79,0.1); color: var(--accent); border: 1px solid rgba(247,195,79,0.2); }
+    .shift-count.pm   { background: rgba(79,142,247,0.1); color: var(--blue);   border: 1px solid rgba(79,142,247,0.2); }
+    .shift-count.none { background: rgba(255,255,255,0.04); color: var(--muted); border: 1px solid var(--border); }
+    .store-summary-title { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+
     @media (max-width: 420px) { .two-col { grid-template-columns: 1fr; } .three-col { grid-template-columns: 1fr; } }
   </style>
   <link rel="manifest" href="manifest.json">
@@ -455,6 +469,9 @@
           </div>
           <button class="btn-sm btn-sm-primary" onclick="loadReports()">🔍 Search</button>
         </div>
+
+        <!-- Store summary -->
+        <div id="storeSummary" style="display:none; margin-bottom:14px;"></div>
 
         <!-- Table -->
         <div class="reports-table-wrap">
@@ -1042,12 +1059,40 @@ async function loadReports() {
 
   if (error) {
     tbody.innerHTML = `<tr><td colspan="7" class="reports-empty" style="color:var(--red)">❌ ${error.message}</td></tr>`;
+    document.getElementById('storeSummary').style.display = 'none';
     return;
   }
   if (!data || !data.length) {
     tbody.innerHTML = `<tr><td colspan="7" class="reports-empty">No reports found</td></tr>`;
+    document.getElementById('storeSummary').style.display = 'none';
     return;
   }
+
+  // ── Build store summary ──
+  const storeMap = {};
+  data.forEach(r => {
+    if (!storeMap[r.store]) storeMap[r.store] = { AM: 0, PM: 0 };
+    storeMap[r.store][r.shift] = (storeMap[r.store][r.shift] || 0) + 1;
+  });
+  const stores = Object.keys(storeMap).sort();
+  const summaryEl = document.getElementById('storeSummary');
+  summaryEl.style.display = 'block';
+  summaryEl.innerHTML = `
+    <div class="store-summary-title">Store Summary</div>
+    <div class="store-summary-grid">
+      ${stores.map(s => {
+        const am = storeMap[s].AM || 0;
+        const pm = storeMap[s].PM || 0;
+        return `<div class="store-summary-row">
+          <div class="store-summary-name">${s}</div>
+          <div class="store-summary-badges">
+            <span class="shift-count ${am > 0 ? 'am' : 'none'}">AM ${am}</span>
+            <span class="shift-count ${pm > 0 ? 'pm' : 'none'}">PM ${pm}</span>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
 
   let reportsData = data; // keep reference for editFromHistory lookup
 
