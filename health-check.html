@@ -7,6 +7,7 @@
   <title>NU Area · Health Check — Multiple Lines</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="updater.js"></script>
   <script src="auth.js"></script>
   <style>
@@ -186,6 +187,52 @@
     .section-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin: 20px 0 10px; display: flex; align-items: center; gap: 8px; }
     .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
+    /* ── EXPORT BUTTON ── */
+    .export-btn {
+      padding: 15px 20px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; color: var(--text); font-family: 'Syne', sans-serif;
+      font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .export-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(4px); z-index: 500;
+    }
+    .modal {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      z-index: 501; background: var(--surface); border: 1px solid var(--border-hover);
+      border-radius: 20px; padding: 24px; width: min(480px, 92vw);
+      max-height: 85vh; overflow-y: auto;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--text); }
+    .modal-close { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: all 0.15s; }
+    .modal-close:hover { background: var(--surface2); color: var(--text); }
+    .modal-field { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .modal-field label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+
+    /* Store checklist */
+    .store-list {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+      max-height: 200px; overflow-y: auto; padding: 6px;
+    }
+    .store-check-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 8px; cursor: pointer;
+      transition: background 0.15s; user-select: none;
+    }
+    .store-check-item:hover { background: rgba(255,255,255,0.04); }
+    .store-check-item input[type="checkbox"] {
+      width: 16px; height: 16px; min-width: 16px; accent-color: var(--accent);
+      cursor: pointer; border-radius: 4px;
+    }
+    .store-check-item span { font-size: 13px; color: var(--text); }
+    .store-check-item.hidden { display: none; }
+
     @media (max-width: 420px) { .two-col { grid-template-columns: 1fr; } .three-col { grid-template-columns: 1fr; } }
   </style>
   <link rel="manifest" href="manifest.json">
@@ -250,20 +297,20 @@
       </div>
     </div>
 
-    <!-- Branch -->
+    <!-- Store -->
     <div class="card">
-      <div class="card-header">🏪 Branch</div>
+      <div class="card-header">🏪 Store</div>
       <div class="field">
-        <label>Branch <span class="req">*</span></label>
-        <!-- Locked for branch accounts -->
-        <div class="store-locked" id="branchLockedDisplay" style="display:none">
+        <label>Store <span class="req">*</span></label>
+        <!-- Locked for store accounts -->
+        <div class="store-locked" id="storeLockedDisplay" style="display:none">
           <span>✓</span>
-          <span id="branchLockedName">—</span>
+          <span id="storeLockedName">—</span>
         </div>
         <!-- Select for admin/manager/employee -->
-        <div class="select-wrap" id="branchSelectWrap" style="display:none">
-          <select id="f_branch" onchange="onDetailsChange()">
-            <option value="">Select branch…</option>
+        <div class="select-wrap" id="storeSelectWrap" style="display:none">
+          <select id="f_store" onchange="onDetailsChange()">
+            <option value="">Select store…</option>
           </select>
         </div>
       </div>
@@ -344,11 +391,62 @@
       </table>
     </div>
 
-    <!-- ── SAVE BUTTON ── -->
-    <button class="submit-btn" id="submitBtn" onclick="saveReport()">Save Report</button>
+    <!-- ── BUTTONS ROW ── -->
+    <div style="display:flex; gap:10px; margin-top:8px;">
+      <button class="submit-btn" id="submitBtn" onclick="saveReport()" style="margin-top:0; flex:1">Save Report</button>
+      <button class="export-btn" id="exportBtn" onclick="openExportModal()">⬇ Export Excel</button>
+    </div>
 
   </div><!-- /page -->
 </div><!-- /mainApp -->
+
+<!-- ── EXPORT MODAL ── -->
+<div id="exportOverlay" class="modal-overlay" onclick="closeExportModal()" style="display:none"></div>
+<div id="exportModal" class="modal" style="display:none">
+  <div class="modal-header">
+    <div class="modal-title">⬇ Export to Excel</div>
+    <button class="modal-close" onclick="closeExportModal()">✕</button>
+  </div>
+
+  <!-- Date -->
+  <div class="modal-field">
+    <label>Date</label>
+    <input type="date" id="exp_date" style="width:100%">
+  </div>
+
+  <!-- Shift filter -->
+  <div class="modal-field">
+    <label>Shift</label>
+    <div class="select-wrap">
+      <select id="exp_shift" style="width:100%">
+        <option value="">All Shifts (AM + PM)</option>
+        <option value="AM">AM Only</option>
+        <option value="PM">PM Only</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Store selection -->
+  <div class="modal-field">
+    <label>Storees <span style="color:var(--muted);font-size:10px;text-transform:none;letter-spacing:0">(select one or more)</span></label>
+    <div class="store-search-wrap">
+      <input type="text" id="storeSearch" placeholder="Search storees…" oninput="filterStoreList()" style="margin-bottom:8px">
+    </div>
+    <div class="store-list" id="storeCheckList">
+      <div style="color:var(--muted);font-size:13px;padding:8px">Loading storees…</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn-sm btn-sm-ghost" onclick="selectAllStorees()">Select All</button>
+      <button class="btn-sm btn-sm-ghost" onclick="deselectAllStorees()">Deselect All</button>
+    </div>
+  </div>
+
+  <div class="error-banner" id="exportError" style="margin-top:8px"></div>
+
+  <button class="submit-btn" id="doExportBtn" onclick="doExport()" style="margin-top:12px">
+    Generate Excel
+  </button>
+</div>
 
 <!-- Toast container -->
 <div id="toastContainer"></div>
@@ -364,7 +462,7 @@ const TABLE = 'health_check_reports';
 const MAX_LINES = 10;
 
 let currentUser   = null;
-let lockedBranch  = null;   // set when role=branch/manager/leader/store
+let lockedStore  = null;   // set when role=store/manager/leader/store
 let editingId     = null;   // Supabase row id when in edit mode
 let existingReport = null;  // cached for duplicate detection
 let checkTimeout  = null;
@@ -387,7 +485,7 @@ async function init() {
 
   buildDistTable();
   setTodayDate();
-  await setupBranchField();
+  await setupStoreField();
   document.getElementById('mainApp').style.display = 'block';
 }
 
@@ -564,8 +662,8 @@ function recalculate() {
   return { totalLines, totalNID, multipleNID, multiplePct };
 }
 
-// ── SETUP BRANCH FIELD ──
-async function setupBranchField() {
+// ── SETUP STORE FIELD ──
+async function setupStoreField() {
   const { data: profile } = await sb.from('profiles')
     .select('name, role, store_id')
     .eq('id', currentUser.id)
@@ -573,26 +671,26 @@ async function setupBranchField() {
 
   const role    = profile?.role || 'employee';
   const storeId = profile?.store_id || null;
-  const isBranchRole = ['manager', 'leader', 'store'].includes(role);
+  const isStoreRole = ['manager', 'leader', 'store'].includes(role);
 
-  if (isBranchRole && storeId) {
+  if (isStoreRole && storeId) {
     const { data: storeData } = await sb.from('stores').select('name').eq('id', storeId).maybeSingle();
     if (storeData?.name) {
-      lockedBranch = storeData.name;
-      document.getElementById('branchLockedName').textContent = storeData.name;
-      document.getElementById('branchLockedDisplay').style.display = 'flex';
-      document.getElementById('branchSelectWrap').style.display   = 'none';
+      lockedStore = storeData.name;
+      document.getElementById('storeLockedName').textContent = storeData.name;
+      document.getElementById('storeLockedDisplay').style.display = 'flex';
+      document.getElementById('storeSelectWrap').style.display   = 'none';
       return;
     }
   }
 
-  // Non-branch: load all stores
-  lockedBranch = null;
-  document.getElementById('branchLockedDisplay').style.display = 'none';
-  document.getElementById('branchSelectWrap').style.display    = 'block';
+  // Non-store: load all stores
+  lockedStore = null;
+  document.getElementById('storeLockedDisplay').style.display = 'none';
+  document.getElementById('storeSelectWrap').style.display    = 'block';
 
   const { data: stores } = await sb.from('stores').select('id, name').order('name');
-  const sel = document.getElementById('f_branch');
+  const sel = document.getElementById('f_store');
   (stores || []).forEach(s => {
     const opt = document.createElement('option');
     opt.value = s.name;
@@ -608,9 +706,9 @@ function setTodayDate() {
   document.getElementById('f_date').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
 }
 
-function getActiveBranch() {
-  if (lockedBranch) return lockedBranch;
-  return document.getElementById('f_branch').value;
+function getActiveStore() {
+  if (lockedStore) return lockedStore;
+  return document.getElementById('f_store').value;
 }
 
 // ── DUPLICATE DETECTION ──
@@ -625,21 +723,21 @@ function onDetailsChange() {
 }
 
 async function checkForExisting() {
-  const branch = getActiveBranch();
+  const store = getActiveStore();
   const date   = document.getElementById('f_date').value;
   const shift  = document.getElementById('f_shift').value;
-  if (!branch || !date || !shift) return;
+  if (!store || !date || !shift) return;
 
   const { data } = await sb.from(TABLE)
     .select('*')
-    .eq('branch', branch)
+    .eq('store', store)
     .eq('date', date)
     .eq('shift', shift)
     .maybeSingle();
 
   if (data) {
     existingReport = data;
-    showInfo(`⚠️ A report already exists for <strong>${branch}</strong> — <strong>${shift}</strong> on <strong>${date}</strong>. Would you like to load and edit it?`);
+    showInfo(`⚠️ A report already exists for <strong>${store}</strong> — <strong>${shift}</strong> on <strong>${date}</strong>. Would you like to load and edit it?`);
   }
 }
 
@@ -707,20 +805,20 @@ async function saveReport() {
 
   hideError(); hideInfo(); clearFieldErrors();
 
-  const branch = getActiveBranch();
+  const store = getActiveStore();
   const date   = document.getElementById('f_date').value?.trim();
   const shift  = document.getElementById('f_shift').value?.trim();
 
   // Validate
   if (!date)   { document.getElementById('f_date').classList.add('error');   showError('⚠️ Please select a date'); return; }
-  if (!branch) { document.getElementById('f_branch')?.classList.add('error'); showError('⚠️ Please select a branch'); return; }
+  if (!store) { document.getElementById('f_store')?.classList.add('error'); showError('⚠️ Please select a store'); return; }
   if (!shift)  { document.getElementById('f_shift').classList.add('error');  showError('⚠️ Please select a shift'); return; }
 
   const { totalLines, totalNID, multipleNID, multiplePct } = recalculate();
 
   // Build payload
   const payload = {
-    branch,
+    store,
     date,
     shift,
     total_lines:    totalLines,
@@ -748,7 +846,7 @@ async function saveReport() {
     // Final duplicate check before insert
     const { data: dup } = await sb.from(TABLE)
       .select('id')
-      .eq('branch', branch)
+      .eq('store', store)
       .eq('date', date)
       .eq('shift', shift)
       .maybeSingle();
@@ -758,7 +856,7 @@ async function saveReport() {
       btn.textContent = 'Save Report';
       existingReport = dup;
       editingId      = null;
-      showInfo(`⚠️ A report already exists for <strong>${branch}</strong> — <strong>${shift}</strong> on <strong>${date}</strong>.`);
+      showInfo(`⚠️ A report already exists for <strong>${store}</strong> — <strong>${shift}</strong> on <strong>${date}</strong>.`);
       return;
     }
 
@@ -804,7 +902,7 @@ const SQL_MIGRATION = `
 -- Run this in your Supabase SQL Editor:
 CREATE TABLE IF NOT EXISTS public.health_check_reports (
   id            uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-  branch        text NOT NULL,
+  store        text NOT NULL,
   date          date NOT NULL,
   shift         text NOT NULL CHECK (shift IN ('AM','PM')),
   nid_1         integer NOT NULL DEFAULT 0,
@@ -824,7 +922,7 @@ CREATE TABLE IF NOT EXISTS public.health_check_reports (
   submitted_by  uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at    timestamptz DEFAULT now(),
   updated_at    timestamptz DEFAULT now(),
-  UNIQUE (branch, date, shift)
+  UNIQUE (store, date, shift)
 );
 
 -- Enable RLS
@@ -851,6 +949,261 @@ CREATE POLICY "hc_update" ON public.health_check_reports
 
 console.log('%c📋 Health Check SQL Migration', 'font-weight:bold;color:#f7c34f;font-size:14px');
 console.log(SQL_MIGRATION);
+
+// ── EXPORT MODAL ──
+let allStoreNames = [];
+
+async function openExportModal() {
+  // Set today's date default
+  const today = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('exp_date').value =
+    `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+
+  document.getElementById('exportOverlay').style.display = 'block';
+  document.getElementById('exportModal').style.display   = 'block';
+  document.getElementById('exportError').classList.remove('show');
+
+  // Load storees if not loaded yet
+  if (allStoreNames.length === 0) {
+    const { data } = await sb.from('stores').select('name').order('name');
+    allStoreNames = (data || []).map(s => s.name);
+  }
+  renderStoreList(allStoreNames);
+}
+
+function closeExportModal() {
+  document.getElementById('exportOverlay').style.display = 'none';
+  document.getElementById('exportModal').style.display   = 'none';
+}
+
+function renderStoreList(names) {
+  const list = document.getElementById('storeCheckList');
+  if (!names.length) { list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px">No storees found.</div>'; return; }
+  list.innerHTML = names.map(name => `
+    <label class="store-check-item">
+      <input type="checkbox" class="store-cb" value="${name}">
+      <span>${name}</span>
+    </label>
+  `).join('');
+}
+
+function filterStoreList() {
+  const q = document.getElementById('storeSearch').value.toLowerCase();
+  document.querySelectorAll('.store-check-item').forEach(el => {
+    el.classList.toggle('hidden', !el.querySelector('span').textContent.toLowerCase().includes(q));
+  });
+}
+
+function selectAllStorees() {
+  document.querySelectorAll('.store-cb').forEach(cb => { if (!cb.closest('.store-check-item').classList.contains('hidden')) cb.checked = true; });
+}
+function deselectAllStorees() {
+  document.querySelectorAll('.store-cb').forEach(cb => cb.checked = false);
+}
+
+function getSelectedStorees() {
+  return [...document.querySelectorAll('.store-cb:checked')].map(cb => cb.value);
+}
+
+async function doExport() {
+  const date     = document.getElementById('exp_date').value;
+  const shift    = document.getElementById('exp_shift').value;
+  const storees = getSelectedStorees();
+  const errEl    = document.getElementById('exportError');
+
+  errEl.classList.remove('show');
+
+  if (!date)            { errEl.textContent = '⚠️ Please select a date.';          errEl.classList.add('show'); return; }
+  if (!storees.length) { errEl.textContent = '⚠️ Please select at least one store.'; errEl.classList.add('show'); return; }
+
+  const btn = document.getElementById('doExportBtn');
+  btn.disabled = true; btn.textContent = 'Loading data…';
+
+  // Fetch reports from Supabase
+  let query = sb.from(TABLE).select('*').eq('date', date).in('store', storees);
+  if (shift) query = query.eq('shift', shift);
+  const { data: reports, error } = await query;
+
+  btn.disabled = false; btn.textContent = 'Generate Excel';
+
+  if (error) { errEl.textContent = '❌ ' + error.message; errEl.classList.add('show'); return; }
+  if (!reports || reports.length === 0) {
+    errEl.textContent = '⚠️ No reports found for the selected storees/date/shift.';
+    errEl.classList.add('show'); return;
+  }
+
+  buildExcel(storees, date, shift, reports);
+  closeExportModal();
+  showToast('✅ Excel file downloaded!', 'success');
+}
+
+// ── BUILD EXCEL (matching original format) ──
+function buildExcel(storees, date, shift, reports) {
+  const wb = XLSX.utils.book_new();
+
+  // Aggregate data per shift across selected storees
+  function aggregate(shiftFilter) {
+    const nids = Array(10).fill(0);
+    reports.filter(r => r.shift === shiftFilter).forEach(r => {
+      for (let i = 1; i <= 10; i++) nids[i-1] += (r[`nid_${i}`] || 0);
+    });
+    return nids;
+  }
+
+  const shiftsToShow = shift ? [shift] : ['AM', 'PM'];
+  const hasAM = shiftsToShow.includes('AM');
+  const hasPN = shiftsToShow.includes('PM');
+
+  const amNids = hasAM ? aggregate('AM') : Array(10).fill(0);
+  const pmNids = hasPN ? aggregate('PM') : Array(10).fill(0);
+
+  // ── Build worksheet data as 2D array ──
+  const ws_data = [];
+
+  // Row 1: Store + Date header
+  const storeLabel = storees.length === 1 ? storees[0] : storees.join(', ');
+  ws_data.push(['Store Name', storeLabel, null, null, null, 'Date', date, null, null, null, null]);
+
+  // Row 2: blank
+  ws_data.push(Array(11).fill(null));
+
+  // Row 3: blank
+  ws_data.push(Array(11).fill(null));
+
+  const lineHeaders = ['1 line per NID','2 Lines per NID','3 Lines per NID','4 Lines per NID',
+    '5 Lines per NID','6 Lines per NID','7 Lines per NID','8 Lines per NID','9 Lines per NID','10 Lines per NID'];
+
+  // ── AM SHIFT ──
+  // Row 4: AM shift header row
+  ws_data.push(['AM Shift', ...lineHeaders]);
+  // Row 5: NID values
+  ws_data.push([null, ...amNids]);
+  // Row 6: blank
+  ws_data.push(Array(11).fill(null));
+  // Row 7: Stats labels
+  ws_data.push([null, '#Lines', '#NID', '#Multiple NID', 'Multiple%', null, null, null, null, null, null]);
+
+  // AM calculated values (computed, not formulas — SheetJS formula support is limited client-side)
+  const amTotalLines   = amNids.reduce((s, v, i) => s + v * (i+1), 0);
+  const amTotalNID     = amNids.reduce((s, v) => s + v, 0);
+  const amMultipleNID  = amNids.slice(1).reduce((s, v) => s + v, 0);
+  const amMultiplePct  = amTotalNID > 0 ? amMultipleNID / amTotalNID : 0;
+  // Row 8: AM stats values
+  ws_data.push([null, amTotalLines, amTotalNID, amMultipleNID, amMultiplePct, null, null, null, null, null, null]);
+
+  // Row 9: blank
+  ws_data.push(Array(11).fill(null));
+
+  // ── PM SHIFT ──
+  // Row 10: PM shift header
+  ws_data.push(['PM Shift', ...lineHeaders]);
+  // Row 11: NID values
+  ws_data.push([null, ...pmNids]);
+  // Row 12: blank
+  ws_data.push(Array(11).fill(null));
+  // Row 13: Stats labels
+  ws_data.push([null, '#Lines', '#NID', '#Multiple NID', 'Multiple%', null, null, null, null, null, null]);
+
+  const pmTotalLines   = pmNids.reduce((s, v, i) => s + v * (i+1), 0);
+  const pmTotalNID     = pmNids.reduce((s, v) => s + v, 0);
+  const pmMultipleNID  = pmNids.slice(1).reduce((s, v) => s + v, 0);
+  const pmMultiplePct  = pmTotalNID > 0 ? pmMultipleNID / pmTotalNID : 0;
+  // Row 14: PM stats values
+  ws_data.push([null, pmTotalLines, pmTotalNID, pmMultipleNID, pmMultiplePct, null, null, null, null, null, null]);
+
+  // Row 15: blank
+  ws_data.push(Array(11).fill(null));
+  // Row 16: blank
+  ws_data.push(Array(11).fill(null));
+
+  // ── TOTAL ──
+  const totLines  = amTotalLines  + pmTotalLines;
+  const totNID    = amTotalNID    + pmTotalNID;
+  const totMulti  = amMultipleNID + pmMultipleNID;
+  const totPct    = totNID > 0 ? totMulti / totNID : 0;
+  // Row 17: Total labels
+  ws_data.push(['Total', '#Lines', '#NID', '#Multiple NID', 'Multiple%', null, null, null, null, null, null]);
+  // Row 18: Total values
+  ws_data.push([null, totLines, totNID, totMulti, totPct, null, null, null, null, null, null]);
+
+  // ── Create worksheet ──
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+  // ── COLUMN WIDTHS ──
+  ws['!cols'] = [
+    { wch: 14 }, // A
+    { wch: 14 }, // B
+    { wch: 16 }, // C
+    { wch: 16 }, // D
+    { wch: 14 }, // E
+    { wch: 14 }, // F
+    { wch: 14 }, // G
+    { wch: 14 }, // H
+    { wch: 14 }, // I
+    { wch: 14 }, // J
+    { wch: 16 }, // K
+  ];
+
+  // ── STYLING via cell objects ──
+  // Helper to apply style to a cell reference
+  function style(ref, s) {
+    if (!ws[ref]) ws[ref] = { t: 'z', v: null };
+    ws[ref].s = s;
+  }
+  function applyStyle(ref, s) {
+    if (ws[ref]) ws[ref].s = Object.assign(ws[ref].s || {}, s);
+  }
+
+  const boldCenter = { font: { bold: true }, alignment: { horizontal: 'center', vertical: 'center' } };
+  const redFill    = { patternType: 'solid', fgColor: { rgb: 'C00000' } };
+  const redBold    = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: redFill, alignment: { horizontal: 'center', vertical: 'center' } };
+  const centerOnly = { alignment: { horizontal: 'center', vertical: 'center' } };
+  const pctFmt     = { numFmt: '0.00%' };
+
+  // Row 1 headers
+  ['A1','B1','F1','G1'].forEach(r => applyStyle(r, boldCenter));
+
+  // AM shift header row (row 4)
+  ['A4','B4','C4','D4','E4','F4','G4','H4','I4','J4','K4'].forEach(r => applyStyle(r, boldCenter));
+
+  // NID values row (row 5) — center aligned
+  ['B5','C5','D5','E5','F5','G5','H5','I5','J5','K5'].forEach(r => applyStyle(r, centerOnly));
+
+  // AM stats header (row 7) — red fill bold white
+  ['B7','C7','D7','E7'].forEach(r => applyStyle(r, redBold));
+
+  // AM stats values (row 8) — center + % format for E8
+  ['B8','C8','D8'].forEach(r => applyStyle(r, centerOnly));
+  applyStyle('E8', { ...centerOnly, ...pctFmt });
+
+  // PM shift header row (row 10)
+  ['A10','B10','C10','D10','E10','F10','G10','H10','I10','J10','K10'].forEach(r => applyStyle(r, boldCenter));
+
+  // NID values row 11
+  ['B11','C11','D11','E11','F11','G11','H11','I11','J11','K11'].forEach(r => applyStyle(r, centerOnly));
+
+  // PM stats header (row 13) — red
+  ['B13','C13','D13','E13'].forEach(r => applyStyle(r, redBold));
+
+  // PM stats values (row 14)
+  ['B14','C14','D14'].forEach(r => applyStyle(r, centerOnly));
+  applyStyle('E14', { ...centerOnly, ...pctFmt });
+
+  // Total header (row 17) — red
+  ['A17','B17','C17','D17','E17'].forEach(r => applyStyle(r, redBold));
+
+  // Total values (row 18)
+  ['B18','C18','D18'].forEach(r => applyStyle(r, centerOnly));
+  applyStyle('E18', { ...centerOnly, ...pctFmt });
+
+  // ── Add sheet and download ──
+  XLSX.utils.book_append_sheet(wb, ws, 'Multiple %');
+
+  const shiftLabel = shift ? `_${shift}` : '';
+  const fileName = `Health_Check_${date}${shiftLabel}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+}
 
 init();
 </script>
