@@ -322,6 +322,14 @@ let checkTimeout  = null;
 async function init() {
   const auth = await RPMAuth.init('health-check');
   if (!auth) return;
+
+  // Restrict to admin / manager / leader only
+  const role = auth.role;
+  if (!['admin', 'manager', 'leader'].includes(role)) {
+    window.location.href = 'dashboard.html';
+    return;
+  }
+
   currentUser = auth.user;
   window.isGuestMode = auth.isGuest;
   RPMAuth.buildSidebar('health-check');
