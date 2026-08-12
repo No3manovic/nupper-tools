@@ -302,18 +302,6 @@
     <!-- Error banner -->
     <div class="error-banner" id="errorBanner"></div>
 
-    <!-- Duplicate/existing report banner -->
-    <div class="info-banner" id="infoBanner">
-      <div style="flex:1">
-        <div id="infoBannerMsg"></div>
-        <div class="info-banner-actions">
-          <button class="btn-sm btn-sm-primary" onclick="loadExistingAndEdit()">✏️ Load & Edit</button>
-          <button class="btn-sm btn-sm-ghost" onclick="dismissInfo()">Keep current</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── SECTION: Report Details ── -->
     <div class="section-title">Report Details</div>
 
     <!-- Date -->
@@ -435,6 +423,12 @@
     <div style="display:flex; gap:10px; margin-top:8px;">
       <button class="submit-btn" id="submitBtn" onclick="saveReport()" style="margin-top:0; flex:1">Save Report</button>
       <button class="export-btn" id="exportBtn" onclick="openExportModal()">⬇ Export Excel</button>
+    </div>
+
+    <!-- Duplicate report warning — shown in red below save -->
+    <div id="infoBanner" style="display:none; margin-top:10px; background:rgba(255,68,68,0.08); border:1px solid rgba(255,68,68,0.25); border-radius:10px; padding:14px 16px; font-size:13px; color:var(--red);">
+      <div id="infoBannerMsg" style="margin-bottom:10px; line-height:1.5;"></div>
+      <button class="btn-sm btn-sm-primary" onclick="loadExistingAndEdit()" style="background:var(--red);color:#fff;">✏️ Load & Edit Existing Report</button>
     </div>
 
     <!-- Edit saved report button (shown after save) -->
@@ -849,15 +843,11 @@ async function checkForExisting() {
 function showInfo(htmlMsg) {
   const el = document.getElementById('infoBanner');
   document.getElementById('infoBannerMsg').innerHTML = htmlMsg;
-  el.classList.add('show');
+  el.style.display = 'block';
 }
 function hideInfo() {
-  document.getElementById('infoBanner').classList.remove('show');
+  document.getElementById('infoBanner').style.display = 'none';
 }
-function dismissInfo() {
-  hideInfo();
-}
-
 function loadExistingAndEdit() {
   if (!existingReport) return;
   hideInfo();
