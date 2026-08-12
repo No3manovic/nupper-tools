@@ -232,6 +232,7 @@ const RPMAuth = (() => {
       { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
       { href: 'draw.html',  icon: '🎯', label: 'Draw',       page: 'draw'  },
       { href: 'targets.html', icon: '🏹', label: 'Targets', page: 'targets' },
+      { href: 'health-check.html', icon: '📊', label: 'Health Check', page: 'health-check' },
       { href: 'community.html', icon: '👥', label: 'Community', page: 'community' },
       { href: 'About.html', icon: 'ℹ️', label: 'About', page: 'about' },
       ...((_role === 'admin') ? [{ href: 'analytics.html', icon: '📈', label: 'Analytics', page: 'analytics' }] : []),

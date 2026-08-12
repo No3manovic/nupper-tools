@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NU Area · Health Check — Multiple Lines</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="updater.js"></script>
+  <script src="auth.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
+      --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
+      --text: #f0f0f5; --muted: #5a5a7a; --accent: #f7c34f;
+      --green: #3dd68c; --red: #FF4444; --blue: #4f8ef7; --radius: 16px;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+    .glow { position: fixed; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.06) 0%, transparent 70%); top: -200px; right: -100px; pointer-events: none; z-index: 0; }
+    .glow2 { position: fixed; width: 400px; height: 400px; border-radius: 50%; background: radial-gradient(circle, rgba(61,214,140,0.04) 0%, transparent 70%); bottom: -100px; left: -100px; pointer-events: none; z-index: 0; }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type=number] { -moz-appearance: textfield; }
+
+    /* ── MAIN APP ── */
+    .page { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; padding: 24px 16px 100px; }
+
+    /* Header */
+    .header { margin-bottom: 24px; display: flex; align-items: center; gap: 16px; }
+    .header-icon { width: 52px; height: 52px; background: linear-gradient(135deg, rgba(247,195,79,0.15), rgba(247,195,79,0.05)); border: 1px solid rgba(247,195,79,0.25); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .header-text h1 { font-family: 'Syne', sans-serif; font-size: clamp(20px, 5vw, 26px); font-weight: 800; background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.5) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1.1; }
+    .header-text p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Cards */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 12px; }
+    .card-header { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .req { color: var(--accent); }
+
+    input[type="number"], input[type="date"], select {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px;
+      padding: 11px 14px; transition: border-color 0.2s, box-shadow 0.2s; width: 100%;
+      appearance: none; -webkit-appearance: none;
+    }
+    input[type="date"] { color-scheme: dark; }
+    input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    input::placeholder { color: var(--muted); opacity: 0.5; }
+    input.error, select.error { border-color: var(--red) !important; box-shadow: 0 0 0 3px rgba(255,68,68,0.1) !important; }
+    input[disabled], select[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+    .store-locked {
+      background: var(--surface2); border: 1px solid rgba(61,214,140,0.2);
+      border-radius: 10px; padding: 11px 14px; font-size: 15px;
+      color: var(--green); font-weight: 600; display: flex; align-items: center; gap: 8px;
+    }
+
+    .select-wrap { position: relative; }
+    .select-wrap::after { content: '▾'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; pointer-events: none; }
+    select option { background: #1a1d27; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+    /* Error / info banners */
+    .error-banner { background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.2); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: var(--red); margin-bottom: 12px; display: none; }
+    .error-banner.show { display: block; }
+    .info-banner { background: rgba(79,142,247,0.08); border: 1px solid rgba(79,142,247,0.2); border-radius: 10px; padding: 14px 16px; font-size: 13px; color: var(--blue); margin-bottom: 12px; display: none; }
+    .info-banner.show { display: flex; align-items: flex-start; gap: 10px; }
+    .info-banner-actions { margin-top: 10px; display: flex; gap: 8px; }
+    .btn-sm { padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; border: none; }
+    .btn-sm-primary { background: var(--accent); color: #0a0a0a; }
+    .btn-sm-primary:hover { opacity: 0.88; }
+    .btn-sm-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-sm-ghost:hover { border-color: var(--border-hover); color: var(--text); }
+
+    /* ── LINES INPUT TABLE ── */
+    .lines-table { width: 100%; border-collapse: collapse; }
+    .lines-table th {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--muted); padding: 0 0 12px; text-align: left;
+    }
+    .lines-table th:last-child { text-align: right; }
+    .lines-table tr { border-top: 1px solid var(--border); }
+    .lines-table tr:first-child { border-top: none; }
+    .lines-table td { padding: 8px 0; vertical-align: middle; }
+    .lines-table td:first-child { width: 110px; }
+    .lines-table td:last-child { text-align: right; color: var(--accent); font-weight: 600; font-size: 14px; min-width: 60px; }
+    .line-label { font-size: 13px; font-weight: 500; color: var(--text); }
+    .line-badge { display: inline-block; background: rgba(247,195,79,0.1); border: 1px solid rgba(247,195,79,0.2); border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; color: var(--accent); margin-left: 8px; }
+    .lines-table input[type="number"] {
+      width: 90px; text-align: center; padding: 8px 10px; font-size: 14px;
+    }
+    @media (max-width: 480px) {
+      .lines-table td:first-child { width: 90px; }
+      .line-badge { display: none; }
+    }
+
+    /* ── STATS CARDS ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; text-align: center;
+      transition: border-color 0.2s;
+    }
+    .stat-card:hover { border-color: var(--border-hover); }
+    .stat-label { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .stat-value { font-family: 'Syne', sans-serif; font-size: clamp(20px, 5vw, 28px); font-weight: 800; color: var(--text); }
+    .stat-card.accent .stat-value { color: var(--accent); }
+    .stat-card.green .stat-value  { color: var(--green); }
+    .stat-card.blue  .stat-value  { color: var(--blue); }
+
+    @media (max-width: 580px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    /* Distribution table */
+    .dist-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .dist-table th { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); padding: 0 8px 10px; text-align: right; }
+    .dist-table th:first-child { text-align: left; }
+    .dist-table td { padding: 7px 8px; text-align: right; border-top: 1px solid var(--border); }
+    .dist-table td:first-child { text-align: left; color: var(--muted); }
+    .dist-table tr.has-value td { color: var(--text); }
+    .dist-table tr.has-value td:first-child { color: var(--accent); font-weight: 600; }
+    .dist-table tr.has-value td:last-child { color: var(--green); font-weight: 600; }
+    .dist-bar-wrap { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+    .dist-bar { height: 4px; background: var(--accent); border-radius: 2px; transition: width 0.3s; min-width: 2px; }
+    .dist-bar-zero { background: var(--border); }
+
+    /* Submit button */
+    .submit-btn { width: 100%; padding: 15px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; cursor: pointer; transition: opacity 0.2s, transform 0.15s; margin-top: 8px; }
+    .submit-btn:hover { opacity: 0.92; transform: translateY(-2px); }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .submit-btn.update-mode { background: linear-gradient(135deg, #4f8ef7, #2d6ed4); }
+
+    /* Toasts */
+    #toastContainer { position: fixed; bottom: 24px; right: 24px; z-index: 9000; display: flex; flex-direction: column; gap: 8px; }
+    .toast { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: var(--text); min-width: 240px; max-width: 320px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); animation: slideIn 0.25s ease; }
+    .toast.success { border-color: rgba(61,214,140,0.3); }
+    .toast.error   { border-color: rgba(255,68,68,0.3); color: var(--red); }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Loading spinner */
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(0,0,0,0.2); border-top-color: #0a0a0a; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Edit mode badge */
+    .edit-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(79,142,247,0.1); border: 1px solid rgba(79,142,247,0.2); border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 600; color: var(--blue); margin-left: 12px; vertical-align: middle; }
+
+    /* Section divider */
+    .section-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin: 20px 0 10px; display: flex; align-items: center; gap: 8px; }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    @media (max-width: 420px) { .two-col { grid-template-columns: 1fr; } .three-col { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RPM">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+<div class="glow"></div>
+<div class="glow2"></div>
+
+<div id="mainApp" style="display:none">
+  <div class="page">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="header-icon">📊</div>
+      <div class="header-text">
+        <h1>Health Check <span id="editBadge" class="edit-badge" style="display:none">✏️ Editing</span></h1>
+        <p>Multiple Lines Report — NU Area</p>
+      </div>
+    </div>
+
+    <!-- Error banner -->
+    <div class="error-banner" id="errorBanner"></div>
+
+    <!-- Duplicate/existing report banner -->
+    <div class="info-banner" id="infoBanner">
+      <div style="flex:1">
+        <div id="infoBannerMsg"></div>
+        <div class="info-banner-actions">
+          <button class="btn-sm btn-sm-primary" onclick="loadExistingAndEdit()">✏️ Load & Edit</button>
+          <button class="btn-sm btn-sm-ghost" onclick="dismissInfo()">Keep current</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SECTION: Report Details ── -->
+    <div class="section-title">Report Details</div>
+
+    <!-- Date -->
+    <div class="card">
+      <div class="card-header">📅 Date & Shift</div>
+      <div class="two-col">
+        <div class="field">
+          <label>Date <span class="req">*</span></label>
+          <input type="date" id="f_date" onchange="onDetailsChange()">
+        </div>
+        <div class="field">
+          <label>Shift <span class="req">*</span></label>
+          <div class="select-wrap">
+            <select id="f_shift" onchange="onDetailsChange()">
+              <option value="">Select shift…</option>
+              <option value="AM">AM</option>
+              <option value="PM">PM</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Branch -->
+    <div class="card">
+      <div class="card-header">🏪 Branch</div>
+      <div class="field">
+        <label>Branch <span class="req">*</span></label>
+        <!-- Locked for branch accounts -->
+        <div class="store-locked" id="branchLockedDisplay" style="display:none">
+          <span>✓</span>
+          <span id="branchLockedName">—</span>
+        </div>
+        <!-- Select for admin/manager/employee -->
+        <div class="select-wrap" id="branchSelectWrap" style="display:none">
+          <select id="f_branch" onchange="onDetailsChange()">
+            <option value="">Select branch…</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SECTION: Multiple Lines Entry ── -->
+    <div class="section-title">Lines Per NID</div>
+
+    <div class="card">
+      <div class="card-header">📋 Enter Number of NIDs per Line Count</div>
+      <table class="lines-table">
+        <thead>
+          <tr>
+            <th>Lines / NID</th>
+            <th style="text-align:center">NIDs</th>
+            <th>Lines</th>
+          </tr>
+        </thead>
+        <tbody id="linesTableBody">
+          <!-- Rows injected by JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── SECTION: Live Statistics ── -->
+    <div class="section-title">Statistics</div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Lines</div>
+        <div class="stat-value" id="statTotalLines">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total NID</div>
+        <div class="stat-value" id="statTotalNID">0</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Multiple NID</div>
+        <div class="stat-value" id="statMultipleNID">0</div>
+      </div>
+      <div class="stat-card accent">
+        <div class="stat-label">Multiple %</div>
+        <div class="stat-value" id="statMultiplePct">0%</div>
+      </div>
+    </div>
+
+    <!-- Distribution breakdown table -->
+    <div class="card">
+      <div class="card-header">📈 Distribution Breakdown</div>
+      <table class="dist-table">
+        <thead>
+          <tr>
+            <th>Lines/NID</th>
+            <th># NIDs</th>
+            <th># Lines</th>
+            <th>Visual</th>
+          </tr>
+        </thead>
+        <tbody id="distTableBody">
+          <!-- Filled by JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── SAVE BUTTON ── -->
+    <button class="submit-btn" id="submitBtn" onclick="saveReport()">Save Report</button>
+
+  </div><!-- /page -->
+</div><!-- /mainApp -->
+
+<!-- Toast container -->
+<div id="toastContainer"></div>
+
+<script>
+// ── GLOBALS ──
+const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const TABLE = 'health_check_reports';
+const MAX_LINES = 10;
+
+let currentUser   = null;
+let lockedBranch  = null;   // set when role=branch/manager/leader/store
+let editingId     = null;   // Supabase row id when in edit mode
+let existingReport = null;  // cached for duplicate detection
+let checkTimeout  = null;
+
+// ── INIT ──
+async function init() {
+  const auth = await RPMAuth.init('health-check');
+  if (!auth) return;
+  currentUser = auth.user;
+  window.isGuestMode = auth.isGuest;
+  RPMAuth.buildSidebar('health-check');
+
+  buildLinesTable();
+  buildDistTable();
+  setTodayDate();
+  await setupBranchField();
+  document.getElementById('mainApp').style.display = 'block';
+}
+
+// ── LINES TABLE ──
+function buildLinesTable() {
+  const tbody = document.getElementById('linesTableBody');
+  tbody.innerHTML = '';
+  for (let i = 1; i <= MAX_LINES; i++) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <span class="line-label">${i} Line${i > 1 ? 's' : ''}</span>
+        <span class="line-badge">×${i}</span>
+      </td>
+      <td style="text-align:center">
+        <input type="number" id="l_${i}" value="0" min="0" step="1"
+          oninput="sanitizeInput(this); recalculate();"
+          onblur="if(this.value===''||this.value<0)this.value=0; recalculate();">
+      </td>
+      <td id="lc_${i}">0</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function buildDistTable() {
+  const tbody = document.getElementById('distTableBody');
+  tbody.innerHTML = '';
+  for (let i = 1; i <= MAX_LINES; i++) {
+    const tr = document.createElement('tr');
+    tr.id = `dist_row_${i}`;
+    tr.innerHTML = `
+      <td>${i} Line${i > 1 ? 's' : ''}</td>
+      <td id="d_nid_${i}">0</td>
+      <td id="d_lines_${i}">0</td>
+      <td>
+        <div class="dist-bar-wrap">
+          <div class="dist-bar dist-bar-zero" id="d_bar_${i}" style="width:4px"></div>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function sanitizeInput(el) {
+  // Strip decimals and negatives
+  const v = parseInt(el.value, 10);
+  if (isNaN(v) || v < 0) { el.value = 0; }
+  else { el.value = v; }
+  el.classList.remove('error');
+}
+
+// ── RECALCULATE (live) ──
+function recalculate() {
+  let totalLines = 0, totalNID = 0, multipleNID = 0;
+  const vals = [];
+
+  for (let i = 1; i <= MAX_LINES; i++) {
+    const nid  = Math.max(0, parseInt(document.getElementById(`l_${i}`)?.value || 0, 10));
+    const linesCount = nid * i;
+    vals.push({ nid, linesCount });
+
+    totalNID   += nid;
+    totalLines += linesCount;
+    if (i >= 2) multipleNID += nid;
+
+    // Update inline "Calculated Lines" cell
+    const lc = document.getElementById(`lc_${i}`);
+    if (lc) lc.textContent = linesCount;
+  }
+
+  const multiplePct = totalNID > 0 ? (multipleNID / totalNID * 100) : 0;
+
+  document.getElementById('statTotalLines').textContent  = totalLines;
+  document.getElementById('statTotalNID').textContent    = totalNID;
+  document.getElementById('statMultipleNID').textContent = multipleNID;
+  document.getElementById('statMultiplePct').textContent = totalNID > 0
+    ? multiplePct.toFixed(2) + '%'
+    : '0%';
+
+  // Distribution table + bars
+  const maxNID = Math.max(...vals.map(v => v.nid), 1);
+  for (let i = 1; i <= MAX_LINES; i++) {
+    const { nid, linesCount } = vals[i - 1];
+    const row = document.getElementById(`dist_row_${i}`);
+    const bar = document.getElementById(`d_bar_${i}`);
+    document.getElementById(`d_nid_${i}`).textContent   = nid;
+    document.getElementById(`d_lines_${i}`).textContent = linesCount;
+    if (row) row.className = nid > 0 ? 'has-value' : '';
+    if (bar) {
+      const pct = Math.max(4, Math.round(nid / maxNID * 80));
+      bar.style.width = pct + 'px';
+      bar.className   = nid > 0 ? 'dist-bar' : 'dist-bar dist-bar-zero';
+    }
+  }
+
+  return { totalLines, totalNID, multipleNID, multiplePct };
+}
+
+// ── SETUP BRANCH FIELD ──
+async function setupBranchField() {
+  const { data: profile } = await sb.from('profiles')
+    .select('name, role, store_id')
+    .eq('id', currentUser.id)
+    .maybeSingle();
+
+  const role    = profile?.role || 'employee';
+  const storeId = profile?.store_id || null;
+  const isBranchRole = ['manager', 'leader', 'store'].includes(role);
+
+  if (isBranchRole && storeId) {
+    const { data: storeData } = await sb.from('stores').select('name').eq('id', storeId).maybeSingle();
+    if (storeData?.name) {
+      lockedBranch = storeData.name;
+      document.getElementById('branchLockedName').textContent = storeData.name;
+      document.getElementById('branchLockedDisplay').style.display = 'flex';
+      document.getElementById('branchSelectWrap').style.display   = 'none';
+      return;
+    }
+  }
+
+  // Non-branch: load all stores
+  lockedBranch = null;
+  document.getElementById('branchLockedDisplay').style.display = 'none';
+  document.getElementById('branchSelectWrap').style.display    = 'block';
+
+  const { data: stores } = await sb.from('stores').select('id, name').order('name');
+  const sel = document.getElementById('f_branch');
+  (stores || []).forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.name;
+    opt.textContent = s.name;
+    sel.appendChild(opt);
+  });
+}
+
+// ── DATE HELPER ──
+function setTodayDate() {
+  const today = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  document.getElementById('f_date').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+}
+
+function getActiveBranch() {
+  if (lockedBranch) return lockedBranch;
+  return document.getElementById('f_branch').value;
+}
+
+// ── DUPLICATE DETECTION ──
+function onDetailsChange() {
+  clearTimeout(checkTimeout);
+  hideInfo();
+  editingId = null;
+  existingReport = null;
+  updateEditBadge(false);
+  // Debounce to avoid too many queries while typing
+  checkTimeout = setTimeout(checkForExisting, 400);
+}
+
+async function checkForExisting() {
+  const branch = getActiveBranch();
+  const date   = document.getElementById('f_date').value;
+  const shift  = document.getElementById('f_shift').value;
+  if (!branch || !date || !shift) return;
+
+  const { data } = await sb.from(TABLE)
+    .select('*')
+    .eq('branch', branch)
+    .eq('date', date)
+    .eq('shift', shift)
+    .maybeSingle();
+
+  if (data) {
+    existingReport = data;
+    showInfo(`⚠️ A report already exists for <strong>${branch}</strong> — <strong>${shift}</strong> on <strong>${date}</strong>. Would you like to load and edit it?`);
+  }
+}
+
+function showInfo(htmlMsg) {
+  const el = document.getElementById('infoBanner');
+  document.getElementById('infoBannerMsg').innerHTML = htmlMsg;
+  el.classList.add('show');
+}
+function hideInfo() {
+  document.getElementById('infoBanner').classList.remove('show');
+}
+function dismissInfo() {
+  hideInfo();
+}
+
+function loadExistingAndEdit() {
+  if (!existingReport) return;
+  hideInfo();
+  editingId = existingReport.id;
+  updateEditBadge(true);
+
+  // Load values into inputs
+  for (let i = 1; i <= MAX_LINES; i++) {
+    const val = existingReport[`nid_${i}`] ?? 0;
+    const el = document.getElementById(`l_${i}`);
+    if (el) el.value = val;
+  }
+  recalculate();
+  showToast('📋 Existing report loaded. Make your changes and save.', 'info');
+  document.querySelector('.page').scrollIntoView({ behavior: 'smooth' });
+}
+
+function updateEditBadge(editing) {
+  const badge = document.getElementById('editBadge');
+  const btn   = document.getElementById('submitBtn');
+  if (editing) {
+    badge.style.display = 'inline-flex';
+    btn.textContent = 'Update Report';
+    btn.classList.add('update-mode');
+  } else {
+    badge.style.display = 'none';
+    btn.textContent = 'Save Report';
+    btn.classList.remove('update-mode');
+  }
+}
+
+// ── VALIDATION ──
+function showError(msg) {
+  const el = document.getElementById('errorBanner');
+  el.textContent = msg; el.classList.add('show');
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function hideError() {
+  document.getElementById('errorBanner').classList.remove('show');
+}
+
+function clearFieldErrors() {
+  document.querySelectorAll('input.error, select.error').forEach(el => el.classList.remove('error'));
+}
+
+// ── SAVE ──
+async function saveReport() {
+  if (window.isGuestMode) { showToast('👀 Guest mode — saving is disabled'); return; }
+
+  hideError(); hideInfo(); clearFieldErrors();
+
+  const branch = getActiveBranch();
+  const date   = document.getElementById('f_date').value?.trim();
+  const shift  = document.getElementById('f_shift').value?.trim();
+
+  // Validate
+  if (!date)   { document.getElementById('f_date').classList.add('error');   showError('⚠️ Please select a date'); return; }
+  if (!branch) { document.getElementById('f_branch')?.classList.add('error'); showError('⚠️ Please select a branch'); return; }
+  if (!shift)  { document.getElementById('f_shift').classList.add('error');  showError('⚠️ Please select a shift'); return; }
+
+  // Validate all number inputs
+  for (let i = 1; i <= MAX_LINES; i++) {
+    const el = document.getElementById(`l_${i}`);
+    const v = parseInt(el.value, 10);
+    if (isNaN(v) || v < 0) {
+      el.value = 0;
+    }
+  }
+
+  const { totalLines, totalNID, multipleNID, multiplePct } = recalculate();
+
+  // Build payload
+  const payload = {
+    branch,
+    date,
+    shift,
+    total_lines:    totalLines,
+    total_nid:      totalNID,
+    multiple_nid:   multipleNID,
+    multiple_pct:   totalNID > 0 ? parseFloat(multiplePct.toFixed(4)) : 0,
+    submitted_by:   currentUser?.id || null,
+    updated_at:     new Date().toISOString(),
+  };
+  for (let i = 1; i <= MAX_LINES; i++) {
+    payload[`nid_${i}`] = Math.max(0, parseInt(document.getElementById(`l_${i}`).value, 10) || 0);
+  }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span>${editingId ? 'Updating…' : 'Saving…'}`;
+
+  let error;
+
+  if (editingId) {
+    // UPDATE existing
+    const res = await sb.from(TABLE).update(payload).eq('id', editingId);
+    error = res.error;
+  } else {
+    // Final duplicate check before insert
+    const { data: dup } = await sb.from(TABLE)
+      .select('id')
+      .eq('branch', branch)
+      .eq('date', date)
+      .eq('shift', shift)
+      .maybeSingle();
+
+    if (dup) {
+      btn.disabled = false;
+      btn.textContent = 'Save Report';
+      existingReport = dup;
+      editingId      = null;
+      showInfo(`⚠️ A report already exists for <strong>${branch}</strong> — <strong>${shift}</strong> on <strong>${date}</strong>.`);
+      return;
+    }
+
+    payload.created_at = new Date().toISOString();
+    const res = await sb.from(TABLE).insert(payload);
+    error = res.error;
+  }
+
+  btn.disabled = false;
+  btn.textContent = editingId ? 'Update Report' : 'Save Report';
+
+  if (error) {
+    if (error.code === '42P01') {
+      showError('❌ Database table not found. Please run the SQL migration first. See console for details.');
+      console.error('Missing table:', TABLE, '\nRun the SQL migration shown in the console.\n\n' + SQL_MIGRATION);
+    } else {
+      showError('❌ Error saving: ' + error.message);
+    }
+    return;
+  }
+
+  showToast(editingId ? '✅ Report updated successfully!' : '✅ Report saved successfully!', 'success');
+  editingId = null;
+  existingReport = null;
+  updateEditBadge(false);
+}
+
+// ── TOAST ──
+function showToast(msg, type = '') {
+  const container = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast' + (type ? ' ' + type : '');
+  t.textContent = msg;
+  container.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.4s'; setTimeout(() => t.remove(), 400); }, 3000);
+}
+
+// ── SQL MIGRATION (logged to console if table missing) ──
+const SQL_MIGRATION = `
+-- Run this in your Supabase SQL Editor:
+CREATE TABLE IF NOT EXISTS public.health_check_reports (
+  id            uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  branch        text NOT NULL,
+  date          date NOT NULL,
+  shift         text NOT NULL CHECK (shift IN ('AM','PM')),
+  nid_1         integer NOT NULL DEFAULT 0,
+  nid_2         integer NOT NULL DEFAULT 0,
+  nid_3         integer NOT NULL DEFAULT 0,
+  nid_4         integer NOT NULL DEFAULT 0,
+  nid_5         integer NOT NULL DEFAULT 0,
+  nid_6         integer NOT NULL DEFAULT 0,
+  nid_7         integer NOT NULL DEFAULT 0,
+  nid_8         integer NOT NULL DEFAULT 0,
+  nid_9         integer NOT NULL DEFAULT 0,
+  nid_10        integer NOT NULL DEFAULT 0,
+  total_lines   integer NOT NULL DEFAULT 0,
+  total_nid     integer NOT NULL DEFAULT 0,
+  multiple_nid  integer NOT NULL DEFAULT 0,
+  multiple_pct  numeric(6,4) NOT NULL DEFAULT 0,
+  submitted_by  uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at    timestamptz DEFAULT now(),
+  updated_at    timestamptz DEFAULT now(),
+  UNIQUE (branch, date, shift)
+);
+
+-- Enable RLS
+ALTER TABLE public.health_check_reports ENABLE ROW LEVEL SECURITY;
+
+-- Allow authenticated users to read all records
+CREATE POLICY "hc_read" ON public.health_check_reports
+  FOR SELECT TO authenticated USING (true);
+
+-- Allow authenticated users to insert
+CREATE POLICY "hc_insert" ON public.health_check_reports
+  FOR INSERT TO authenticated WITH CHECK (auth.uid() IS NOT NULL);
+
+-- Allow user who submitted (or admin) to update
+CREATE POLICY "hc_update" ON public.health_check_reports
+  FOR UPDATE TO authenticated USING (
+    submitted_by = auth.uid()
+    OR EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role IN ('admin','manager','leader')
+    )
+  );
+`;
+
+console.log('%c📋 Health Check SQL Migration', 'font-weight:bold;color:#f7c34f;font-size:14px');
+console.log(SQL_MIGRATION);
+
+init();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js');
+    });
+  }
+</script>
+</body>
+</html>
