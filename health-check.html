@@ -427,17 +427,27 @@
 
   <!-- Store selection -->
   <div class="modal-field">
-    <label>Storees <span style="color:var(--muted);font-size:10px;text-transform:none;letter-spacing:0">(select one or more)</span></label>
+    <label>Stores <span style="color:var(--muted);font-size:10px;text-transform:none;letter-spacing:0">(select one or more)</span></label>
     <div class="store-search-wrap">
-      <input type="text" id="storeSearch" placeholder="Search storees…" oninput="filterStoreList()" style="margin-bottom:8px">
+      <input type="text" id="storeSearch" placeholder="Search stores…" oninput="filterStoreList()" style="margin-bottom:8px">
     </div>
     <div class="store-list" id="storeCheckList">
-      <div style="color:var(--muted);font-size:13px;padding:8px">Loading storees…</div>
+      <div style="color:var(--muted);font-size:13px;padding:8px">Loading stores…</div>
     </div>
     <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn-sm btn-sm-ghost" onclick="selectAllStorees()">Select All</button>
       <button class="btn-sm btn-sm-ghost" onclick="deselectAllStorees()">Deselect All</button>
     </div>
+  </div>
+
+  <!-- Separate sheets toggle -->
+  <div class="modal-field">
+    <label>Layout</label>
+    <label class="toggle-wrap" style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;">
+      <input type="checkbox" id="exp_separate" style="width:16px;height:16px;min-width:16px;accent-color:var(--accent);cursor:pointer">
+      <span style="font-size:13px;color:var(--text)">Separate sheet per store</span>
+      <span style="font-size:11px;color:var(--muted);margin-left:auto">sheet name = store name</span>
+    </label>
   </div>
 
   <div class="error-banner" id="exportError" style="margin-top:8px"></div>
@@ -1006,10 +1016,11 @@ function getSelectedStorees() {
 }
 
 async function doExport() {
-  const date    = document.getElementById('exp_date').value;
-  const shift   = document.getElementById('exp_shift').value;
-  const storees = getSelectedStorees();
-  const errEl   = document.getElementById('exportError');
+  const date     = document.getElementById('exp_date').value;
+  const shift    = document.getElementById('exp_shift').value;
+  const storees  = getSelectedStorees();
+  const separate = document.getElementById('exp_separate').checked;
+  const errEl    = document.getElementById('exportError');
 
   errEl.classList.remove('show');
 
@@ -1021,7 +1032,7 @@ async function doExport() {
   btn.innerHTML = '<span class="spinner" style="border-top-color:#0a0a0a"></span>Generating…';
 
   try {
-    // 1. Fetch reports from Supabase (client-side)
+    // 1. Fetch all reports for selected stores + date
     let query = sb.from(TABLE).select('*').eq('date', date).in('store', storees);
     if (shift) query = query.eq('shift', shift);
     const { data: reports, error } = await query;
@@ -1032,33 +1043,58 @@ async function doExport() {
       errEl.classList.add('show'); return;
     }
 
-    // 2. Aggregate NIDs per shift
-    function aggregateNids(shiftKey) {
+    // 2. Aggregate NIDs — per store or combined
+    function aggregateNids(rows, shiftKey) {
       const nids = Array(10).fill(0);
-      reports.filter(r => r.shift === shiftKey).forEach(r => {
+      rows.filter(r => r.shift === shiftKey).forEach(r => {
         for (let i = 1; i <= 10; i++) nids[i-1] += (r[`nid_${i}`] || 0);
       });
       return nids;
     }
-    const am_nids = aggregateNids('AM');
-    const pm_nids = aggregateNids('PM');
-    const storeLabel = storees.length === 1 ? storees[0] : storees.join(', ');
 
-    // 3. Send aggregated data to Python API for Excel generation
+    let sheets;
+    if (separate && storees.length > 1) {
+      // One sheet per store
+      sheets = storees.map(store => {
+        const storeReports = reports.filter(r => r.store === store);
+        return {
+          label:   store,
+          am_nids: aggregateNids(storeReports, 'AM'),
+          pm_nids: aggregateNids(storeReports, 'PM'),
+        };
+      }).filter(s => s.am_nids.some(v=>v) || s.pm_nids.some(v=>v));
+    } else {
+      // Single combined sheet
+      sheets = [{
+        label:   storees.length === 1 ? storees[0] : storees.join(', '),
+        am_nids: aggregateNids(reports, 'AM'),
+        pm_nids: aggregateNids(reports, 'PM'),
+      }];
+    }
+
+    if (!sheets.length) {
+      errEl.textContent = '⚠️ No data found for the selected stores.';
+      errEl.classList.add('show'); return;
+    }
+
+    // 3. Apply shift filter
+    if (shift === 'AM') sheets.forEach(s => s.pm_nids = Array(10).fill(0));
+    if (shift === 'PM') sheets.forEach(s => s.am_nids = Array(10).fill(0));
+
+    // 4. Send to API
     const res = await fetch('/api/export-health-check', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ store_label: storeLabel, date, shift, am_nids, pm_nids })
+      body:    JSON.stringify({ sheets, date, shift })
     });
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: res.statusText }));
       errEl.textContent = '❌ ' + (err.error || 'Server error');
-      errEl.classList.add('show');
-      return;
+      errEl.classList.add('show'); return;
     }
 
-    // 4. Download the file
+    // 5. Download
     const blob     = await res.blob();
     const url      = URL.createObjectURL(blob);
     const a        = document.createElement('a');
