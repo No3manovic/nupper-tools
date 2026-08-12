@@ -1013,18 +1013,42 @@ async function doExport() {
 
   errEl.classList.remove('show');
 
-  if (!date)           { errEl.textContent = '⚠️ Please select a date.';              errEl.classList.add('show'); return; }
-  if (!storees.length) { errEl.textContent = '⚠️ Please select at least one store.';  errEl.classList.add('show'); return; }
+  if (!date)           { errEl.textContent = '⚠️ Please select a date.';             errEl.classList.add('show'); return; }
+  if (!storees.length) { errEl.textContent = '⚠️ Please select at least one store.'; errEl.classList.add('show'); return; }
 
   const btn = document.getElementById('doExportBtn');
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner" style="border-top-color:#0a0a0a"></span>Generating…';
 
   try {
+    // 1. Fetch reports from Supabase (client-side)
+    let query = sb.from(TABLE).select('*').eq('date', date).in('store', storees);
+    if (shift) query = query.eq('shift', shift);
+    const { data: reports, error } = await query;
+
+    if (error) { errEl.textContent = '❌ ' + error.message; errEl.classList.add('show'); return; }
+    if (!reports || reports.length === 0) {
+      errEl.textContent = '⚠️ No reports found for the selected stores/date/shift.';
+      errEl.classList.add('show'); return;
+    }
+
+    // 2. Aggregate NIDs per shift
+    function aggregateNids(shiftKey) {
+      const nids = Array(10).fill(0);
+      reports.filter(r => r.shift === shiftKey).forEach(r => {
+        for (let i = 1; i <= 10; i++) nids[i-1] += (r[`nid_${i}`] || 0);
+      });
+      return nids;
+    }
+    const am_nids = aggregateNids('AM');
+    const pm_nids = aggregateNids('PM');
+    const storeLabel = storees.length === 1 ? storees[0] : storees.join(', ');
+
+    // 3. Send aggregated data to Python API for Excel generation
     const res = await fetch('/api/export-health-check', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ stores: storees, date, shift })
+      body:    JSON.stringify({ store_label: storeLabel, date, shift, am_nids, pm_nids })
     });
 
     if (!res.ok) {
@@ -1034,6 +1058,7 @@ async function doExport() {
       return;
     }
 
+    // 4. Download the file
     const blob     = await res.blob();
     const url      = URL.createObjectURL(blob);
     const a        = document.createElement('a');
