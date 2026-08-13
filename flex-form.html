@@ -32,6 +32,7 @@
     .form-section-title { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em; }
 
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .form-grid-1col { grid-template-columns: 1fr; }
     .form-grid-2col { grid-template-columns: repeat(2, 1fr); }
     .form-grid-3col { grid-template-columns: repeat(3, 1fr); }
 
@@ -210,6 +211,16 @@
       </div>
     </div>
 
+    <div class="form-section">
+      <div class="form-section-title">📊 CR%</div>
+      <div class="form-grid form-grid-1col">
+        <div class="form-group">
+          <label class="form-label">CR%</label>
+          <input type="number" id="flexCr" placeholder="0" min="0" max="100">
+        </div>
+      </div>
+    </div>
+
     <div class="btn-group">
       <button class="btn btn-primary" onclick="submitForm()">
         <span id="submitBtnText">💾 Save Data</span>
@@ -327,7 +338,8 @@
       mnp: parseInt(document.getElementById('flexMnp').value) || 0,
       vmt: parseInt(document.getElementById('flexVmt').value) || 0,
       red: parseInt(document.getElementById('flexRed').value) || 0,
-      adsl: parseInt(document.getElementById('flexAdsl').value) || 0
+      adsl: parseInt(document.getElementById('flexAdsl').value) || 0,
+      cr: parseInt(document.getElementById('flexCr').value) || 0
     };
 
     const submitBtn = document.querySelector('.btn-primary');
@@ -385,6 +397,7 @@
     document.getElementById('flexVmt').value = '';
     document.getElementById('flexRed').value = '';
     document.getElementById('flexAdsl').value = '';
+    document.getElementById('flexCr').value = '';
     document.getElementById('cvPercent').textContent = '0.00%';
     document.getElementById('alertContainer').innerHTML = '';
     hideValidationError();
