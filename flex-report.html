@@ -346,10 +346,47 @@
     
     try {
       const canvas = await html2canvas(element, {
-        backgroundColor: '#080810',
+        backgroundColor: '#ffffff',
         scale: 2,
         useCORS: true,
-        logging: false
+        logging: false,
+        onclone: (clonedDoc) => {
+          // Change styling for white background
+          const clonedElement = clonedDoc.querySelector('.report-wrap');
+          if (clonedElement) {
+            clonedElement.style.backgroundColor = '#ffffff';
+          }
+          // Update table title
+          const titleEl = clonedDoc.querySelector('.table-title');
+          if (titleEl) {
+            titleEl.style.background = '#1565C0';
+            titleEl.style.color = '#fff';
+          }
+          // Update date row
+          const dateRowEl = clonedDoc.querySelector('.date-row');
+          if (dateRowEl) {
+            dateRowEl.style.background = '#1976D2';
+            dateRowEl.style.color = '#fff';
+          }
+          // Update table headers
+          clonedDoc.querySelectorAll('thead tr th').forEach(th => {
+            th.style.background = '#1976D2';
+            th.style.color = '#fff';
+            th.style.border = '1px solid #bbdefb';
+          });
+          // Update table cells
+          clonedDoc.querySelectorAll('tbody tr td').forEach(td => {
+            td.style.background = '#fff';
+            td.style.color = '#212121';
+            td.style.border = '1px solid #bbdefb';
+          });
+          // Update footer
+          clonedDoc.querySelectorAll('tfoot tr td').forEach(td => {
+            td.style.background = '#1565C0';
+            td.style.color = '#fff';
+            td.style.border = '1px solid #1565C0';
+          });
+        }
       });
       
       canvas.toBlob(blob => {
