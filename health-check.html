@@ -7,6 +7,7 @@
   <title>NU Area · Health Check — Multiple Lines</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="updater.js"></script>
   <script src="auth.js"></script>
   <style>
@@ -442,7 +443,7 @@
     <!-- ── BUTTONS ROW ── -->
     <div style="display:flex; gap:10px; margin-top:8px;">
       <button class="submit-btn" id="submitBtn" onclick="saveReport()" style="margin-top:0; flex:1">Save Report</button>
-      <button class="export-btn" id="exportBtn" onclick="openExportModal()">⬇ Export Excel</button>
+      <button class="export-btn" id="exportBtn" onclick="openExportOptionsModal()">⬇ Export</button>
     </div>
 
     <!-- Duplicate report warning — shown in red below save -->
@@ -503,6 +504,72 @@
 
   </div><!-- /page -->
 </div><!-- /mainApp -->
+
+<!-- ── EXPORT OPTIONS MODAL (Choose between Excel & Screenshot) ── -->
+<div id="exportOptionsOverlay" class="modal-overlay" onclick="closeExportOptionsModal()" style="display:none"></div>
+<div id="exportOptionsModal" class="modal" style="display:none">
+  <div class="modal-header">
+    <div class="modal-title">📤 Export</div>
+    <button class="modal-close" onclick="closeExportOptionsModal()">✕</button>
+  </div>
+
+  <div style="padding:20px;text-align:center;">
+    <p style="color:var(--muted);margin-bottom:20px;font-size:13px">Choose export format:</p>
+    <div style="display:flex;gap:10px;flex-direction:column">
+      <button class="submit-btn" onclick="openExportModal()" style="margin:0">
+        📊 Export Excel
+      </button>
+      <button class="submit-btn" style="background:var(--green);margin:0" onclick="openScreenshotModal()">
+        📸 Share Screenshot
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── SCREENSHOT MODAL (Select stores and shifts) ── -->
+<div id="screenshotOverlay" class="modal-overlay" onclick="closeScreenshotModal()" style="display:none"></div>
+<div id="screenshotModal" class="modal" style="display:none">
+  <div class="modal-header">
+    <div class="modal-title">📸 Screenshot Settings</div>
+    <button class="modal-close" onclick="closeScreenshotModal()">✕</button>
+  </div>
+
+  <!-- Shift filter -->
+  <div class="modal-field">
+    <label>Shift(s)</label>
+    <div style="display:flex;gap:8px">
+      <label style="flex:1;display:flex;align-items:center;gap:8px;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;cursor:pointer">
+        <input type="checkbox" id="ss_shift_am" checked style="accent-color:var(--accent)">
+        <span style="font-size:13px">AM</span>
+      </label>
+      <label style="flex:1;display:flex;align-items:center;gap:8px;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;cursor:pointer">
+        <input type="checkbox" id="ss_shift_pm" checked style="accent-color:var(--accent)">
+        <span style="font-size:13px">PM</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Store selection -->
+  <div class="modal-field">
+    <label>Stores <span style="color:var(--muted);font-size:10px;text-transform:none;letter-spacing:0">(select one or more)</span></label>
+    <div class="store-search-wrap">
+      <input type="text" id="ssStoreSearch" placeholder="Search stores…" oninput="filterSSStoreList()" style="margin-bottom:8px">
+    </div>
+    <div class="store-list" id="ssStoreCheckList">
+      <div style="color:var(--muted);font-size:13px;padding:8px">Loading stores…</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn-sm btn-sm-ghost" onclick="selectAllSSStorees()">Select All</button>
+      <button class="btn-sm btn-sm-ghost" onclick="deselectAllSSStorees()">Deselect All</button>
+    </div>
+  </div>
+
+  <div class="error-banner" id="screenshotError" style="margin-top:8px"></div>
+
+  <button class="submit-btn" id="doScreenshotBtn" onclick="captureScreenshot()" style="margin-top:12px;background:var(--green)">
+    📸 Capture Screenshot
+  </button>
+</div>
 
 <!-- ── EXPORT MODAL ── -->
 <div id="exportOverlay" class="modal-overlay" onclick="closeExportModal()" style="display:none"></div>
@@ -1252,7 +1319,234 @@ console.log(SQL_MIGRATION);
 // ── EXPORT MODAL ──
 let allStoreNames = [];
 
+async function openExportOptionsModal() {
+  document.getElementById('exportOptionsOverlay').style.display = 'block';
+  document.getElementById('exportOptionsModal').style.display = 'block';
+}
+
+function closeExportOptionsModal() {
+  document.getElementById('exportOptionsOverlay').style.display = 'none';
+  document.getElementById('exportOptionsModal').style.display = 'none';
+}
+
+async function openScreenshotModal() {
+  closeExportOptionsModal();
+  document.getElementById('screenshotOverlay').style.display = 'block';
+  document.getElementById('screenshotModal').style.display = 'block';
+  document.getElementById('screenshotError').classList.remove('show');
+
+  // Load stores if not loaded yet
+  if (allStoreNames.length === 0) {
+    const { data } = await sb.from('stores').select('name').order('name');
+    allStoreNames = (data || []).map(s => s.name);
+  }
+  renderSSStoreList(allStoreNames);
+}
+
+function closeScreenshotModal() {
+  document.getElementById('screenshotOverlay').style.display = 'none';
+  document.getElementById('screenshotModal').style.display = 'none';
+}
+
+function renderSSStoreList(names) {
+  const list = document.getElementById('ssStoreCheckList');
+  if (!names.length) { list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px">No stores found.</div>'; return; }
+  list.innerHTML = names.map(name => `
+    <label class="store-check-item">
+      <input type="checkbox" class="ss-store-cb" value="${name}" checked>
+      <span>${name}</span>
+    </label>
+  `).join('');
+}
+
+function filterSSStoreList() {
+  const q = document.getElementById('ssStoreSearch').value.toLowerCase();
+  document.querySelectorAll('.store-check-item').forEach(el => {
+    el.classList.toggle('hidden', !el.querySelector('span').textContent.toLowerCase().includes(q));
+  });
+}
+
+function selectAllSSStorees() {
+  document.querySelectorAll('.ss-store-cb').forEach(cb => { if (!cb.closest('.store-check-item').classList.contains('hidden')) cb.checked = true; });
+}
+
+function deselectAllSSStorees() {
+  document.querySelectorAll('.ss-store-cb').forEach(cb => cb.checked = false);
+}
+
+function getSelectedSSStorees() {
+  return [...document.querySelectorAll('.ss-store-cb:checked')].map(cb => cb.value);
+}
+
+async function captureScreenshot() {
+  const shifts = [];
+  if (document.getElementById('ss_shift_am').checked) shifts.push('AM');
+  if (document.getElementById('ss_shift_pm').checked) shifts.push('PM');
+  
+  const stores = getSelectedSSStorees();
+  const errEl = document.getElementById('screenshotError');
+  
+  errEl.classList.remove('show');
+  
+  if (shifts.length === 0) { errEl.textContent = '⚠️ Please select at least one shift.'; errEl.classList.add('show'); return; }
+  if (stores.length === 0) { errEl.textContent = '⚠️ Please select at least one store.'; errEl.classList.add('show'); return; }
+
+  const btn = document.getElementById('doScreenshotBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Capturing...';
+
+  try {
+    // Get today's date
+    const today = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    const dateStr = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+
+    // Load all reports for selected date
+    const { data: allReports } = await sb
+      .from('health_check')
+      .select('*')
+      .eq('date', dateStr);
+
+    if (!allReports || allReports.length === 0) {
+      errEl.textContent = '⚠️ No reports found for today.';
+      errEl.classList.add('show');
+      btn.disabled = false;
+      btn.textContent = '📸 Capture Screenshot';
+      return;
+    }
+
+    // Filter reports by shift and store
+    const filteredReports = allReports.filter(r => 
+      shifts.includes(r.shift || 'AM') && stores.includes(r.store)
+    );
+
+    if (filteredReports.length === 0) {
+      errEl.textContent = '⚠️ No reports found for selected filters.';
+      errEl.classList.add('show');
+      btn.disabled = false;
+      btn.textContent = '📸 Capture Screenshot';
+      return;
+    }
+
+    // Create container for screenshot
+    const container = document.createElement('div');
+    container.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1200px;background:#fff;padding:0';
+    container.innerHTML = '';
+
+    // Group reports by store
+    const byStore = {};
+    filteredReports.forEach(r => {
+      if (!byStore[r.store]) byStore[r.store] = [];
+      byStore[r.store].push(r);
+    });
+
+    // Create sections for each store
+    Object.keys(byStore).sort().forEach(storeName => {
+      const storeReports = byStore[storeName];
+      const html = createStoreReportHTML(storeName, storeReports, dateStr);
+      container.innerHTML += html;
+    });
+
+    document.body.appendChild(container);
+
+    // Capture screenshot
+    const canvas = await html2canvas(container, {
+      backgroundColor: '#fff',
+      scale: 2,
+      useCORS: true,
+      logging: false
+    });
+
+    // Download as PNG
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Health_Check_${dateStr}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      document.body.removeChild(container);
+      closeScreenshotModal();
+      showToast('✅ Screenshot downloaded!', 'success');
+    });
+  } catch (err) {
+    errEl.textContent = '❌ Error: ' + err.message;
+    errEl.classList.add('show');
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📸 Capture Screenshot';
+  }
+}
+
+function createStoreReportHTML(storeName, reports, dateStr) {
+  // Group by shift
+  const byShift = {};
+  reports.forEach(r => {
+    const shift = r.shift || 'AM';
+    if (!byShift[shift]) byShift[shift] = [];
+    byShift[shift].push(r);
+  });
+
+  let html = `
+    <div style="padding:20px;border-bottom:2px solid #ddd;page-break-inside:avoid">
+      <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:16px;color:#000">${storeName}</div>
+  `;
+
+  Object.keys(byShift).sort().forEach(shift => {
+    const shiftReports = byShift[shift];
+    html += `
+      <div style="margin-bottom:16px">
+        <div style="font-size:12px;color:#666;margin-bottom:8px;font-weight:600">Shift: ${shift}</div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;font-family:'Arial',sans-serif">
+          <thead>
+            <tr style="background:#1565C0;color:#fff">
+              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">1 Line</th>
+              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">2 Lines</th>
+              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">3 Lines</th>
+              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">4+ Lines</th>
+              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">#Lines</th>
+              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">#NID</th>
+              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">Multiple%</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    shiftReports.forEach(r => {
+      const lines = (r.l1||0) + (r.l2||0) + (r.l3||0) + (r.l4plus||0);
+      const nid = r.nid || 0;
+      const multiple = lines > 0 && nid > 0 ? ((nid / lines) * 100).toFixed(2) : '0.00';
+      
+      html += `
+        <tr style="background:#fff;color:#212121">
+          <td style="padding:8px;border:1px solid #bbdefb;text-align:center">${r.l1||0}</td>
+          <td style="padding:8px;border:1px solid #bbdefb;text-align:center">${r.l2||0}</td>
+          <td style="padding:8px;border:1px solid #bbdefb;text-align:center">${r.l3||0}</td>
+          <td style="padding:8px;border:1px solid #bbdefb;text-align:center">${r.l4plus||0}</td>
+          <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${lines}</td>
+          <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${nid}</td>
+          <td style="padding:8px;border:1px solid #bbdefb;text-align:center">
+            <span style="display:inline-block;padding:2px 6px;border-radius:4px;background:${multiple >= 100 ? '#2e7d32' : multiple >= 90 ? '#FFD700' : '#c62828'};color:${multiple >= 100 || multiple < 90 ? '#fff' : '#000'};font-weight:700;font-size:11px">${multiple}%</span>
+          </td>
+        </tr>
+      `;
+    });
+
+    html += `
+          </tbody>
+        </table>
+      </div>
+    `;
+  });
+
+  html += `</div>`;
+  return html;
+}
+
 async function openExportModal() {
+  closeExportOptionsModal();
   // Set today's date default
   const today = new Date();
   const pad = n => String(n).padStart(2,'0');
