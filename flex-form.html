@@ -56,6 +56,10 @@
     select { appearance: none; -webkit-appearance: none; cursor: pointer; color-scheme: dark; background-image: url('data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 4L6 9L11 4" stroke="%235a5a7a" stroke-width="2" stroke-linecap="round"/></svg>'); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
     select option { background: #1a1d27; color: var(--text); }
 
+    .store-locked { background: var(--surface2); border: 1px solid rgba(61,214,140,0.2); border-radius: 8px; padding: 10px 12px; font-size: 14px; color: var(--green); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .store-locked-icon { font-size: 14px; }
+    .locked-tag { font-size: 9px; color: var(--green); letter-spacing: 0.05em; margin-left: 4px; }
+
     .btn { padding: 12px 24px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; }
     .btn-primary { background: linear-gradient(135deg, var(--accent), #d4a030); color: #0a0a0a; }
     .btn-primary:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
@@ -117,8 +121,11 @@
           <input type="date" id="flexDate">
         </div>
         <div class="form-group">
-          <label class="form-label">Store</label>
-          <input type="text" id="flexStore" placeholder="Loading..." disabled style="background: var(--surface2); cursor: not-allowed;">
+          <label class="form-label">Store <span class="locked-tag">🔒 AUTO</span></label>
+          <div class="store-locked">
+            <span class="store-locked-icon">✓</span>
+            <span id="storeLockedName">—</span>
+          </div>
         </div>
       </div>
     </div>
@@ -226,9 +233,9 @@
     sb = auth.sb;
     RPMAuth.buildSidebar('flex-form');
 
-    // Set store from user profile (read-only)
+    // Set store from user profile (locked display)
     const userStore = auth.profile?.stores?.name || 'Unknown Store';
-    document.getElementById('flexStore').value = userStore;
+    document.getElementById('storeLockedName').textContent = userStore;
 
     // Auto-calculate CV percentage
     const cvTargetInput = document.getElementById('cvTarget');
@@ -262,9 +269,9 @@
 
   async function submitForm() {
     const date = document.getElementById('flexDate').value;
-    const store = document.getElementById('flexStore').value;
+    const store = document.getElementById('storeLockedName').textContent;
 
-    if (!date || !store) {
+    if (!date) {
       showAlert('error', '⚠️ Please select a Date');
       return;
     }
@@ -273,19 +280,35 @@
     const cvSuccess = parseFloat(document.getElementById('cvSuccess').value) || 0;
     const cvPercent = cvTarget > 0 ? (cvSuccess / cvTarget) * 100 : 0;
 
+    // ✓ Validation: Flex + Tor should equal CV Sales
+    const flexPre = parseInt(document.getElementById('flexPre').value) || 0;
+    const flexF52 = parseInt(document.getElementById('flexF52').value) || 0;
+    const flexF80 = parseInt(document.getElementById('flexF80').value) || 0;
+    const flexF115 = parseInt(document.getElementById('flexF115').value) || 0;
+    const flexF175 = parseInt(document.getElementById('flexF175').value) || 0;
+    const flexF345 = parseInt(document.getElementById('flexF345').value) || 0;
+    const flexTor = parseInt(document.getElementById('flexTor').value) || 0;
+    
+    const flexTotal = flexPre + flexF52 + flexF80 + flexF115 + flexF175 + flexF345 + flexTor;
+    
+    if (flexTotal !== cvSuccess) {
+      showAlert('error', `❌ Mismatch: Flex + Tor (${flexTotal}) ≠ CV Sales (${cvSuccess}). Please review your data.`);
+      return;
+    }
+
     const data = {
       date,
       store_name: store,
       consumer_voice_t: cvTarget,
       consumer_voice_s: cvSuccess,
       pct_cv: cvPercent,
-      pre: parseInt(document.getElementById('flexPre').value) || 0,
-      f_52: parseInt(document.getElementById('flexF52').value) || 0,
-      f_80: parseInt(document.getElementById('flexF80').value) || 0,
-      f_115: parseInt(document.getElementById('flexF115').value) || 0,
-      f_175: parseInt(document.getElementById('flexF175').value) || 0,
-      f_345: parseInt(document.getElementById('flexF345').value) || 0,
-      tor: parseInt(document.getElementById('flexTor').value) || 0,
+      pre: flexPre,
+      f_52: flexF52,
+      f_80: flexF80,
+      f_115: flexF115,
+      f_175: flexF175,
+      f_345: flexF345,
+      tor: flexTor,
       mnp: parseInt(document.getElementById('flexMnp').value) || 0,
       vmt: parseInt(document.getElementById('flexVmt').value) || 0,
       red: parseInt(document.getElementById('flexRed').value) || 0,
