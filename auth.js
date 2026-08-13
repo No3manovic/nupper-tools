@@ -228,7 +228,8 @@ const RPMAuth = (() => {
       ...((['manager','leader','admin'].includes(_role))
         ? [
             { href: 'flex-report.html', icon: '📊', label: 'Flex Report', page: 'flex-report' },
-            { href: 'flex-form.html',   icon: '📝', label: 'Flex Form',   page: 'flex-form' }
+            { href: 'flex-form.html',   icon: '📝', label: 'Flex Form',   page: 'flex-form' },
+            { href: 'health-check.html', icon: '🏥', label: 'Health Check', page: 'health-check' }
           ]
         : []
       ),
