@@ -60,12 +60,6 @@
     .stat-value { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--accent); }
 
     .submissions-list { display: flex; flex-direction: column; gap: 10px; }
-    .flex-report-list { display: flex; flex-direction: column; gap: 10px; }
-    .flex-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; transition: border-color 0.2s; }
-    .flex-card:hover { border-color: rgba(255,255,255,0.12); }
-    .flex-card-header { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: rgba(255,255,255,0.01); }
-    .flex-card-store { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
-    .flex-card-actions { display: flex; gap: 8px; }
     .sub-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; transition: border-color 0.2s; }
     .sub-card:hover { border-color: rgba(255,255,255,0.12); }
     .sub-header { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; cursor: pointer; background: rgba(255,255,255,0.01); }
@@ -133,7 +127,6 @@
   <div class="tab-bar">
     <button class="tab-btn active" onclick="switchSubTab('submissions',this)">📋 Submissions</button>
     <button class="tab-btn" onclick="switchSubTab('adjustments',this)">⚖️ Adjustments</button>
-    <button class="tab-btn" onclick="switchSubTab('flex-report',this)">📊 Flex Report</button>
   </div>
 
   <!-- ── SUBMISSIONS TAB ── -->
@@ -194,21 +187,6 @@
     </div>
     <div class="page" id="adjContent">
       <div class="empty"><div class="empty-icon">⚖️</div><p>Select a month to view & edit adjustments</p></div>
-    </div>
-  </div>
-
-  <!-- ── FLEX REPORT TAB ── -->
-  <div class="tab-panel" id="panel-flex-report">
-    <div class="controls">
-      <span class="ctrl-label">Date:</span>
-      <input type="date" id="flexReportDate">
-      <button class="btn btn-primary" onclick="loadFlexReport()">Show</button>
-      <button class="btn btn-secondary" onclick="loadFlexReport()">↻ Refresh</button>
-    </div>
-    <div class="page">
-      <div class="flex-report-list" id="flexReportList">
-        <div class="empty"><div class="empty-icon">📊</div><p>Select a date to view flex data</p></div>
-      </div>
     </div>
   </div>
 </div>
@@ -430,9 +408,6 @@
       }
       loadAdjustments();
     }
-    if (name === 'flex-report') {
-      loadFlexReport();
-    }
   }
 
   // ── Adjustments ──
@@ -550,47 +525,6 @@
       if (el) el.value = 0;
     });
   }
-
-  async function loadFlexReport() {
-    const dateEl = document.getElementById('flexReportDate');
-    const date = dateEl?.value;
-    if (!date) { showToast('⚠️ Please select a date'); return; }
-
-    const { data: flexData } = await sb.from('flex_data').select('*').eq('date', date).order('store_name');
-    const list = document.getElementById('flexReportList');
-
-    if (!flexData || flexData.length === 0) {
-      list.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>No flex data for ${date}</p></div>`;
-      return;
-    }
-
-    list.innerHTML = flexData.map(row => `
-      <div class="flex-card">
-        <div class="flex-card-header">
-          <div class="flex-card-store">${row.store_name}</div>
-          <div class="flex-card-actions">
-            <button class="btn btn-primary" onclick="editFlexData(${row.id}, '${row.date}', '${row.store_name}')">✏️ Edit</button>
-            <button class="btn btn-danger" onclick="deleteFlexData(${row.id})">🗑️ Delete</button>
-          </div>
-        </div>
-      </div>
-    `).join('');
-  }
-
-  async function editFlexData(id, date, storeName) {
-    window.location.href = `flex-form.html?edit=${id}&date=${date}`;
-  }
-
-  async function deleteFlexData(id) {
-    if (!confirm('Delete this flex data?')) return;
-    const { error } = await sb.from('flex_data').delete().eq('id', id);
-    if (error) { showToast('❌ Error: ' + error.message); return; }
-    showToast('✓ Flex data deleted');
-    loadFlexReport();
-  }
-
-  document.getElementById('flexReportDate').value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-
 </script>
 <script>
   if ('serviceWorker' in navigator) {
