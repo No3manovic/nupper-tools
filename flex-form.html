@@ -118,9 +118,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Store</label>
-          <select id="flexStore">
-            <option value="">-- Select Store --</option>
-          </select>
+          <input type="text" id="flexStore" placeholder="Loading..." disabled style="background: var(--surface2); cursor: not-allowed;">
         </div>
       </div>
     </div>
@@ -146,7 +144,7 @@
     </div>
 
     <div class="form-section">
-      <div class="form-section-title">📱 Products (Flex)</div>
+      <div class="form-section-title">📱 Flex</div>
       <div class="form-grid form-grid-3col">
         <div class="form-group">
           <label class="form-label">Pre</label>
@@ -176,7 +174,7 @@
     </div>
 
     <div class="form-section">
-      <div class="form-section-title">🎯 Services</div>
+      <div class="form-section-title">🎯 Other</div>
       <div class="form-grid form-grid-3col">
         <div class="form-group">
           <label class="form-label">Tor</label>
@@ -228,16 +226,9 @@
     sb = auth.sb;
     RPMAuth.buildSidebar('flex-form');
 
-    const { data: storesData } = await sb.from('stores').select('name').order('name');
-    STORES = (storesData || []).map(s => s.name);
-    
-    const storeSelect = document.getElementById('flexStore');
-    STORES.forEach(store => {
-      const opt = document.createElement('option');
-      opt.value = store;
-      opt.textContent = store;
-      storeSelect.appendChild(opt);
-    });
+    // Set store from user profile (read-only)
+    const userStore = auth.profile?.stores?.name || 'Unknown Store';
+    document.getElementById('flexStore').value = userStore;
 
     // Auto-calculate CV percentage
     const cvTargetInput = document.getElementById('cvTarget');
@@ -274,7 +265,7 @@
     const store = document.getElementById('flexStore').value;
 
     if (!date || !store) {
-      showAlert('error', '⚠️ Please select Date and Store');
+      showAlert('error', '⚠️ Please select a Date');
       return;
     }
 
@@ -342,7 +333,7 @@
   }
 
   function resetForm() {
-    document.getElementById('flexStore').value = '';
+    // Store is locked (disabled), don't reset it
     document.getElementById('cvTarget').value = '';
     document.getElementById('cvSuccess').value = '';
     document.getElementById('flexPre').value = '';
