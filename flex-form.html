@@ -38,6 +38,7 @@
 
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     .form-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .required { color: var(--red); font-weight: 700; }
     
     input[type="text"],
     input[type="number"],
@@ -120,11 +121,11 @@
       <div class="form-section-title">📅 Basic Information</div>
       <div class="form-grid form-grid-2col">
         <div class="form-group">
-          <label class="form-label">Date</label>
+          <label class="form-label">Date <span class="required">*</span></label>
           <input type="date" id="flexDate">
         </div>
         <div class="form-group">
-          <label class="form-label">Store <span class="locked-tag">🔒 AUTO</span></label>
+          <label class="form-label">Store <span class="locked-tag">🔒 AUTO</span> <span class="required">*</span></label>
           <div class="store-locked">
             <span class="store-locked-icon">✓</span>
             <span id="storeLockedName">—</span>
@@ -137,11 +138,11 @@
       <div class="form-section-title">👥 Consumer Voice</div>
       <div class="form-grid form-grid-2col">
         <div class="form-group">
-          <label class="form-label">CV Target</label>
+          <label class="form-label">CV Target <span class="required">*</span></label>
           <input type="number" id="cvTarget" placeholder="0" min="0">
         </div>
         <div class="form-group">
-          <label class="form-label">CV Sales</label>
+          <label class="form-label">CV Sales <span class="required">*</span></label>
           <input type="number" id="cvSuccess" placeholder="0" min="0">
         </div>
       </div>
@@ -157,27 +158,27 @@
       <div class="form-section-title">📱 Flex</div>
       <div class="form-grid form-grid-3col">
         <div class="form-group">
-          <label class="form-label">Pre</label>
+          <label class="form-label">Pre <span class="required">*</span></label>
           <input type="number" id="flexPre" placeholder="0" min="0">
         </div>
         <div class="form-group">
-          <label class="form-label">F 52</label>
+          <label class="form-label">F 52 <span class="required">*</span></label>
           <input type="number" id="flexF52" placeholder="0" min="0">
         </div>
         <div class="form-group">
-          <label class="form-label">F 80</label>
+          <label class="form-label">F 80 <span class="required">*</span></label>
           <input type="number" id="flexF80" placeholder="0" min="0">
         </div>
         <div class="form-group">
-          <label class="form-label">F 115</label>
+          <label class="form-label">F 115 <span class="required">*</span></label>
           <input type="number" id="flexF115" placeholder="0" min="0">
         </div>
         <div class="form-group">
-          <label class="form-label">F 175</label>
+          <label class="form-label">F 175 <span class="required">*</span></label>
           <input type="number" id="flexF175" placeholder="0" min="0">
         </div>
         <div class="form-group">
-          <label class="form-label">F 345</label>
+          <label class="form-label">F 345 <span class="required">*</span></label>
           <input type="number" id="flexF345" placeholder="0" min="0">
         </div>
       </div>
@@ -187,23 +188,23 @@
       <div class="form-section-title">🎯 Other</div>
       <div class="form-grid form-grid-3col">
         <div class="form-group">
-          <label class="form-label">Tor</label>
+          <label class="form-label">Tor <span class="required">*</span></label>
           <input type="number" id="flexTor" placeholder="0" min="0">
         </div>
         <div class="form-group">
-          <label class="form-label">MNP</label>
+          <label class="form-label">MNP <span class="required">*</span></label>
           <input type="number" id="flexMnp" placeholder="0" min="0">
         </div>
         <div class="form-group">
-          <label class="form-label">VMT</label>
+          <label class="form-label">VMT <span class="required">*</span></label>
           <input type="number" id="flexVmt" placeholder="0" min="0">
         </div>
         <div class="form-group">
-          <label class="form-label">RED</label>
+          <label class="form-label">RED <span class="required">*</span></label>
           <input type="number" id="flexRed" placeholder="0" min="0">
         </div>
         <div class="form-group">
-          <label class="form-label">ADSL</label>
+          <label class="form-label">ADSL <span class="required">*</span></label>
           <input type="number" id="flexAdsl" placeholder="0" min="0">
         </div>
       </div>
@@ -213,7 +214,7 @@
       <div class="form-section-title">📊 CR%</div>
       <div class="form-grid form-grid-1col">
         <div class="form-group">
-          <label class="form-label">CR%</label>
+          <label class="form-label">CR% <span class="required">*</span></label>
           <input type="number" id="flexCr" placeholder="0" min="0" max="100">
         </div>
       </div>
