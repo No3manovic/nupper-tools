@@ -183,13 +183,12 @@
         r.mnp = Math.floor(Math.random() * 10);
         r.vmt = 0;
         r.red = Math.floor(Math.random() * 2);
-        r.ep = 0;
         r.adsl = 0;
       });
     }
 
     // Calculate totals
-    let totCV_T = 0, totCV_S = 0, totPre = 0, totF52 = 0, totF80 = 0, totF115 = 0, totF175 = 0, totF345 = 0, totTor = 0, totMNP = 0, totVMT = 0, totRED = 0, totEP = 0, totADSL = 0;
+    let totCV_T = 0, totCV_S = 0, totPre = 0, totF52 = 0, totF80 = 0, totF115 = 0, totF175 = 0, totF345 = 0, totTor = 0, totMNP = 0, totVMT = 0, totRED = 0, totADSL = 0;
     const rows = STORES.map(storeName => {
       const row = byStore[storeName] || {
         store_name: storeName,
@@ -225,7 +224,6 @@
       totMNP += row.mnp || 0;
       totVMT += row.vmt || 0;
       totRED += row.red || 0;
-      totEP += row.ep || 0;
       totADSL += row.adsl || 0;
 
       return row;
@@ -259,7 +257,6 @@
               <th>MNP</th>
               <th>VMT</th>
               <th>RED</th>
-              <th>EP</th>
               <th>ADSL</th>
             </tr>
             <tr>
@@ -291,7 +288,6 @@
           <td class="num">${row.mnp || 0}</td>
           <td class="num">${row.vmt || 0}</td>
           <td class="num">${row.red || 0}</td>
-          <td class="num">${row.ep || 0}</td>
           <td class="num">${row.adsl || 0}</td>
         </tr>
       `;
@@ -316,7 +312,6 @@
               <td class="num">${totMNP}</td>
               <td class="num">${totVMT}</td>
               <td class="num">${totRED}</td>
-              <td class="num">${totEP}</td>
               <td class="num">${totADSL}</td>
             </tr>
           </tfoot>
