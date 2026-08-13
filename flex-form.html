@@ -204,10 +204,6 @@
           <input type="number" id="flexRed" placeholder="0" min="0">
         </div>
         <div class="form-group">
-          <label class="form-label">EP</label>
-          <input type="number" id="flexEp" placeholder="0" min="0">
-        </div>
-        <div class="form-group">
           <label class="form-label">ADSL</label>
           <input type="number" id="flexAdsl" placeholder="0" min="0">
         </div>
@@ -331,7 +327,6 @@
       mnp: parseInt(document.getElementById('flexMnp').value) || 0,
       vmt: parseInt(document.getElementById('flexVmt').value) || 0,
       red: parseInt(document.getElementById('flexRed').value) || 0,
-      ep: parseInt(document.getElementById('flexEp').value) || 0,
       adsl: parseInt(document.getElementById('flexAdsl').value) || 0
     };
 
@@ -389,7 +384,6 @@
     document.getElementById('flexMnp').value = '';
     document.getElementById('flexVmt').value = '';
     document.getElementById('flexRed').value = '';
-    document.getElementById('flexEp').value = '';
     document.getElementById('flexAdsl').value = '';
     document.getElementById('cvPercent').textContent = '0.00%';
     document.getElementById('alertContainer').innerHTML = '';
