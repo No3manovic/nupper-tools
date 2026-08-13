@@ -534,6 +534,12 @@
     <button class="modal-close" onclick="closeScreenshotModal()">✕</button>
   </div>
 
+  <!-- Date -->
+  <div class="modal-field">
+    <label>Date</label>
+    <input type="date" id="ss_date" style="width:100%">
+  </div>
+
   <!-- Shift filter -->
   <div class="modal-field">
     <label>Shift(s)</label>
@@ -1331,6 +1337,12 @@ function closeExportOptionsModal() {
 
 async function openScreenshotModal() {
   closeExportOptionsModal();
+  
+  // Set today's date default
+  const today = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('ss_date').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+  
   document.getElementById('screenshotOverlay').style.display = 'block';
   document.getElementById('screenshotModal').style.display = 'block';
   document.getElementById('screenshotError').classList.remove('show');
@@ -1379,6 +1391,7 @@ function getSelectedSSStorees() {
 }
 
 async function captureScreenshot() {
+  const dateStr = document.getElementById('ss_date').value;
   const shifts = [];
   if (document.getElementById('ss_shift_am').checked) shifts.push('AM');
   if (document.getElementById('ss_shift_pm').checked) shifts.push('PM');
@@ -1388,6 +1401,7 @@ async function captureScreenshot() {
   
   errEl.classList.remove('show');
   
+  if (!dateStr) { errEl.textContent = '⚠️ Please select a date.'; errEl.classList.add('show'); return; }
   if (shifts.length === 0) { errEl.textContent = '⚠️ Please select at least one shift.'; errEl.classList.add('show'); return; }
   if (stores.length === 0) { errEl.textContent = '⚠️ Please select at least one store.'; errEl.classList.add('show'); return; }
 
@@ -1396,11 +1410,6 @@ async function captureScreenshot() {
   btn.textContent = '⏳ Capturing...';
 
   try {
-    // Get today's date
-    const today = new Date();
-    const pad = n => String(n).padStart(2,'0');
-    const dateStr = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
-
     // Load all reports for selected date
     const { data: allReports } = await sb
       .from('health_check')
@@ -1408,7 +1417,7 @@ async function captureScreenshot() {
       .eq('date', dateStr);
 
     if (!allReports || allReports.length === 0) {
-      errEl.textContent = '⚠️ No reports found for today.';
+      errEl.textContent = '⚠️ No reports found for ' + dateStr;
       errEl.classList.add('show');
       btn.disabled = false;
       btn.textContent = '📸 Capture Screenshot';
