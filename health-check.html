@@ -1545,7 +1545,7 @@ async function captureScreenshot() {
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:17px">${totalLines}</td>
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:17px">${totalNid}</td>
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:17px">${multipleNid}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalMultiple}%</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px;background:${totalMultiple <= 10 ? '#4CAF50' : '#FF5252'};color:#fff;font-weight:700">${totalMultiple}%</td>
         </tr>
       `;
     });
@@ -1568,7 +1568,7 @@ async function captureScreenshot() {
         <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumLines}</td>
         <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumNid}</td>
         <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumMultipleNid}</td>
-        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${totalMultiplePercent}%</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px;background:${totalMultiplePercent <= 10 ? '#4CAF50' : '#FF5252'};color:#fff;font-weight:700">${totalMultiplePercent}%</td>
       </tr>
     `;
 
