@@ -1479,6 +1479,7 @@ async function captureScreenshot() {
               <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">10 Lines</th>
               <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">#Lines</th>
               <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">#NID</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">#Multiple NID</th>
               <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">Multiple%</th>
             </tr>
           </thead>
@@ -1507,6 +1508,8 @@ async function captureScreenshot() {
         totalNid += r.total_nid || 0;
       });
 
+      // Multiple NID = NIDs مع أكثر من line واحد
+      const multipleNid = totalL2 + totalL3 + totalL4 + totalL5 + totalL6 + totalL7 + totalL8 + totalL9 + totalL10;
       const totalMultiple = totalLines > 0 && totalNid > 0 ? ((totalNid / totalLines) * 100).toFixed(2) : '0.00';
 
       tableHTML += `
@@ -1524,6 +1527,7 @@ async function captureScreenshot() {
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL10}</td>
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:15px">${totalLines}</td>
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:15px">${totalNid}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:15px">${multipleNid}</td>
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center">
             <span style="display:inline-block;padding:4px 8px;border-radius:4px;background:${totalMultiple >= 100 ? '#2e7d32' : totalMultiple >= 90 ? '#FFD700' : '#c62828'};color:${totalMultiple >= 100 || totalMultiple < 90 ? '#fff' : '#000'};font-weight:700;font-size:14px">${totalMultiple}%</span>
           </td>
