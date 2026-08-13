@@ -1439,7 +1439,7 @@ async function captureScreenshot() {
 
     // Create container for screenshot
     const container = document.createElement('div');
-    container.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1200px;background:#fff;padding:0';
+    container.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1400px;background:#fff;padding:0';
     container.innerHTML = '';
 
     // Parse date for display
@@ -1448,8 +1448,8 @@ async function captureScreenshot() {
 
     // Add date header once
     container.innerHTML += `
-      <div style="padding:20px;text-align:center;border-bottom:2px solid #1565C0">
-        <div style="font-size:18px;font-weight:700;color:#1565C0">${dateDisplay}</div>
+      <div style="padding:24px;text-align:center;border-bottom:3px solid #1565C0">
+        <div style="font-size:20px;font-weight:700;color:#1565C0">${dateDisplay}</div>
       </div>
     `;
 
@@ -1460,13 +1460,66 @@ async function captureScreenshot() {
       byStore[r.store].push(r);
     });
 
-    // Create sections for each store (without date header)
+    // Build one big table
+    let tableHTML = `
+      <div style="padding:24px">
+        <table style="width:100%;border-collapse:collapse;font-size:16px;font-family:'Arial',sans-serif">
+          <thead>
+            <tr style="background:#1565C0;color:#fff">
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">Store</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">1 Line</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">2 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">3 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">4+ Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">#Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">#NID</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">Multiple%</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    // Add store rows
     Object.keys(byStore).sort().forEach(storeName => {
       const storeReports = byStore[storeName];
-      const html = createStoreReportHTML(storeName, storeReports);
-      container.innerHTML += html;
+      
+      // Sum all reports for this store
+      let totalL1 = 0, totalL2 = 0, totalL3 = 0, totalL4plus = 0, totalLines = 0, totalNid = 0;
+      
+      storeReports.forEach(r => {
+        totalL1 += r.nid_1 || 0;
+        totalL2 += r.nid_2 || 0;
+        totalL3 += r.nid_3 || 0;
+        totalL4plus += (r.nid_4 || 0) + (r.nid_5 || 0) + (r.nid_6 || 0) + (r.nid_7 || 0) + (r.nid_8 || 0) + (r.nid_9 || 0) + (r.nid_10 || 0);
+        totalLines += r.total_lines || 0;
+        totalNid += r.total_nid || 0;
+      });
+
+      const totalMultiple = totalLines > 0 && totalNid > 0 ? ((totalNid / totalLines) * 100).toFixed(2) : '0.00';
+
+      tableHTML += `
+        <tr style="background:#fff;color:#212121;border-bottom:1px solid #ddd">
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:600;font-size:15px">${storeName}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL1}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL2}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL3}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL4plus}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:15px">${totalLines}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:15px">${totalNid}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center">
+            <span style="display:inline-block;padding:4px 8px;border-radius:4px;background:${totalMultiple >= 100 ? '#2e7d32' : totalMultiple >= 90 ? '#FFD700' : '#c62828'};color:${totalMultiple >= 100 || totalMultiple < 90 ? '#fff' : '#000'};font-weight:700;font-size:14px">${totalMultiple}%</span>
+          </td>
+        </tr>
+      `;
     });
 
+    tableHTML += `
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    container.innerHTML += tableHTML;
     document.body.appendChild(container);
 
     // Capture screenshot
@@ -1498,57 +1551,6 @@ async function captureScreenshot() {
     btn.disabled = false;
     btn.textContent = '📸 Capture Screenshot';
   }
-}
-
-function createStoreReportHTML(storeName, reports) {
-  // Sum all reports for this store
-  let totalL1 = 0, totalL2 = 0, totalL3 = 0, totalL4plus = 0, totalLines = 0, totalNid = 0;
-  
-  reports.forEach(r => {
-    totalL1 += r.nid_1 || 0;
-    totalL2 += r.nid_2 || 0;
-    totalL3 += r.nid_3 || 0;
-    totalL4plus += (r.nid_4 || 0) + (r.nid_5 || 0) + (r.nid_6 || 0) + (r.nid_7 || 0) + (r.nid_8 || 0) + (r.nid_9 || 0) + (r.nid_10 || 0);
-    totalLines += r.total_lines || 0;
-    totalNid += r.total_nid || 0;
-  });
-
-  const totalMultiple = totalLines > 0 && totalNid > 0 ? ((totalNid / totalLines) * 100).toFixed(2) : '0.00';
-
-  let html = `
-    <div style="padding:20px;border-bottom:2px solid #ddd;page-break-inside:avoid">
-      <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:16px;color:#000">${storeName}</div>
-      
-      <table style="width:100%;border-collapse:collapse;font-size:12px;font-family:'Arial',sans-serif">
-        <thead>
-          <tr style="background:#1565C0;color:#fff">
-            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">1 Line</th>
-            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">2 Lines</th>
-            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">3 Lines</th>
-            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">4+ Lines</th>
-            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">#Lines</th>
-            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">#NID</th>
-            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">Multiple%</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr style="background:#fff;color:#212121">
-            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${totalL1}</td>
-            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${totalL2}</td>
-            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${totalL3}</td>
-            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${totalL4plus}</td>
-            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:700">${totalLines}</td>
-            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:700">${totalNid}</td>
-            <td style="padding:8px;border:1px solid #bbdefb;text-align:center">
-              <span style="display:inline-block;padding:2px 6px;border-radius:4px;background:${totalMultiple >= 100 ? '#2e7d32' : totalMultiple >= 90 ? '#FFD700' : '#c62828'};color:${totalMultiple >= 100 || totalMultiple < 90 ? '#fff' : '#000'};font-weight:700;font-size:11px">${totalMultiple}%</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  `;
-  
-  return html;
 }
 
 async function openExportModal() {
