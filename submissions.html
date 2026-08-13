@@ -552,7 +552,8 @@
   }
 
   async function loadFlexReport() {
-    const date = document.getElementById('flexReportDate').value;
+    const dateEl = document.getElementById('flexReportDate');
+    const date = dateEl?.value;
     if (!date) { showToast('⚠️ Please select a date'); return; }
 
     const { data: flexData } = await sb.from('flex_data').select('*').eq('date', date).order('store_name');
@@ -588,7 +589,6 @@
     loadFlexReport();
   }
 
-  const today = new Date();
   document.getElementById('flexReportDate').value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
 
 </script>
