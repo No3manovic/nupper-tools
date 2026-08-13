@@ -378,31 +378,33 @@
       cr: parseInt(document.getElementById('flexCr').value) || 0
     };
 
-    // Check if data exists for this store and date
-    const { data: existing } = await sb.from('flex_data')
-      .select('id')
-      .eq('date', date)
-      .eq('store_name', store);
+    // Check if data exists for this store and date (skip if editing existing record)
+    if (!window.editingFlexDataId) {
+      const { data: existing } = await sb.from('flex_data')
+        .select('id')
+        .eq('date', date)
+        .eq('store_name', store);
 
-    if (existing && existing.length > 0) {
-      // Data exists - show warning with Edit button
-      const container = document.getElementById('alertContainer');
-      container.innerHTML = '';
-      const alertMsg = document.createElement('div');
-      alertMsg.className = 'alert alert-info';
-      alertMsg.innerHTML = `📋 Report data for ${store} already exist`;
-      
-      const editBtn = document.createElement('button');
-      editBtn.className = 'btn btn-primary';
-      editBtn.style.marginLeft = '12px';
-      editBtn.style.padding = '8px 16px';
-      editBtn.style.fontSize = '12px';
-      editBtn.textContent = '✏️ Edit';
-      editBtn.onclick = () => loadExistingData(existing[0].id);
-      
-      alertMsg.appendChild(editBtn);
-      container.appendChild(alertMsg);
-      return;
+      if (existing && existing.length > 0) {
+        // Data exists - show warning with Edit button
+        const container = document.getElementById('alertContainer');
+        container.innerHTML = '';
+        const alertMsg = document.createElement('div');
+        alertMsg.className = 'alert alert-info';
+        alertMsg.innerHTML = `📋 Report data for ${store} already exist`;
+        
+        const editBtn = document.createElement('button');
+        editBtn.className = 'btn btn-primary';
+        editBtn.style.marginLeft = '12px';
+        editBtn.style.padding = '8px 16px';
+        editBtn.style.fontSize = '12px';
+        editBtn.textContent = '✏️ Edit';
+        editBtn.onclick = () => loadExistingData(existing[0].id);
+        
+        alertMsg.appendChild(editBtn);
+        container.appendChild(alertMsg);
+        return;
+      }
     }
 
     const submitBtn = document.querySelector('.btn-primary');
