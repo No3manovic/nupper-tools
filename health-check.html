@@ -1412,7 +1412,7 @@ async function captureScreenshot() {
   try {
     // Load all reports for selected date
     const { data: allReports } = await sb
-      .from('health_check')
+      .from('health_check_reports')
       .select('*')
       .eq('date', dateStr);
 
