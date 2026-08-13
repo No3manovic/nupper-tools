@@ -1426,7 +1426,7 @@ async function captureScreenshot() {
 
     // Filter reports by shift and store
     const filteredReports = allReports.filter(r => 
-      shifts.includes(r.shift || 'AM') && stores.includes(r.store)
+      shifts.includes(r.shift) && stores.includes(r.store)
     );
 
     if (filteredReports.length === 0) {
@@ -1442,6 +1442,17 @@ async function captureScreenshot() {
     container.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1200px;background:#fff;padding:0';
     container.innerHTML = '';
 
+    // Parse date for display
+    const dateObj = new Date(dateStr + 'T00:00:00');
+    const dateDisplay = dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+
+    // Add date header once
+    container.innerHTML += `
+      <div style="padding:20px;text-align:center;border-bottom:2px solid #1565C0">
+        <div style="font-size:18px;font-weight:700;color:#1565C0">${dateDisplay}</div>
+      </div>
+    `;
+
     // Group reports by store
     const byStore = {};
     filteredReports.forEach(r => {
@@ -1449,10 +1460,10 @@ async function captureScreenshot() {
       byStore[r.store].push(r);
     });
 
-    // Create sections for each store
+    // Create sections for each store (without date header)
     Object.keys(byStore).sort().forEach(storeName => {
       const storeReports = byStore[storeName];
-      const html = createStoreReportHTML(storeName, storeReports, dateStr);
+      const html = createStoreReportHTML(storeName, storeReports);
       container.innerHTML += html;
     });
 
@@ -1489,29 +1500,23 @@ async function captureScreenshot() {
   }
 }
 
-function createStoreReportHTML(storeName, reports, dateStr) {
-  // Parse date for display
-  const dateObj = new Date(dateStr + 'T00:00:00');
-  const dateDisplay = dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-
+function createStoreReportHTML(storeName, reports) {
   // Sum all reports for this store
-  let totalL1 = 0, totalL2 = 0, totalL3 = 0, totalL4plus = 0, totalNid = 0;
+  let totalL1 = 0, totalL2 = 0, totalL3 = 0, totalL4plus = 0, totalLines = 0, totalNid = 0;
+  
   reports.forEach(r => {
-    totalL1 += r.l1 || 0;
-    totalL2 += r.l2 || 0;
-    totalL3 += r.l3 || 0;
-    totalL4plus += r.l4plus || 0;
-    totalNid += r.nid || 0;
+    totalL1 += r.nid_1 || 0;
+    totalL2 += r.nid_2 || 0;
+    totalL3 += r.nid_3 || 0;
+    totalL4plus += (r.nid_4 || 0) + (r.nid_5 || 0) + (r.nid_6 || 0) + (r.nid_7 || 0) + (r.nid_8 || 0) + (r.nid_9 || 0) + (r.nid_10 || 0);
+    totalLines += r.total_lines || 0;
+    totalNid += r.total_nid || 0;
   });
 
-  const totalLines = totalL1 + totalL2 + totalL3 + totalL4plus;
   const totalMultiple = totalLines > 0 && totalNid > 0 ? ((totalNid / totalLines) * 100).toFixed(2) : '0.00';
 
   let html = `
     <div style="padding:20px;border-bottom:2px solid #ddd;page-break-inside:avoid">
-      <div style="text-align:center;margin-bottom:20px;border-bottom:2px solid #1565C0;padding-bottom:12px">
-        <div style="font-size:16px;font-weight:700;color:#1565C0">${dateDisplay}</div>
-      </div>
       <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:16px;color:#000">${storeName}</div>
       
       <table style="width:100%;border-collapse:collapse;font-size:12px;font-family:'Arial',sans-serif">
