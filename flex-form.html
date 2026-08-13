@@ -69,6 +69,10 @@
 
     .btn-group { display: flex; gap: 12px; margin-top: 20px; }
 
+    .validation-message { margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: 13px; display: none; border-left: 3px solid var(--red); }
+    .validation-message.show { display: block; }
+    .validation-message.error { background: rgba(255,68,68,0.1); color: var(--red); border-left-color: var(--red); }
+
     .alert { padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
     .alert-success { background: rgba(61,214,140,0.1); border: 1px solid rgba(61,214,140,0.2); color: var(--green); }
     .alert-error { background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.2); color: var(--red); }
@@ -216,6 +220,8 @@
       </button>
       <button class="btn btn-secondary" onclick="resetForm()">Clear Form</button>
     </div>
+    
+    <div id="validationMessage" class="validation-message error"></div>
   </div>
 </div>
 
@@ -267,6 +273,17 @@
     }
   }
 
+  function showValidationError(message) {
+    const validationMsg = document.getElementById('validationMessage');
+    validationMsg.textContent = message;
+    validationMsg.classList.add('show');
+  }
+
+  function hideValidationError() {
+    const validationMsg = document.getElementById('validationMessage');
+    validationMsg.classList.remove('show');
+  }
+
   async function submitForm() {
     const date = document.getElementById('flexDate').value;
     const store = document.getElementById('storeLockedName').textContent;
@@ -292,9 +309,11 @@
     const flexTotal = flexPre + flexF52 + flexF80 + flexF115 + flexF175 + flexF345 + flexTor;
     
     if (flexTotal !== cvSuccess) {
-      showAlert('error', `❌ Mismatch: Flex + Tor (${flexTotal}) ≠ CV Sales (${cvSuccess}). Please review your data.`);
+      showValidationError(`❌ Mismatch: Flex + Tor (${flexTotal}) ≠ CV Sales (${cvSuccess}). Please review your data.`);
       return;
     }
+
+    hideValidationError();
 
     const data = {
       date,
@@ -344,6 +363,7 @@
       if (result.error) {
         showAlert('error', '❌ Error: ' + result.error.message);
       } else {
+        hideValidationError();
         showAlert('success', '✅ Data saved successfully');
         setTimeout(() => resetForm(), 1500);
       }
@@ -373,6 +393,7 @@
     document.getElementById('flexAdsl').value = '';
     document.getElementById('cvPercent').textContent = '0.00%';
     document.getElementById('alertContainer').innerHTML = '';
+    hideValidationError();
   }
 </script>
 
