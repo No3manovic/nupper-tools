@@ -74,7 +74,7 @@
     .validation-message.show { display: block; }
     .validation-message.error { background: rgba(255,68,68,0.1); color: var(--red); border-left-color: var(--red); }
 
-    .alert { padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
+    .alert { padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-top: 16px; }
     .alert-success { background: rgba(61,214,140,0.1); border: 1px solid rgba(61,214,140,0.2); color: var(--green); }
     .alert-error { background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.2); color: var(--red); }
     .alert-info { background: rgba(26,86,219,0.1); border: 1px solid rgba(26,86,219,0.2); color: #7bb3ff; }
@@ -116,8 +116,6 @@
   </div>
 
   <div class="content">
-    <div id="alertContainer"></div>
-
     <div class="form-section">
       <div class="form-section-title">📅 Basic Information</div>
       <div class="form-grid form-grid-2col">
@@ -229,6 +227,7 @@
     </div>
     
     <div id="validationMessage" class="validation-message error"></div>
+    <div id="alertContainer"></div>
   </div>
 </div>
 
@@ -342,18 +341,28 @@
       cr: parseInt(document.getElementById('flexCr').value) || 0
     };
 
+    // Check if data exists for this store and date
+    const { data: existing } = await sb.from('flex_data')
+      .select('id')
+      .eq('date', date)
+      .eq('store_name', store);
+
+    if (existing && existing.length > 0) {
+      // Data exists - show warning with Edit button
+      const alertMsg = document.createElement('div');
+      alertMsg.className = 'alert alert-info';
+      alertMsg.innerHTML = `⚠️ Data already exists for ${store} on ${date}. <button class="btn btn-secondary" style="margin-left:8px;" onclick="window.location.href='submissions.html#flex-report&date=${date}'">Go to Flex Report</button>`;
+      document.getElementById('alertContainer').innerHTML = '';
+      document.getElementById('alertContainer').appendChild(alertMsg);
+      return;
+    }
+
     const submitBtn = document.querySelector('.btn-primary');
     const submitText = document.getElementById('submitBtnText');
     submitBtn.disabled = true;
     submitText.innerHTML = '<span class="spinner"></span> Saving...';
 
     try {
-      // Check if record exists
-      const { data: existing } = await sb.from('flex_data')
-        .select('id')
-        .eq('date', date)
-        .eq('store_name', store);
-
       let result;
       if (existing && existing.length > 0) {
         // Update
