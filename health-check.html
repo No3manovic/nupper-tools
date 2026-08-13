@@ -1470,7 +1470,13 @@ async function captureScreenshot() {
               <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">1 Line</th>
               <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">2 Lines</th>
               <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">3 Lines</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">4+ Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">4 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">5 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">6 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">7 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">8 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">9 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">10 Lines</th>
               <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">#Lines</th>
               <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">#NID</th>
               <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">Multiple%</th>
@@ -1483,14 +1489,20 @@ async function captureScreenshot() {
     Object.keys(byStore).sort().forEach(storeName => {
       const storeReports = byStore[storeName];
       
-      // Sum all reports for this store
-      let totalL1 = 0, totalL2 = 0, totalL3 = 0, totalL4plus = 0, totalLines = 0, totalNid = 0;
+      // Sum all reports for this store - keep separate columns for 4-10
+      let totalL1 = 0, totalL2 = 0, totalL3 = 0, totalL4 = 0, totalL5 = 0, totalL6 = 0, totalL7 = 0, totalL8 = 0, totalL9 = 0, totalL10 = 0, totalLines = 0, totalNid = 0;
       
       storeReports.forEach(r => {
         totalL1 += r.nid_1 || 0;
         totalL2 += r.nid_2 || 0;
         totalL3 += r.nid_3 || 0;
-        totalL4plus += (r.nid_4 || 0) + (r.nid_5 || 0) + (r.nid_6 || 0) + (r.nid_7 || 0) + (r.nid_8 || 0) + (r.nid_9 || 0) + (r.nid_10 || 0);
+        totalL4 += r.nid_4 || 0;
+        totalL5 += r.nid_5 || 0;
+        totalL6 += r.nid_6 || 0;
+        totalL7 += r.nid_7 || 0;
+        totalL8 += r.nid_8 || 0;
+        totalL9 += r.nid_9 || 0;
+        totalL10 += r.nid_10 || 0;
         totalLines += r.total_lines || 0;
         totalNid += r.total_nid || 0;
       });
@@ -1503,7 +1515,13 @@ async function captureScreenshot() {
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL1}</td>
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL2}</td>
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL3}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL4plus}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL4}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL5}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL6}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL7}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL8}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL9}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL10}</td>
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:15px">${totalLines}</td>
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:15px">${totalNid}</td>
           <td style="padding:12px;border:1px solid #bbdefb;text-align:center">
