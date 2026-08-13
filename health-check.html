@@ -1490,67 +1490,59 @@ async function captureScreenshot() {
 }
 
 function createStoreReportHTML(storeName, reports, dateStr) {
-  // Group by shift
-  const byShift = {};
+  // Parse date for display
+  const dateObj = new Date(dateStr + 'T00:00:00');
+  const dateDisplay = dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+
+  // Sum all reports for this store
+  let totalL1 = 0, totalL2 = 0, totalL3 = 0, totalL4plus = 0, totalNid = 0;
   reports.forEach(r => {
-    const shift = r.shift || 'AM';
-    if (!byShift[shift]) byShift[shift] = [];
-    byShift[shift].push(r);
+    totalL1 += r.l1 || 0;
+    totalL2 += r.l2 || 0;
+    totalL3 += r.l3 || 0;
+    totalL4plus += r.l4plus || 0;
+    totalNid += r.nid || 0;
   });
+
+  const totalLines = totalL1 + totalL2 + totalL3 + totalL4plus;
+  const totalMultiple = totalLines > 0 && totalNid > 0 ? ((totalNid / totalLines) * 100).toFixed(2) : '0.00';
 
   let html = `
     <div style="padding:20px;border-bottom:2px solid #ddd;page-break-inside:avoid">
-      <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:16px;color:#000">${storeName}</div>
-  `;
-
-  Object.keys(byShift).sort().forEach(shift => {
-    const shiftReports = byShift[shift];
-    html += `
-      <div style="margin-bottom:16px">
-        <div style="font-size:12px;color:#666;margin-bottom:8px;font-weight:600">Shift: ${shift}</div>
-        <table style="width:100%;border-collapse:collapse;font-size:12px;font-family:'Arial',sans-serif">
-          <thead>
-            <tr style="background:#1565C0;color:#fff">
-              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">1 Line</th>
-              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">2 Lines</th>
-              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">3 Lines</th>
-              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">4+ Lines</th>
-              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">#Lines</th>
-              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">#NID</th>
-              <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">Multiple%</th>
-            </tr>
-          </thead>
-          <tbody>
-    `;
-
-    shiftReports.forEach(r => {
-      const lines = (r.l1||0) + (r.l2||0) + (r.l3||0) + (r.l4plus||0);
-      const nid = r.nid || 0;
-      const multiple = lines > 0 && nid > 0 ? ((nid / lines) * 100).toFixed(2) : '0.00';
-      
-      html += `
-        <tr style="background:#fff;color:#212121">
-          <td style="padding:8px;border:1px solid #bbdefb;text-align:center">${r.l1||0}</td>
-          <td style="padding:8px;border:1px solid #bbdefb;text-align:center">${r.l2||0}</td>
-          <td style="padding:8px;border:1px solid #bbdefb;text-align:center">${r.l3||0}</td>
-          <td style="padding:8px;border:1px solid #bbdefb;text-align:center">${r.l4plus||0}</td>
-          <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${lines}</td>
-          <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${nid}</td>
-          <td style="padding:8px;border:1px solid #bbdefb;text-align:center">
-            <span style="display:inline-block;padding:2px 6px;border-radius:4px;background:${multiple >= 100 ? '#2e7d32' : multiple >= 90 ? '#FFD700' : '#c62828'};color:${multiple >= 100 || multiple < 90 ? '#fff' : '#000'};font-weight:700;font-size:11px">${multiple}%</span>
-          </td>
-        </tr>
-      `;
-    });
-
-    html += `
-          </tbody>
-        </table>
+      <div style="text-align:center;margin-bottom:20px;border-bottom:2px solid #1565C0;padding-bottom:12px">
+        <div style="font-size:16px;font-weight:700;color:#1565C0">${dateDisplay}</div>
       </div>
-    `;
-  });
-
-  html += `</div>`;
+      <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:16px;color:#000">${storeName}</div>
+      
+      <table style="width:100%;border-collapse:collapse;font-size:12px;font-family:'Arial',sans-serif">
+        <thead>
+          <tr style="background:#1565C0;color:#fff">
+            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">1 Line</th>
+            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">2 Lines</th>
+            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">3 Lines</th>
+            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">4+ Lines</th>
+            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">#Lines</th>
+            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">#NID</th>
+            <th style="padding:8px;border:1px solid #1565C0;text-align:center;font-weight:700">Multiple%</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:#fff;color:#212121">
+            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${totalL1}</td>
+            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${totalL2}</td>
+            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${totalL3}</td>
+            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:600">${totalL4plus}</td>
+            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:700">${totalLines}</td>
+            <td style="padding:8px;border:1px solid #bbdefb;text-align:center;font-weight:700">${totalNid}</td>
+            <td style="padding:8px;border:1px solid #bbdefb;text-align:center">
+              <span style="display:inline-block;padding:2px 6px;border-radius:4px;background:${totalMultiple >= 100 ? '#2e7d32' : totalMultiple >= 90 ? '#FFD700' : '#c62828'};color:${totalMultiple >= 100 || totalMultiple < 90 ? '#fff' : '#000'};font-weight:700;font-size:11px">${totalMultiple}%</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+  
   return html;
 }
 
