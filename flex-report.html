@@ -57,7 +57,7 @@
     thead tr th { background: var(--header-bg); color: #fff; padding: 8px 4px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
 
     tbody tr td { padding: 8px 4px; text-align: center; border: 1px solid rgba(255,255,255,0.06); font-size: 12px; background: var(--surface2); }
-    tbody tr td:first-child { font-weight: 600; color: var(--text); background: var(--surface); text-align: left; padding-left: 12px; }
+    tbody tr td:first-child { font-weight: 600; color: var(--text); background: var(--surface); text-align: center; padding-left: 12px; }
     tbody tr:hover td { background: rgba(255,255,255,0.03); }
     tbody tr:hover td:first-child { background: rgba(255,255,255,0.04); }
 
@@ -205,8 +205,8 @@
         mnp: 0,
         vmt: 0,
         red: 0,
-        ep: 0,
-        adsl: 0
+        adsl: 0,
+        cr: 0
       };
 
       const pct = row.consumer_voice_t > 0 ? (row.consumer_voice_s / row.consumer_voice_t) * 100 : 0;
@@ -258,6 +258,7 @@
               <th>VMT</th>
               <th>RED</th>
               <th>ADSL</th>
+              <th>CR%</th>
             </tr>
             <tr>
               <th></th>
@@ -289,6 +290,7 @@
           <td class="num">${row.vmt || 0}</td>
           <td class="num">${row.red || 0}</td>
           <td class="num">${row.adsl || 0}</td>
+          <td>${pctCell(row.cr || 0)}</td>
         </tr>
       `;
     });
@@ -313,6 +315,7 @@
               <td class="num">${totVMT}</td>
               <td class="num">${totRED}</td>
               <td class="num">${totADSL}</td>
+              <td><span class="num-muted">—</span></td>
             </tr>
           </tfoot>
         </table>
