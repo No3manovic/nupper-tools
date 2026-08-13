@@ -1463,30 +1463,32 @@ async function captureScreenshot() {
     // Build one big table
     let tableHTML = `
       <div style="padding:24px">
-        <table style="width:100%;border-collapse:collapse;font-size:16px;font-family:'Arial',sans-serif">
+        <table style="width:100%;border-collapse:collapse;font-size:17px;font-family:'Arial',sans-serif">
           <thead>
             <tr style="background:#1565C0;color:#fff">
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">Store</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">1 Line</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">2 Lines</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">3 Lines</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">4 Lines</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">5 Lines</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">6 Lines</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">7 Lines</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">8 Lines</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">9 Lines</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">10 Lines</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">#Lines</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">#NID</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">#Multiple NID</th>
-              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:16px">Multiple%</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">Store</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">1 Line</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">2 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">3 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">4 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">5 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">6 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">7 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">8 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">9 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">10 Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">#Lines</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">#NID</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">#Multiple NID</th>
+              <th style="padding:12px;border:1px solid #1565C0;text-align:center;font-weight:700;font-size:18px">Multiple%</th>
             </tr>
           </thead>
           <tbody>
     `;
 
     // Add store rows
+    let sumL1 = 0, sumL2 = 0, sumL3 = 0, sumL4 = 0, sumL5 = 0, sumL6 = 0, sumL7 = 0, sumL8 = 0, sumL9 = 0, sumL10 = 0, sumLines = 0, sumNid = 0, sumMultipleNid = 0;
+
     Object.keys(byStore).sort().forEach(storeName => {
       const storeReports = byStore[storeName];
       
@@ -1510,30 +1512,65 @@ async function captureScreenshot() {
 
       // Multiple NID = NIDs مع أكثر من line واحد
       const multipleNid = totalL2 + totalL3 + totalL4 + totalL5 + totalL6 + totalL7 + totalL8 + totalL9 + totalL10;
-      const totalMultiple = totalLines > 0 && totalNid > 0 ? ((totalNid / totalLines) * 100).toFixed(2) : '0.00';
+      const totalMultiple = totalNid > 0 ? ((multipleNid / totalNid) * 100).toFixed(2) : '0.00';
+
+      // Add to totals
+      sumL1 += totalL1;
+      sumL2 += totalL2;
+      sumL3 += totalL3;
+      sumL4 += totalL4;
+      sumL5 += totalL5;
+      sumL6 += totalL6;
+      sumL7 += totalL7;
+      sumL8 += totalL8;
+      sumL9 += totalL9;
+      sumL10 += totalL10;
+      sumLines += totalLines;
+      sumNid += totalNid;
+      sumMultipleNid += multipleNid;
 
       tableHTML += `
         <tr style="background:#fff;color:#212121;border-bottom:1px solid #ddd">
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:600;font-size:15px">${storeName}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL1}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL2}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL3}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL4}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL5}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL6}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL7}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL8}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL9}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:15px">${totalL10}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:15px">${totalLines}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:15px">${totalNid}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:15px">${multipleNid}</td>
-          <td style="padding:12px;border:1px solid #bbdefb;text-align:center">
-            <span style="display:inline-block;padding:4px 8px;border-radius:4px;background:${totalMultiple >= 100 ? '#2e7d32' : totalMultiple >= 90 ? '#FFD700' : '#c62828'};color:${totalMultiple >= 100 || totalMultiple < 90 ? '#fff' : '#000'};font-weight:700;font-size:14px">${totalMultiple}%</span>
-          </td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:600;font-size:17px">${storeName}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalL1}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalL2}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalL3}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalL4}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalL5}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalL6}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalL7}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalL8}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalL9}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalL10}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:17px">${totalLines}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:17px">${totalNid}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-weight:700;font-size:17px">${multipleNid}</td>
+          <td style="padding:12px;border:1px solid #bbdefb;text-align:center;font-size:17px">${totalMultiple}%</td>
         </tr>
       `;
     });
+
+    // Add total row
+    const totalMultiplePercent = sumNid > 0 ? ((sumMultipleNid / sumNid) * 100).toFixed(2) : '0.00';
+    tableHTML += `
+      <tr style="background:#1565C0;color:#fff;font-weight:700">
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">TOTAL</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumL1}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumL2}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumL3}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumL4}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumL5}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumL6}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumL7}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumL8}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumL9}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumL10}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumLines}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumNid}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${sumMultipleNid}</td>
+        <td style="padding:12px;border:1px solid #1565C0;text-align:center;font-size:17px">${totalMultiplePercent}%</td>
+      </tr>
+    `;
 
     tableHTML += `
           </tbody>
