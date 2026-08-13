@@ -4,10 +4,9 @@
   <meta charset="UTF-8" />
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NU Tools · Flex Report</title>
+  <title>NU Tools · Flex Form</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="updater.js"></script>
   <script src="auth.js"></script>
   <style>
@@ -15,8 +14,7 @@
     :root {
       --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
       --border: rgba(255,255,255,0.07); --text: #f0f0f5; --muted: #5a5a7a;
-      --accent: #f7c34f; --green: #3dd68c; --yellow: #f7c34f; --red: #FF4444;
-      --blue: #1a56db; --header-bg: #1a3a6e;
+      --accent: #f7c34f; --green: #3dd68c; --red: #FF4444;
     }
     html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
     body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.015) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
@@ -24,65 +22,81 @@
     .main { position: relative; z-index: 1; margin-left: 200px; }
     @media (max-width: 768px) { .main { margin-left: 0; } }
 
-    .controls { padding: 16px 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
-    .ctrl-label { font-size: 12px; color: var(--muted); font-weight: 500; }
-    input[type="date"], select.ctrl-select {
+    .page-header { padding: 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .page-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--text); }
+    .page-desc { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .content { padding: 20px; max-width: 1200px; margin: 0 auto; }
+
+    .form-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .form-section-title { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .form-grid-1col { grid-template-columns: 1fr; }
+    .form-grid-2col { grid-template-columns: repeat(2, 1fr); }
+    .form-grid-3col { grid-template-columns: repeat(3, 1fr); }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select {
       background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
       color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
-      padding: 8px 12px; appearance: none; -webkit-appearance: none; cursor: pointer;
-      color-scheme: dark;
+      padding: 10px 12px; transition: all 0.2s;
     }
-    input[type="date"]:focus, select.ctrl-select:focus { outline: none; border-color: var(--accent); }
-    select.ctrl-select option { background: #1a1d27; }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    input[type="date"]:focus,
+    select:focus {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1);
+    }
+    input::placeholder { color: var(--muted); opacity: 0.5; }
+    select { appearance: none; -webkit-appearance: none; cursor: pointer; color-scheme: dark; background-image: url('data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 4L6 9L11 4" stroke="%235a5a7a" stroke-width="2" stroke-linecap="round"/></svg>'); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+    select option { background: #1a1d27; color: var(--text); }
 
-    .btn { padding: 8px 18px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; }
+    .store-locked { background: var(--surface2); border: 1px solid rgba(61,214,140,0.2); border-radius: 8px; padding: 10px 12px; font-size: 14px; color: var(--green); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .store-locked-icon { font-size: 14px; }
+    .locked-tag { font-size: 9px; color: var(--green); letter-spacing: 0.05em; margin-left: 4px; }
+
+    .btn { padding: 12px 24px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; }
     .btn-primary { background: linear-gradient(135deg, var(--accent), #d4a030); color: #0a0a0a; }
-    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
     .btn-secondary { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
-    .btn-secondary:hover { border-color: rgba(255,255,255,0.15); color: var(--text); }
-    .btn-share { background: var(--green); color: #0a0a0a; display: flex; align-items: center; gap: 6px; }
-    .btn-share:hover { opacity: 0.9; }
+    .btn-secondary:hover:not(:disabled) { border-color: rgba(255,255,255,0.15); color: var(--text); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    .table-container { padding: 20px; overflow-x: auto; }
-    .report-wrap { min-width: 1000px; }
+    .btn-group { display: flex; gap: 12px; margin-top: 20px; }
 
-    .table-title { background: var(--header-bg); color: #fff; text-align: center; padding: 10px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; border-radius: 8px 8px 0 0; border: 1px solid rgba(255,255,255,0.1); border-bottom: none; }
-    .date-row { background: #1e3a5f; color: #7bb3ff; text-align: center; padding: 8px 12px; font-size: 13px; font-weight: 600; border: 1px solid rgba(255,255,255,0.08); border-top: none; border-bottom: none; }
+    .validation-message { margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: 13px; display: none; border-left: 3px solid var(--red); }
+    .validation-message.show { display: block; }
+    .validation-message.error { background: rgba(255,68,68,0.1); color: var(--red); border-left-color: var(--red); }
 
-    table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: auto; }
-    col.col-store { width: 130px; }
-    col.col-data { width: 50px; }
-    col.col-pct { width: 50px; }
+    .alert { padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
+    .alert-success { background: rgba(61,214,140,0.1); border: 1px solid rgba(61,214,140,0.2); color: var(--green); }
+    .alert-error { background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.2); color: var(--red); }
+    .alert-info { background: rgba(26,86,219,0.1); border: 1px solid rgba(26,86,219,0.2); color: #7bb3ff; }
 
-    thead tr th { background: var(--header-bg); color: #fff; padding: 8px 4px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
+    .consumer-voice-calc { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; }
+    .calc-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 13px; }
+    .calc-label { color: var(--muted); }
+    .calc-value { font-weight: 700; color: var(--accent); }
 
-    tbody tr td { padding: 8px 4px; text-align: center; border: 1px solid rgba(255,255,255,0.06); font-size: 12px; background: var(--surface2); }
-    tbody tr td:first-child { font-weight: 600; color: var(--text); background: var(--surface); text-align: center; padding-left: 12px; }
-    tbody tr:hover td { background: rgba(255,255,255,0.03); }
-    tbody tr:hover td:first-child { background: rgba(255,255,255,0.04); }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    tfoot tr td { padding: 8px 4px; text-align: center; border: 1px solid rgba(255,255,255,0.1); font-size: 12px; font-weight: 700; background: var(--header-bg); color: #fff; }
-    tfoot tr td:first-child { text-align: left; padding-left: 12px; }
-
-    .pct-cell { padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; display: inline-block; min-width: 40px; text-align: center; }
-    .pct-green { background: #166534; color: #4ade80; }
-    .pct-yellow { background: #7a6a00; color: #ffd700; }
-    .pct-red { background: #7f1d1d; color: #f87171; }
-
-    .num { color: var(--text); }
-    .num-muted { color: var(--muted); }
-
-    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
-    .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
     .empty-text { font-size: 15px; }
 
-    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; }
-    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-
-    @media (max-width: 600px) {
-      .controls { gap: 8px; }
-      table { font-size: 11px; }
-      thead tr th { padding: 6px 2px; font-size: 9px; }
+    @media (max-width: 768px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid-2col { grid-template-columns: 1fr; }
+      .form-grid-3col { grid-template-columns: 1fr; }
+      .main { margin-left: 0; }
+      .btn-group { flex-direction: column; }
     }
   </style>
   <link rel="manifest" href="manifest.json">
@@ -96,28 +110,126 @@
 <body>
 
 <div class="main" id="mainApp">
-  <div class="controls">
-    <span class="ctrl-label">Date:</span>
-    <input type="date" id="ctrlDate">
-    <button class="btn btn-primary" onclick="loadReport()">Show</button>
-    <button class="btn btn-secondary" onclick="loadReport()">↻ Refresh</button>
-    <button class="btn btn-share" onclick="shareReport()" id="shareBtn" style="display:none">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-      Share
-    </button>
+  <div class="page-header">
+    <h1 class="page-title">📊 Flex Form</h1>
+    <p class="page-desc">Enter flexible area data by store</p>
   </div>
 
-  <div class="table-container">
-    <div id="reportContent">
-      <div class="empty-state">
-        <div class="empty-icon">📊</div>
-        <div class="empty-text">Select a date and click Show</div>
+  <div class="content">
+    <div class="form-section">
+      <div class="form-section-title">📅 Basic Information</div>
+      <div class="form-grid form-grid-2col">
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" id="flexDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Store <span class="locked-tag">🔒 AUTO</span></label>
+          <div class="store-locked">
+            <span class="store-locked-icon">✓</span>
+            <span id="storeLockedName">—</span>
+          </div>
+        </div>
       </div>
     </div>
+
+    <div class="form-section">
+      <div class="form-section-title">👥 Consumer Voice</div>
+      <div class="form-grid form-grid-2col">
+        <div class="form-group">
+          <label class="form-label">CV Target</label>
+          <input type="number" id="cvTarget" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">CV Sales</label>
+          <input type="number" id="cvSuccess" placeholder="0" min="0">
+        </div>
+      </div>
+      <div class="consumer-voice-calc">
+        <div class="calc-row">
+          <span class="calc-label">Percentage:</span>
+          <span class="calc-value" id="cvPercent">0.00%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">📱 Flex</div>
+      <div class="form-grid form-grid-3col">
+        <div class="form-group">
+          <label class="form-label">Pre</label>
+          <input type="number" id="flexPre" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">F 52</label>
+          <input type="number" id="flexF52" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">F 80</label>
+          <input type="number" id="flexF80" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">F 115</label>
+          <input type="number" id="flexF115" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">F 175</label>
+          <input type="number" id="flexF175" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">F 345</label>
+          <input type="number" id="flexF345" placeholder="0" min="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">🎯 Other</div>
+      <div class="form-grid form-grid-3col">
+        <div class="form-group">
+          <label class="form-label">Tor</label>
+          <input type="number" id="flexTor" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">MNP</label>
+          <input type="number" id="flexMnp" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">VMT</label>
+          <input type="number" id="flexVmt" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">RED</label>
+          <input type="number" id="flexRed" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">ADSL</label>
+          <input type="number" id="flexAdsl" placeholder="0" min="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">📊 CR%</div>
+      <div class="form-grid form-grid-1col">
+        <div class="form-group">
+          <label class="form-label">CR%</label>
+          <input type="number" id="flexCr" placeholder="0" min="0" max="100">
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="submitForm()">
+        <span id="submitBtnText">💾 Save Data</span>
+      </button>
+      <button class="btn btn-secondary" onclick="resetForm()">Clear Form</button>
+    </div>
+    
+    <div id="validationMessage" class="validation-message error"></div>
+    <div id="alertContainer"></div>
   </div>
 </div>
-
-<div class="toast" id="toast"></div>
 
 <script>
   let sb = null;
@@ -125,255 +237,179 @@
 
   const today = new Date();
   const pad = n => String(n).padStart(2,'0');
-  document.getElementById('ctrlDate').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+  document.getElementById('flexDate').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
 
   async function init() {
-    const auth = await RPMAuth.init('flex-report');
+    const auth = await RPMAuth.init('flex-form');
     if (!auth) return;
     sb = auth.sb;
-    window.isGuestMode = auth.isGuest;
-    RPMAuth.buildSidebar('flex-report');
-    const { data: storesData } = await sb.from('stores').select('name').order('name');
-    STORES = (storesData || []).map(s => s.name);
+    RPMAuth.buildSidebar('flex-form');
+
+    // Set store from user profile (locked display)
+    const userStore = auth.profile?.stores?.name || 'Unknown Store';
+    document.getElementById('storeLockedName').textContent = userStore;
+
+    // Auto-calculate CV percentage
+    const cvTargetInput = document.getElementById('cvTarget');
+    const cvSuccessInput = document.getElementById('cvSuccess');
+    const cvPercentDisplay = document.getElementById('cvPercent');
+
+    function updateCVPercent() {
+      const target = parseFloat(cvTargetInput.value) || 0;
+      const success = parseFloat(cvSuccessInput.value) || 0;
+      const pct = target > 0 ? (success / target) * 100 : 0;
+      cvPercentDisplay.textContent = pct.toFixed(2) + '%';
+    }
+
+    cvTargetInput.addEventListener('input', updateCVPercent);
+    cvSuccessInput.addEventListener('input', updateCVPercent);
   }
   init();
 
-  function pctCell(val) {
-    if (val === null || val === undefined) return '<span class="num-muted">—</span>';
-    const cls = val >= 100 ? 'pct-green' : val >= 90 ? 'pct-yellow' : 'pct-red';
-    return `<span class="pct-cell ${cls}">${val.toFixed(0)}%</span>`;
+  function showAlert(type, message) {
+    const container = document.getElementById('alertContainer');
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type}`;
+    alert.textContent = message;
+    container.innerHTML = '';
+    container.appendChild(alert);
+    
+    if (type === 'success') {
+      setTimeout(() => container.innerHTML = '', 4000);
+    }
   }
 
-  async function loadReport() {
-    const date = document.getElementById('ctrlDate').value;
-    if (!date) { showToast('⚠️ Please select a date'); return; }
+  function showValidationError(message) {
+    const validationMsg = document.getElementById('validationMessage');
+    validationMsg.textContent = message;
+    validationMsg.classList.add('show');
+  }
 
-    // Fetch flex data for this date
-    const { data: flexData, error } = await sb.from('flex_data')
-      .select('*')
+  function hideValidationError() {
+    const validationMsg = document.getElementById('validationMessage');
+    validationMsg.classList.remove('show');
+  }
+
+  async function submitForm() {
+    const date = document.getElementById('flexDate').value;
+    const store = document.getElementById('storeLockedName').textContent;
+
+    if (!date) {
+      showAlert('error', '⚠️ Please select a Date');
+      return;
+    }
+
+    const cvTarget = parseFloat(document.getElementById('cvTarget').value) || 0;
+    const cvSuccess = parseFloat(document.getElementById('cvSuccess').value) || 0;
+    const cvPercent = cvTarget > 0 ? (cvSuccess / cvTarget) * 100 : 0;
+
+    // ✓ Validation: Flex + Tor should equal CV Sales
+    const flexPre = parseInt(document.getElementById('flexPre').value) || 0;
+    const flexF52 = parseInt(document.getElementById('flexF52').value) || 0;
+    const flexF80 = parseInt(document.getElementById('flexF80').value) || 0;
+    const flexF115 = parseInt(document.getElementById('flexF115').value) || 0;
+    const flexF175 = parseInt(document.getElementById('flexF175').value) || 0;
+    const flexF345 = parseInt(document.getElementById('flexF345').value) || 0;
+    const flexTor = parseInt(document.getElementById('flexTor').value) || 0;
+    
+    const flexTotal = flexPre + flexF52 + flexF80 + flexF115 + flexF175 + flexF345 + flexTor;
+    
+    if (flexTotal !== cvSuccess) {
+      showValidationError(`❌ Mismatch: Flex + Tor (${flexTotal}) ≠ CV Sales (${cvSuccess}). Please review your data.`);
+      return;
+    }
+
+    hideValidationError();
+
+    const data = {
+      date,
+      store_name: store,
+      consumer_voice_t: cvTarget,
+      consumer_voice_s: cvSuccess,
+      pct_cv: cvPercent,
+      pre: flexPre,
+      f_52: flexF52,
+      f_80: flexF80,
+      f_115: flexF115,
+      f_175: flexF175,
+      f_345: flexF345,
+      tor: flexTor,
+      mnp: parseInt(document.getElementById('flexMnp').value) || 0,
+      vmt: parseInt(document.getElementById('flexVmt').value) || 0,
+      red: parseInt(document.getElementById('flexRed').value) || 0,
+      adsl: parseInt(document.getElementById('flexAdsl').value) || 0,
+      cr: parseInt(document.getElementById('flexCr').value) || 0
+    };
+
+    // Check if data exists for this store and date
+    const { data: existing } = await sb.from('flex_data')
+      .select('id')
       .eq('date', date)
-      .order('store_name');
+      .eq('store_name', store);
 
-    const container = document.getElementById('reportContent');
-
-    if (error || !flexData || flexData.length === 0) {
-      container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No flex data found for ${date}</div></div>`;
-      document.getElementById('shareBtn').style.display = 'none';
+    if (existing && existing.length > 0) {
+      // Data exists - show warning with Edit button
+      const alertMsg = document.createElement('div');
+      alertMsg.className = 'alert alert-info';
+      alertMsg.innerHTML = `⚠️ Data already exists for ${store} on ${date}. <button class="btn btn-secondary" style="margin-left:8px;" onclick="window.location.href='submissions.html#flex-report&date=${date}'">Go to Flex Report</button>`;
+      document.getElementById('alertContainer').innerHTML = '';
+      document.getElementById('alertContainer').appendChild(alertMsg);
       return;
     }
 
-    // Build store map
-    const byStore = {};
-    flexData.forEach(r => { byStore[r.store_name] = r; });
+    const submitBtn = document.querySelector('.btn-primary');
+    const submitText = document.getElementById('submitBtnText');
+    submitBtn.disabled = true;
+    submitText.innerHTML = '<span class="spinner"></span> Saving...';
 
-    // Guest mode - fake data
-    if (window.isGuestMode) {
-      Object.keys(byStore).forEach(store => {
-        const r = byStore[store];
-        r.consumer_voice_t = Math.floor(Math.random() * 80) + 10;
-        r.consumer_voice_s = Math.floor(Math.random() * 80) + 10;
-        r.pct_cv = ((r.consumer_voice_s / r.consumer_voice_t) * 100) || 0;
-        r.pre = Math.floor(Math.random() * 5);
-        r.f_52 = Math.floor(Math.random() * 20);
-        r.f_80 = Math.floor(Math.random() * 60);
-        r.f_115 = Math.floor(Math.random() * 10);
-        r.f_175 = Math.floor(Math.random() * 5);
-        r.f_345 = Math.floor(Math.random() * 3);
-        r.tor = Math.floor(Math.random() * 10);
-        r.mnp = Math.floor(Math.random() * 10);
-        r.vmt = 0;
-        r.red = Math.floor(Math.random() * 2);
-        r.adsl = 0;
-      });
-    }
-
-    // Calculate totals
-    let totCV_T = 0, totCV_S = 0, totPre = 0, totF52 = 0, totF80 = 0, totF115 = 0, totF175 = 0, totF345 = 0, totTor = 0, totMNP = 0, totVMT = 0, totRED = 0, totADSL = 0;
-    const rows = STORES.map(storeName => {
-      const row = byStore[storeName] || {
-        store_name: storeName,
-        consumer_voice_t: 0,
-        consumer_voice_s: 0,
-        pct_cv: 0,
-        pre: 0,
-        f_52: 0,
-        f_80: 0,
-        f_115: 0,
-        f_175: 0,
-        f_345: 0,
-        tor: 0,
-        mnp: 0,
-        vmt: 0,
-        red: 0,
-        adsl: 0,
-        cr: 0
-      };
-
-      const pct = row.consumer_voice_t > 0 ? (row.consumer_voice_s / row.consumer_voice_t) * 100 : 0;
-      row.pct_cv = pct;
-
-      totCV_T += row.consumer_voice_t || 0;
-      totCV_S += row.consumer_voice_s || 0;
-      totPre += row.pre || 0;
-      totF52 += row.f_52 || 0;
-      totF80 += row.f_80 || 0;
-      totF115 += row.f_115 || 0;
-      totF175 += row.f_175 || 0;
-      totF345 += row.f_345 || 0;
-      totTor += row.tor || 0;
-      totMNP += row.mnp || 0;
-      totVMT += row.vmt || 0;
-      totRED += row.red || 0;
-      totADSL += row.adsl || 0;
-
-      return row;
-    });
-
-    const totPctCV = totCV_T > 0 ? (totCV_S / totCV_T) * 100 : 0;
-
-    // Build HTML table
-    let html = `
-      <div class="report-wrap">
-        <div class="table-title">Flex Report · ${date}</div>
-        <div class="date-row">South Upper Area</div>
-        <table>
-          <colgroup>
-            <col class="col-store">
-            <col class="col-data"><col class="col-data"><col class="col-pct">
-            <col class="col-data"><col class="col-data"><col class="col-data"><col class="col-data"><col class="col-data"><col class="col-data">
-            <col class="col-data"><col class="col-data"><col class="col-data"><col class="col-data"><col class="col-data"><col class="col-data">
-          </colgroup>
-          <thead>
-            <tr>
-              <th>Store</th>
-              <th colspan="3" style="border-right: 2px solid rgba(255,255,255,0.2);">Consumer Voice</th>
-              <th>Pre</th>
-              <th>F 52</th>
-              <th>F 80</th>
-              <th>F 115</th>
-              <th>F 175</th>
-              <th>F 345</th>
-              <th>Tor</th>
-              <th>MNP</th>
-              <th>VMT</th>
-              <th>RED</th>
-              <th>ADSL</th>
-              <th>CR%</th>
-            </tr>
-            <tr>
-              <th></th>
-              <th>Target</th>
-              <th>Sales</th>
-              <th>%</th>
-              <th colspan="12" style="border-left: 2px solid rgba(255,255,255,0.2);"></th>
-            </tr>
-          </thead>
-          <tbody>
-    `;
-
-    rows.forEach(row => {
-      const cvPct = pctCell(row.pct_cv);
-      html += `
-        <tr>
-          <td>${row.store_name}</td>
-          <td class="num">${row.consumer_voice_t}</td>
-          <td class="num">${row.consumer_voice_s}</td>
-          <td>${cvPct}</td>
-          <td class="num">${row.pre || 0}</td>
-          <td class="num">${row.f_52 || 0}</td>
-          <td class="num">${row.f_80 || 0}</td>
-          <td class="num">${row.f_115 || 0}</td>
-          <td class="num">${row.f_175 || 0}</td>
-          <td class="num">${row.f_345 || 0}</td>
-          <td class="num">${row.tor || 0}</td>
-          <td class="num">${row.mnp || 0}</td>
-          <td class="num">${row.vmt || 0}</td>
-          <td class="num">${row.red || 0}</td>
-          <td class="num">${row.adsl || 0}</td>
-          <td>${pctCell(row.cr || 0)}</td>
-        </tr>
-      `;
-    });
-
-    const totalCVPct = pctCell(totPctCV);
-    html += `
-          </tbody>
-          <tfoot>
-            <tr>
-              <td>Total</td>
-              <td class="num">${totCV_T}</td>
-              <td class="num">${totCV_S}</td>
-              <td>${totalCVPct}</td>
-              <td class="num">${totPre}</td>
-              <td class="num">${totF52}</td>
-              <td class="num">${totF80}</td>
-              <td class="num">${totF115}</td>
-              <td class="num">${totF175}</td>
-              <td class="num">${totF345}</td>
-              <td class="num">${totTor}</td>
-              <td class="num">${totMNP}</td>
-              <td class="num">${totVMT}</td>
-              <td class="num">${totRED}</td>
-              <td class="num">${totADSL}</td>
-              <td><span class="num-muted">—</span></td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    `;
-
-    container.innerHTML = html;
-    document.getElementById('shareBtn').style.display = 'flex';
-  }
-
-  function showToast(msg) {
-    const toast = document.getElementById('toast');
-    toast.textContent = msg;
-    toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 3000);
-  }
-
-  async function shareReport() {
-    const date = document.getElementById('ctrlDate').value;
-    const element = document.querySelector('.report-wrap');
-    
-    if (!element) {
-      showToast('⚠️ No report to share');
-      return;
-    }
-
-    showToast('📸 Preparing image...');
-    
     try {
-      const canvas = await html2canvas(element, {
-        backgroundColor: '#080810',
-        scale: 2,
-        useCORS: true,
-        logging: false
-      });
-      
-      canvas.toBlob(blob => {
-        const file = new File([blob], `flex-report-${date}.png`, { type: 'image/png' });
-        
-        if (navigator.share) {
-          navigator.share({
-            title: `Flex Report - ${date}`,
-            text: 'Flex Report',
-            files: [file]
-          }).catch(err => console.log('Share cancelled'));
-        } else {
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `flex-report-${date}.png`;
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast('✅ Downloaded');
-        }
-      });
+      let result;
+      if (existing && existing.length > 0) {
+        // Update
+        result = await sb.from('flex_data')
+          .update(data)
+          .eq('date', date)
+          .eq('store_name', store);
+      } else {
+        // Insert
+        result = await sb.from('flex_data')
+          .insert([data]);
+      }
+
+      if (result.error) {
+        showAlert('error', '❌ Error: ' + result.error.message);
+      } else {
+        hideValidationError();
+        showAlert('success', '✅ Data saved successfully');
+        setTimeout(() => resetForm(), 1500);
+      }
     } catch (err) {
-      showToast('❌ Error: ' + err.message);
+      showAlert('error', '❌ Error: ' + err.message);
+    } finally {
+      submitBtn.disabled = false;
+      submitText.textContent = '💾 Save Data';
     }
+  }
+
+  function resetForm() {
+    // Store is locked (disabled), don't reset it
+    document.getElementById('cvTarget').value = '';
+    document.getElementById('cvSuccess').value = '';
+    document.getElementById('flexPre').value = '';
+    document.getElementById('flexF52').value = '';
+    document.getElementById('flexF80').value = '';
+    document.getElementById('flexF115').value = '';
+    document.getElementById('flexF175').value = '';
+    document.getElementById('flexF345').value = '';
+    document.getElementById('flexTor').value = '';
+    document.getElementById('flexMnp').value = '';
+    document.getElementById('flexVmt').value = '';
+    document.getElementById('flexRed').value = '';
+    document.getElementById('flexAdsl').value = '';
+    document.getElementById('flexCr').value = '';
+    document.getElementById('cvPercent').textContent = '0.00%';
+    document.getElementById('alertContainer').innerHTML = '';
+    hideValidationError();
   }
 </script>
 
