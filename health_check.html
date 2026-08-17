@@ -1353,16 +1353,21 @@ async function captureScreenshot() {
       logging: false
     });
 
-    canvas.toBlob(blob => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Health_Check_${dateStr}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
+    canvas.toBlob(async blob => {
+      const file = new File([blob], `Health_Check_${dateStr}.png`, { type: 'image/png' });
+      if (navigator.share && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Health_Check_${dateStr}.png`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
       document.body.removeChild(container);
       closeScreenshotModal();
-      showToast('✅ Screenshot downloaded!', 'success');
+      showToast('✅ Screenshot ready!', 'success');
     });
   } catch (err) {
     document.getElementById('screenshotError').textContent = '❌ Error: ' + err.message;
