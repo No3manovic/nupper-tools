@@ -225,14 +225,7 @@ const RPMAuth = (() => {
       { href: 'form.html',        icon: '📋', label: 'Form',        page: 'form' },
       { href: 'reports.html',     icon: '📑', label: 'Reports',     page: 'reports' },
       { href: 'submissions.html', icon: '🗂',  label: 'Submissions', page: 'submissions' },
-      ...((['manager','leader','admin'].includes(_role))
-        ? [
-            { href: 'flex-report.html', icon: '📊', label: 'Flex Report', page: 'flex-report' },
-            { href: 'flex-form.html',   icon: '📝', label: 'Flex Form',   page: 'flex-form' },
-            { href: 'health-check.html', icon: '🏥', label: 'Health Check', page: 'health-check' }
-          ]
-        : []
-      ),
+
       (['admin','manager','leader'].includes(_role)
         ? { href: 'admin.html?tab=numbers', icon: '📱', label: 'Numbers', page: 'numbers' }
         : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
