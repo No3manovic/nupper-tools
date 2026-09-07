@@ -172,7 +172,7 @@
     // Cumulative sales from final_day entries (day 1 to yesterday)
     if (yStr) {
       fetches.push(
-        sb.from('daily_sales_reports').select('store_name, lines, cash, ep_lines, ep_accounts, terminal, connectivity, adsl')
+        sb.from('daily_sales_reports').select('store_name, flex_hi, flex_low, cash, ep_lines, ep_accounts, terminal, connectivity, adsl')
           .eq('shift', 'final_day').gte('date', startDate).lte('date', yStr)
       );
     }
@@ -205,9 +205,9 @@
     // Build cumulative sales map by store name
     const cumByStore = {};
     (cumulativeRes.data || []).forEach(r => {
-      if (!cumByStore[r.store_name]) cumByStore[r.store_name] = { lines:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
+      if (!cumByStore[r.store_name]) cumByStore[r.store_name] = { flex_hi:0, flex_low:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
       const c = cumByStore[r.store_name];
-      c.lines += r.lines||0; c.cash += r.cash||0;
+      c.flex_hi += r.flex_hi||0; c.flex_low += r.flex_low||0; c.cash += r.cash||0;
       c.ep_lines += r.ep_lines||0; c.ep_accounts += r.ep_accounts||0;
       c.terminal += r.terminal||0; c.connectivity += r.connectivity||0; c.adsl += r.adsl||0;
     });
@@ -215,9 +215,9 @@
     // Apply adjustments to cumulative totals
     Object.keys(adjByStore).forEach(store => {
       const a = adjByStore[store];
-      if (!cumByStore[store]) cumByStore[store] = { lines:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
+      if (!cumByStore[store]) cumByStore[store] = { flex_hi:0, flex_low:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
       const c = cumByStore[store];
-      c.lines += a.lines_adj||0; c.cash += a.cash_adj||0;
+      c.flex_hi += a.flex_hi_adj||0; c.flex_low += a.flex_low_adj||0; c.cash += a.cash_adj||0;
       c.ep_lines += a.ep_lines_adj||0; c.ep_accounts += a.ep_accounts_adj||0;
       c.terminal += a.terminal_adj||0; c.connectivity += a.connectivity_adj||0; c.adsl += a.adsl_adj||0;
     });
@@ -236,7 +236,7 @@
     if (window.isGuestMode) {
       data.forEach(r => {
         const fake = () => Math.floor(Math.random() * 80) + 20;
-        r.lines = fake(); r.cash = fake();
+        r.flex_hi = fake(); r.flex_low = fake(); r.cash = fake();
         r.ep_lines = fake(); r.ep_accounts = fake();
         r.terminal = fake(); r.connectivity = fake();
         r.adsl = fake(); r.red = Math.floor(Math.random() * 5);
@@ -248,23 +248,25 @@
     STORES.forEach(s => { byStore[s] = null; });
     data.forEach(r => { byStore[r.store_name] = r; });
 
-    let tot = { lines_t:0, lines_s:0, cash_t:0, cash_s:0, tot_t:0, tot_s:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0, red:0, mnp:0 };
+    let tot = { flexhi_t:0, flexhi_s:0, flexlow_t:0, flexlow_s:0, cash_t:0, cash_s:0, tot_t:0, tot_s:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0, red:0, mnp:0 };
 
     const rows = STORES.map(store => {
       const r = byStore[store];
-      if (!r) return `<tr><td>${store}</td><td colspan="14" style="color:var(--muted);font-size:11px">—</td></tr>`;
+      if (!r) return `<tr><td>${store}</td><td colspan="16" style="color:var(--muted);font-size:11px">—</td></tr>`;
 
       const mTgt = targetsByStore[store] || {};
-      const cum  = cumByStore[store] || { lines:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
+      const cum  = cumByStore[store] || { flex_hi:0, flex_low:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
 
       // Calculate daily targets
-      const linesT = dailyTarget(mTgt.lines_target, cum.lines);
-      const cashT  = dailyTarget(mTgt.cash_target, cum.cash);
-      const linesS = r.lines || 0;
-      const cashS  = r.cash || 0;
-      const totalT = linesT + cashT;
-      const totalS = linesS + cashS;
-      const pct    = totalT > 0 ? (totalS / totalT) * 100 : null;
+      const flexHiT = dailyTarget(mTgt.flex_hi_target, cum.flex_hi);
+      const flexLoT = dailyTarget(mTgt.flex_low_target, cum.flex_low);
+      const cashT   = dailyTarget(mTgt.cash_target, cum.cash);
+      const flexHiS = r.flex_hi || 0;
+      const flexLoS = r.flex_low || 0;
+      const cashS   = r.cash || 0;
+      const totalT  = flexHiT + flexLoT + cashT;
+      const totalS  = flexHiS + flexLoS + cashS;
+      const pct     = totalT > 0 ? (totalS / totalT) * 100 : null;
 
       const epLinesV = r.ep_lines || 0;
       const epAccV   = r.ep_accounts || 0;
@@ -274,7 +276,8 @@
       const redV     = r.red || 0;
       const mnpV     = r.mnp || 0;
 
-      tot.lines_t += linesT; tot.lines_s += linesS;
+      tot.flexhi_t += flexHiT; tot.flexhi_s += flexHiS;
+      tot.flexlow_t += flexLoT; tot.flexlow_s += flexLoS;
       tot.cash_t += cashT; tot.cash_s += cashS;
       tot.tot_t += totalT; tot.tot_s += totalS;
       tot.ep_lines += epLinesV; tot.ep_accounts += epAccV;
@@ -283,7 +286,8 @@
 
       return `<tr>
         <td>${store}</td>
-        <td class="num">${linesT}</td><td class="num">${linesS}</td>
+        <td class="num">${flexHiT}</td><td class="num">${flexHiS}</td>
+        <td class="num">${flexLoT}</td><td class="num">${flexLoS}</td>
         <td class="num">${cashT}</td><td class="num">${cashS}</td>
         <td class="num">${totalT}</td><td class="num">${totalS}</td>
         <td>${pctCell(pct)}</td>
@@ -308,6 +312,7 @@
             <col class="col-data"><col class="col-data">
             <col class="col-data"><col class="col-data">
             <col class="col-data"><col class="col-data">
+            <col class="col-data"><col class="col-data">
             <col class="col-pct">
             <col class="col-data"><col class="col-data">
             <col class="col-data"><col class="col-data"><col class="col-data">
@@ -316,7 +321,7 @@
           <thead>
             <tr>
               <th rowspan="3">Store</th>
-              <th colspan="7">Acquisition</th>
+              <th colspan="9">Acquisition</th>
               <th colspan="2" rowspan="2">EP</th>
               <th rowspan="3">Terminal</th>
               <th rowspan="3">Conn.</th>
@@ -325,12 +330,14 @@
               <th rowspan="3">MNP</th>
             </tr>
             <tr>
-              <th colspan="2">Lines</th>
+              <th colspan="2">Flex Hi</th>
+              <th colspan="2">Flex Low</th>
               <th colspan="2">Cash</th>
               <th colspan="2">Total</th>
               <th rowspan="2">%</th>
             </tr>
             <tr>
+              <th>T</th><th>S</th>
               <th>T</th><th>S</th>
               <th>T</th><th>S</th>
               <th>T</th><th>S</th>
@@ -340,7 +347,8 @@
           <tbody>${rows}</tbody>
           <tfoot><tr>
             <td>Total</td>
-            <td>${tot.lines_t}</td><td>${tot.lines_s}</td>
+            <td>${tot.flexhi_t}</td><td>${tot.flexhi_s}</td>
+            <td>${tot.flexlow_t}</td><td>${tot.flexlow_s}</td>
             <td>${tot.cash_t}</td><td>${tot.cash_s}</td>
             <td>${tot.tot_t}</td><td>${tot.tot_s}</td>
             <td>${pctCell(totPct)}</td>
