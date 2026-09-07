@@ -176,15 +176,15 @@ function adjustOverall(raw){
 const W={acq:0.60,ep_lines:0.05,ep_acc:0.05,term:0.10,adsl:0.16,conn:0.04};
 function calcCommission(d){
   const ach=(s,t)=>t===0?0:s/t, cap=v=>Math.min(v,9.999);
-  const acq_s=(d.lines_sales||0)+(d.cash_sales||0), acq_t=(d.lines_target||0)+(d.cash_target||0);
-  const vs_acq=ach(acq_s,acq_t), vs_lines=ach(d.lines_sales,d.lines_target), vs_cash=ach(d.cash_sales,d.cash_target);
+  const acq_s=(d.flex_hi_sales||0)+(d.flex_low_sales||0)+(d.cash_sales||0), acq_t=(d.flex_hi_target||0)+(d.flex_low_target||0)+(d.cash_target||0);
+  const vs_acq=ach(acq_s,acq_t), vs_flex_hi=ach(d.flex_hi_sales,d.flex_hi_target), vs_flex_low=ach(d.flex_low_sales,d.flex_low_target), vs_cash=ach(d.cash_sales,d.cash_target);
   const vs_ep_lines=ach(d.ep_lines_sales,d.ep_lines_target), vs_ep_acc=ach(d.ep_accounts_sales,d.ep_accounts_target);
   const vs_term=ach(d.term_sales,d.term_target), vs_adsl=ach(d.adsl_sales,d.adsl_target), vs_conn=ach(d.conn_sales,d.conn_target);
   const c_acq=cap(vs_acq)*W.acq, c_ep_lines=cap(vs_ep_lines)*W.ep_lines, c_ep_acc=cap(vs_ep_acc)*W.ep_acc;
   const c_term=cap(vs_term)*W.term, c_adsl=cap(vs_adsl)*W.adsl, c_conn=cap(vs_conn)*W.conn;
   const raw=c_acq+c_ep_lines+c_ep_acc+c_term+c_adsl+c_conn;
   const overall=adjustOverall(raw);
-  return{overall,raw,vs_acq,vs_lines,vs_cash,vs_ep_lines,vs_ep_acc,vs_term,vs_adsl,vs_conn,c_acq,c_ep_lines,c_ep_acc,c_term,c_adsl,c_conn,W};
+  return{overall,raw,vs_acq,vs_flex_hi,vs_flex_low,vs_cash,vs_ep_lines,vs_ep_acc,vs_term,vs_adsl,vs_conn,c_acq,c_ep_lines,c_ep_acc,c_term,c_adsl,c_conn,W};
 }
 function gcls(n){return n>=1?'good':n>=0.9?'mid':'bad';}
 function pct(n,d=1){return(n*100).toFixed(d)+'%';}
@@ -227,10 +227,14 @@ function buildEntryTab(){return `<div class="tab-content active" id="tab-entry">
       <div class="field"><label>Date</label><input type="date" id="entryDate" onchange="loadEntryForDate()"></div>
     </div></div>
   <div class="category"><div class="category-header">📈 Acquisition</div>
-    <div class="category-body" style="grid-template-columns:1fr 1fr;">
-      <div class="product"><div class="product-label">Lines</div><div class="product-inputs">
-        <div class="field"><label>Target 🔒</label><input type="number" id="e_lines_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
-        <div class="field"><label>Sales</label><input type="number" id="e_lines_s" placeholder="0"></div>
+    <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
+      <div class="product"><div class="product-label">Flex Hi</div><div class="product-inputs">
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_flex_hi_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
+        <div class="field"><label>Sales</label><input type="number" id="e_flex_hi_s" placeholder="0"></div>
+      </div></div>
+      <div class="product"><div class="product-label">Flex Low</div><div class="product-inputs">
+        <div class="field"><label>Target 🔒</label><input type="number" id="e_flex_low_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
+        <div class="field"><label>Sales</label><input type="number" id="e_flex_low_s" placeholder="0"></div>
       </div></div>
       <div class="product"><div class="product-label">Cash</div><div class="product-inputs">
         <div class="field"><label>Target 🔒</label><input type="number" id="e_cash_t" placeholder="—" readonly style="opacity:0.65;cursor:default"></div>
@@ -285,9 +289,9 @@ function buildEntryTab(){return `<div class="tab-content active" id="tab-entry">
   </div></div>
 </div>`;}
 
-const KPI_FIELDS=['lines','cash','ep_lines','ep_acc','term','adsl','conn'];
-const KPI_DB_MAP={lines:'lines',cash:'cash',ep_lines:'ep_lines',ep_acc:'ep_accounts',term:'term',adsl:'adsl',conn:'conn'};
-const TGT_DB_MAP={lines:'lines_target',cash:'cash_target',ep_lines:'ep_lines_target',ep_acc:'ep_accounts_target',term:'terminal_target',adsl:'adsl_target',conn:'conn_target'};
+const KPI_FIELDS=['flex_hi','flex_low','cash','ep_lines','ep_acc','term','adsl','conn'];
+const KPI_DB_MAP={flex_hi:'flex_hi',flex_low:'flex_low',cash:'cash',ep_lines:'ep_lines',ep_acc:'ep_accounts',term:'term',adsl:'adsl',conn:'conn'};
+const TGT_DB_MAP={flex_hi:'flex_hi_target',flex_low:'flex_low_target',cash:'cash_target',ep_lines:'ep_lines_target',ep_acc:'ep_accounts_target',term:'terminal_target',adsl:'adsl_target',conn:'conn_target'};
 
 async function loadEntryForDate(){
   const dateEl=document.getElementById('entryDate');if(!dateEl)return;const date=dateEl.value;if(!date)return;
@@ -329,7 +333,7 @@ function calculateAndShow(data){
   pill.textContent=r.overall>=1?'✓ On Target':r.overall>=0.9?'◎ Almost There':'✗ Below Target';
   document.getElementById('r_date').textContent=data.date||'';
   const perfItems=[
-    {name:'Lines',icon:'📈',vs:r.vs_lines},{name:'Cash',icon:'💰',vs:r.vs_cash},
+    {name:'Flex Hi',icon:'📈',vs:r.vs_flex_hi},{name:'Flex Low',icon:'📉',vs:r.vs_flex_low},{name:'Cash',icon:'💰',vs:r.vs_cash},
     {name:'EP Lines',icon:'📋',vs:r.vs_ep_lines},{name:'EP Accounts',icon:'👤',vs:r.vs_ep_acc},
     {name:'Terminal',icon:'📱',vs:r.vs_term},{name:'ADSL',icon:'📡',vs:r.vs_adsl},{name:'Connectivity',icon:'🌐',vs:r.vs_conn}];
   document.getElementById('r_perfGrid').innerHTML=perfItems.map(p=>`<div class="perf-item ${gcls(p.vs)}"><div class="perf-name">${p.icon} ${p.name}</div><div class="perf-pct ${gcls(p.vs)}">${pct(p.vs)}</div></div>`).join('');
@@ -340,8 +344,8 @@ function calculateAndShow(data){
 }
 
 /* ── TARGETS TAB ── */
-const T_FIELDS=['lines','cash','ep_lines','ep_acc','term','adsl','conn'];
-const T_MAP={lines:'lines_target',cash:'cash_target',ep_lines:'ep_lines_target',ep_acc:'ep_accounts_target',term:'terminal_target',adsl:'adsl_target',conn:'conn_target'};
+const T_FIELDS=['flex_hi','flex_low','cash','ep_lines','ep_acc','term','adsl','conn'];
+const T_MAP={flex_hi:'flex_hi_target',flex_low:'flex_low_target',cash:'cash_target',ep_lines:'ep_lines_target',ep_acc:'ep_accounts_target',term:'terminal_target',adsl:'adsl_target',conn:'conn_target'};
 
 async function loadTargets(){
   const now=new Date(),month=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
@@ -384,10 +388,13 @@ function buildCalcTab(){return `<div class="tab-content" id="tab-calc">
       <div class="field"><label>Date</label><input type="date" id="calc_date"></div>
     </div></div>
   <div class="category"><div class="category-header">📈 Acquisition</div>
-    <div class="category-body" style="grid-template-columns:1fr 1fr;">
-      <div class="product"><div class="product-label">Lines</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="calc_lines_t" placeholder="0"></div>
-        <div class="field"><label>Sales</label><input type="number" id="calc_lines_s" placeholder="0"></div></div></div>
+    <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
+      <div class="product"><div class="product-label">Flex Hi</div><div class="product-inputs">
+        <div class="field"><label>Target</label><input type="number" id="calc_flex_hi_t" placeholder="0"></div>
+        <div class="field"><label>Sales</label><input type="number" id="calc_flex_hi_s" placeholder="0"></div></div></div>
+      <div class="product"><div class="product-label">Flex Low</div><div class="product-inputs">
+        <div class="field"><label>Target</label><input type="number" id="calc_flex_low_t" placeholder="0"></div>
+        <div class="field"><label>Sales</label><input type="number" id="calc_flex_low_s" placeholder="0"></div></div></div>
       <div class="product"><div class="product-label">Cash</div><div class="product-inputs">
         <div class="field"><label>Target</label><input type="number" id="calc_cash_t" placeholder="0"></div>
         <div class="field"><label>Sales</label><input type="number" id="calc_cash_s" placeholder="0"></div></div></div>
@@ -433,11 +440,11 @@ function runCalc(){
   const currentDay=parts.length===3?parseInt(parts[2]):monthDays;
   const dayRatio=currentDay>0?monthDays/currentDay:1;
   const cap=v=>Math.min(v,9.999),ach=(s,t)=>t===0?0:s/t;
-  const lines_t=g('calc_lines_t'),lines_s=g('calc_lines_s'),cash_t=g('calc_cash_t'),cash_s=g('calc_cash_s');
+  const flex_hi_t=g('calc_flex_hi_t'),flex_hi_s=g('calc_flex_hi_s'),flex_low_t=g('calc_flex_low_t'),flex_low_s=g('calc_flex_low_s'),cash_t=g('calc_cash_t'),cash_s=g('calc_cash_s');
   const ep_lines_t=g('calc_ep_lines_t'),ep_lines_s=g('calc_ep_lines_s'),ep_acc_t=g('calc_ep_acc_t'),ep_acc_s=g('calc_ep_acc_s');
   const term_t=g('calc_term_t'),term_s=g('calc_term_s'),adsl_t=g('calc_adsl_t'),adsl_s=g('calc_adsl_s'),conn_t=g('calc_conn_t'),conn_s=g('calc_conn_s');
-  const acq_t=lines_t+cash_t,acq_s=lines_s+cash_s;
-  const vs_acq=ach(acq_s,acq_t),vs_lines=ach(lines_s,lines_t),vs_cash=ach(cash_s,cash_t);
+  const acq_t=flex_hi_t+flex_low_t+cash_t,acq_s=flex_hi_s+flex_low_s+cash_s;
+  const vs_acq=ach(acq_s,acq_t),vs_flex_hi=ach(flex_hi_s,flex_hi_t),vs_flex_low=ach(flex_low_s,flex_low_t),vs_cash=ach(cash_s,cash_t);
   const vs_ep_lines=ach(ep_lines_s,ep_lines_t),vs_ep_acc=ach(ep_acc_s,ep_acc_t);
   const vs_term=ach(term_s,term_t),vs_adsl=ach(adsl_s,adsl_t),vs_conn=ach(conn_s,conn_t);
   const re_acq=cap(vs_acq*dayRatio),re_ep_lines=cap(vs_ep_lines*dayRatio),re_ep_acc=cap(vs_ep_acc*dayRatio);
@@ -446,7 +453,7 @@ function runCalc(){
   const c_term=re_term*W.term,c_adsl=re_adsl*W.adsl,c_conn=re_conn*W.conn;
   const rawOverall=c_acq+c_ep_lines+c_ep_acc+c_term+c_adsl+c_conn;
   const overall=adjustOverall(rawOverall);
-  const perfItems=[{name:'Lines',icon:'📈',vs:vs_lines,re:cap(vs_lines*dayRatio)},{name:'Cash',icon:'💰',vs:vs_cash,re:cap(vs_cash*dayRatio)},{name:'EP Lines',icon:'📋',vs:vs_ep_lines,re:re_ep_lines},{name:'EP Accounts',icon:'👤',vs:vs_ep_acc,re:re_ep_acc},{name:'Terminal',icon:'📱',vs:vs_term,re:re_term},{name:'ADSL',icon:'📡',vs:vs_adsl,re:re_adsl},{name:'Connectivity',icon:'🌐',vs:vs_conn,re:re_conn}];
+  const perfItems=[{name:'Flex Hi',icon:'📈',vs:vs_flex_hi,re:cap(vs_flex_hi*dayRatio)},{name:'Flex Low',icon:'📉',vs:vs_flex_low,re:cap(vs_flex_low*dayRatio)},{name:'Cash',icon:'💰',vs:vs_cash,re:cap(vs_cash*dayRatio)},{name:'EP Lines',icon:'📋',vs:vs_ep_lines,re:re_ep_lines},{name:'EP Accounts',icon:'👤',vs:vs_ep_acc,re:re_ep_acc},{name:'Terminal',icon:'📱',vs:vs_term,re:re_term},{name:'ADSL',icon:'📡',vs:vs_adsl,re:re_adsl},{name:'Connectivity',icon:'🌐',vs:vs_conn,re:re_conn}];
   const rows=[{name:'📈 Acquisition',w:W.acq,vs:vs_acq,re:re_acq,c:c_acq},{name:'📋 EP Lines',w:W.ep_lines,vs:vs_ep_lines,re:re_ep_lines,c:c_ep_lines},{name:'👤 EP Accounts',w:W.ep_acc,vs:vs_ep_acc,re:re_ep_acc,c:c_ep_acc},{name:'📱 Terminal',w:W.term,vs:vs_term,re:re_term,c:c_term},{name:'📡 ADSL',w:W.adsl,vs:vs_adsl,re:re_adsl,c:c_adsl},{name:'🌐 Connectivity',w:W.conn,vs:vs_conn,re:re_conn,c:c_conn}];
   const container=document.getElementById('calcResults');container.style.display='block';
   container.innerHTML=`<div class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px"><div><div class="overall-score ${gcls(overall)}">${pct(overall,2)}</div><div style="font-size:12px;color:var(--muted);margin-top:4px">Projected Commission</div><span class="status-pill ${gcls(overall)}">${overall>=1?'✓ On Target':overall>=0.9?'◎ Almost There':'✗ Below Target'}</span></div><div style="text-align:right"><div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700">${name}</div>${dateVal?`<div style="font-size:12px;color:var(--muted);margin-top:4px">${dateVal}</div>`:''}</div></div><hr class="divider"><div class="card-label" style="margin-bottom:12px">Product Achievement</div><div class="perf-grid">${perfItems.map(p=>`<div class="perf-item ${gcls(p.vs)}"><div class="perf-name">${p.icon} ${p.name}</div><div class="perf-pct ${gcls(p.vs)}">${pct(p.vs)}</div><div style="display:flex;gap:8px;margin-top:5px"><div style="font-size:10px;color:var(--muted)">VS <span style="font-weight:700;color:var(--text)">${pct(p.vs)}</span></div><div style="font-size:10px;color:var(--muted)">RE <span style="font-weight:700;color:var(--text)">${pct(p.re)}</span></div></div></div>`).join('')}</div><hr class="divider"><div class="card-label" style="margin-bottom:12px">Commission Breakdown</div><div class="table-wrap"><table><thead><tr><th>Product</th><th>Weight</th><th>VS</th><th>RE</th><th>Contribution</th><th>Impact</th></tr></thead><tbody>${rows.map(r=>{const imp=r.c-r.w;return`<tr><td>${r.name}</td><td style="color:var(--muted)">${pct(r.w,0)}</td><td><span class="badge ${gcls(r.vs)}">${pct(r.vs)}</span></td><td><span class="badge ${gcls(r.re)}">${pct(r.re)}</span></td><td style="font-weight:600">${pct(r.c)}</td><td><span class="badge ${imp>=0?'good':'bad'}">${imp>=0?'+':''}${pct(imp)}</span></td></tr>`;}).join('')}</tbody><tfoot><tr><td colspan="3" style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:0.1em">Total</td><td colspan="3" style="color:${overall>=1?'var(--green)':overall>=0.9?'var(--yellow)':'var(--red)'};font-family:'Syne',sans-serif;font-size:15px;font-weight:800">${pct(overall,2)}</td></tr></tfoot></table></div></div>`;
@@ -474,7 +481,7 @@ async function loadCalcData(){
     const{data:storeInfo}=await sb.from('stores').select('name').eq('id',userProfile.store_id).single();
     if(storeInfo?.name){
       const{data:reports}=await sb.from('daily_sales_reports').select('*').eq('store_name',storeInfo.name).eq('shift','final_day').gte('date',startDate).lte('date',yStr);
-      (reports||[]).forEach(r=>{totals.lines+=r.lines||0;totals.cash+=r.cash||0;totals.ep_lines+=r.ep_lines||0;totals.ep_acc+=r.ep_accounts||0;totals.term+=r.terminal||0;totals.adsl+=r.adsl||0;totals.conn+=r.connectivity||0;});
+      (reports||[]).forEach(r=>{totals.flex_hi+=r.flex_hi||0;totals.flex_low+=r.flex_low||0;totals.cash+=r.cash||0;totals.ep_lines+=r.ep_lines||0;totals.ep_acc+=r.ep_accounts||0;totals.term+=r.terminal||0;totals.adsl+=r.adsl||0;totals.conn+=r.connectivity||0;});
     }
   }
   KPI_FIELDS.forEach(k=>{const el=document.getElementById('calc_'+k+'_s');if(el)el.value=totals[k]||'';});
@@ -509,8 +516,8 @@ async function loadStoreData(){
     if(selected==='__all__'){
       container.innerHTML='<div class="loading">Loading all stores...</div>';
       const[storesRes,reportsRes]=await Promise.all([sb.from('stores').select('id,name').order('name').then(r=>r.data||[]),sb.from('daily_sales_reports').select('*').eq('shift','final_day').gte('date',startDate).lte('date',endDate).then(r=>r.data||[])]);
-      const rows=storesRes.map(store=>{const rpts=reportsRes.filter(r=>r.store_name===store.name);let t={lines:0,cash:0,ep_lines:0,ep_accounts:0,terminal:0,connectivity:0,adsl:0,red:0,mnp:0};rpts.forEach(r=>{Object.keys(t).forEach(k=>{t[k]+=r[k]||0;});});return`<tr><td style="font-weight:700">${store.name}</td><td>${t.lines}</td><td>${t.cash}</td><td>${t.ep_lines}</td><td>${t.ep_accounts}</td><td>${t.terminal}</td><td>${t.connectivity}</td><td>${t.adsl}</td><td>${t.red}</td><td>${t.mnp}</td></tr>`;}).join('');
-      container.innerHTML=`<div class="card"><div class="card-label" style="margin-bottom:14px">🏢 All Stores — ${month}</div><div class="table-wrap"><table><thead><tr><th>Store</th><th>Lines</th><th>Cash</th><th>EP Lines</th><th>EP Acc</th><th>Terminal</th><th>Conn</th><th>ADSL</th><th>RED</th><th>MNP</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      const rows=storesRes.map(store=>{const rpts=reportsRes.filter(r=>r.store_name===store.name);let t={flex_hi:0,flex_low:0,cash:0,ep_lines:0,ep_accounts:0,terminal:0,connectivity:0,adsl:0,red:0,mnp:0};rpts.forEach(r=>{Object.keys(t).forEach(k=>{t[k]+=r[k]||0;});});return`<tr><td style="font-weight:700">${store.name}</td><td>${t.flex_hi}</td><td>${t.flex_low}</td><td>${t.cash}</td><td>${t.ep_lines}</td><td>${t.ep_accounts}</td><td>${t.terminal}</td><td>${t.connectivity}</td><td>${t.adsl}</td><td>${t.red}</td><td>${t.mnp}</td></tr>`;}).join('');
+      container.innerHTML=`<div class="card"><div class="card-label" style="margin-bottom:14px">🏢 All Stores — ${month}</div><div class="table-wrap"><table><thead><tr><th>Store</th><th>Flex Hi</th><th>Flex Low</th><th>Cash</th><th>EP Lines</th><th>EP Acc</th><th>Terminal</th><th>Conn</th><th>ADSL</th><th>RED</th><th>MNP</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
       return;
     }
     storeName=selected;
@@ -520,7 +527,7 @@ async function loadStoreData(){
   }
   const{data:reports}=await sb.from('daily_sales_reports').select('*').eq('store_name',storeName).eq('shift','final_day').gte('date',startDate).lte('date',endDate).order('date',{ascending:true});
   if(!reports||!reports.length){container.innerHTML=`<div class="empty"><div class="empty-icon">📭</div><p>No Final Day reports for this month yet.</p></div>`;return;}
-  container.innerHTML=`<div class="card"><div class="card-label" style="margin-bottom:14px">📋 ${storeName} — ${reports.length} days</div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Lines</th><th>Cash</th><th>EP Lines</th><th>EP Acc</th><th>Terminal</th><th>Conn</th><th>ADSL</th><th>RED</th><th>MNP</th></tr></thead><tbody>${reports.map(r=>`<tr><td style="font-weight:600">${r.date}</td><td>${r.lines||0}</td><td>${r.cash||0}</td><td>${r.ep_lines||0}</td><td>${r.ep_accounts||0}</td><td>${r.terminal||0}</td><td>${r.connectivity||0}</td><td>${r.adsl||0}</td><td>${r.red||0}</td><td>${r.mnp||0}</td></tr>`).join('')}</tbody></table></div></div>`;
+  container.innerHTML=`<div class="card"><div class="card-label" style="margin-bottom:14px">📋 ${storeName} — ${reports.length} days</div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Flex Hi</th><th>Flex Low</th><th>Cash</th><th>EP Lines</th><th>EP Acc</th><th>Terminal</th><th>Conn</th><th>ADSL</th><th>RED</th><th>MNP</th></tr></thead><tbody>${reports.map(r=>`<tr><td style="font-weight:600">${r.date}</td><td>${r.flex_hi||0}</td><td>${r.flex_low||0}</td><td>${r.cash||0}</td><td>${r.ep_lines||0}</td><td>${r.ep_accounts||0}</td><td>${r.terminal||0}</td><td>${r.connectivity||0}</td><td>${r.adsl||0}</td><td>${r.red||0}</td><td>${r.mnp||0}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
 /* ── ACHIEVEMENT TAB ── */
@@ -549,11 +556,11 @@ async function loadAdjustment(){
     const cc=v=>v>=1?'g':v>=0.9?'y':'r';
     const rows=storesRes.map(store=>{
       const rpts=reportsRes.filter(r=>r.store_name===store.name);
-      let s={lines:0,cash:0,ep_lines:0,ep_acc:0,term:0,adsl:0,conn:0};
-      rpts.forEach(r=>{s.lines+=r.lines||0;s.cash+=r.cash||0;s.ep_lines+=r.ep_lines||0;s.ep_acc+=r.ep_accounts||0;s.term+=r.terminal||0;s.adsl+=r.adsl||0;s.conn+=r.connectivity||0;});
+      let s={flex_hi:0,flex_low:0,cash:0,ep_lines:0,ep_acc:0,term:0,adsl:0,conn:0};
+      rpts.forEach(r=>{s.flex_hi+=r.flex_hi||0;s.flex_low+=r.flex_low||0;s.cash+=r.cash||0;s.ep_lines+=r.ep_lines||0;s.ep_acc+=r.ep_accounts||0;s.term+=r.terminal||0;s.adsl+=r.adsl||0;s.conn+=r.connectivity||0;});
       const tgt=tgtsRes.find(t=>t.store_id===store.id)||{};
-      const T={lines:tgt.lines_target||0,cash:tgt.cash_target||0,ep_lines:tgt.ep_lines_target||0,ep_acc:tgt.ep_accounts_target||0,term:tgt.terminal_target||0,adsl:tgt.adsl_target||0,conn:tgt.conn_target||0};
-      const acq_s=s.lines+s.cash,acq_t=T.lines+T.cash;
+      const T={flex_hi:tgt.flex_hi_target||0,flex_low:tgt.flex_low_target||0,cash:tgt.cash_target||0,ep_lines:tgt.ep_lines_target||0,ep_acc:tgt.ep_accounts_target||0,term:tgt.terminal_target||0,adsl:tgt.adsl_target||0,conn:tgt.conn_target||0};
+      const acq_s=s.flex_hi+s.flex_low+s.cash,acq_t=T.flex_hi+T.flex_low+T.cash;
       const re_acq=cap(achF(acq_s,acq_t)/(dayRatio||1)),re_ep_lines=cap(achF(s.ep_lines,T.ep_lines)/(dayRatio||1)),re_ep_acc=cap(achF(s.ep_acc,T.ep_acc)/(dayRatio||1));
       const re_term=cap(achF(s.term,T.term)/(dayRatio||1)),re_adsl=cap(achF(s.adsl,T.adsl)/(dayRatio||1)),re_conn=cap(achF(s.conn,T.conn)/(dayRatio||1));
       const box_acq=re_acq*0.60,box_ep=re_ep_lines*0.05+re_ep_acc*0.05,box_term=re_term*0.10,box_adsl=re_adsl*0.16,box_conn=re_conn*0.04;
@@ -573,14 +580,14 @@ async function loadAdjustment(){
   const{data:storeInfo}=await sb.from('stores').select('name').eq('id',storeId).single();
   const storeName=storeInfo?.name||'';
   const[reportsRes,tgtRes]=await Promise.all([sb.from('daily_sales_reports').select('*').eq('store_name',storeName).eq('shift','final_day').gte('date',startDate).lte('date',endDate).then(r=>r.data||[]),sb.from('monthly_targets').select('*').eq('store_id',storeId).eq('month',month).order('created_at',{ascending:false}).limit(1).then(r=>r.data?.[0]||{})]);
-  let sales={lines:0,cash:0,ep_lines:0,ep_acc:0,term:0,adsl:0,conn:0};
-  reportsRes.forEach(r=>{sales.lines+=r.lines||0;sales.cash+=r.cash||0;sales.ep_lines+=r.ep_lines||0;sales.ep_acc+=r.ep_accounts||0;sales.term+=r.terminal||0;sales.adsl+=r.adsl||0;sales.conn+=r.connectivity||0;});
+  let sales={flex_hi:0,flex_low:0,cash:0,ep_lines:0,ep_acc:0,term:0,adsl:0,conn:0};
+  reportsRes.forEach(r=>{sales.flex_hi+=r.flex_hi||0;sales.flex_low+=r.flex_low||0;sales.cash+=r.cash||0;sales.ep_lines+=r.ep_lines||0;sales.ep_acc+=r.ep_accounts||0;sales.term+=r.terminal||0;sales.adsl+=r.adsl||0;sales.conn+=r.connectivity||0;});
   const today2=new Date(),monthDays2=new Date(parseInt(year),parseInt(mon),0).getDate();
   const isCM=today2.getFullYear()==parseInt(year)&&today2.getMonth()+1==parseInt(mon);
   const dom=isCM?today2.getDate():monthDays2,dr2=dom/monthDays2;
   const cap2=v=>Math.min(v,9.999),achF2=(s,t)=>t===0?0:s/t;
-  const T2={lines:tgtRes.lines_target||0,cash:tgtRes.cash_target||0,ep_lines:tgtRes.ep_lines_target||0,ep_acc:tgtRes.ep_accounts_target||0,term:tgtRes.terminal_target||0,adsl:tgtRes.adsl_target||0,conn:tgtRes.conn_target||0};
-  const acq_s2=sales.lines+sales.cash,acq_t2=T2.lines+T2.cash;
+  const T2={flex_hi:tgtRes.flex_hi_target||0,flex_low:tgtRes.flex_low_target||0,cash:tgtRes.cash_target||0,ep_lines:tgtRes.ep_lines_target||0,ep_acc:tgtRes.ep_accounts_target||0,term:tgtRes.terminal_target||0,adsl:tgtRes.adsl_target||0,conn:tgtRes.conn_target||0};
+  const acq_s2=sales.flex_hi+sales.flex_low+sales.cash,acq_t2=T2.flex_hi+T2.flex_low+T2.cash;
   const re_acq2=cap2(achF2(acq_s2,acq_t2)/(dr2||1)),re_epl2=cap2(achF2(sales.ep_lines,T2.ep_lines)/(dr2||1)),re_epa2=cap2(achF2(sales.ep_acc,T2.ep_acc)/(dr2||1));
   const re_term2=cap2(achF2(sales.term,T2.term)/(dr2||1)),re_adsl2=cap2(achF2(sales.adsl,T2.adsl)/(dr2||1)),re_conn2=cap2(achF2(sales.conn,T2.conn)/(dr2||1));
   const b_acq=re_acq2*0.60,b_ep=re_epl2*0.05+re_epa2*0.05,b_term=re_term2*0.10,b_adsl=re_adsl2*0.16,b_conn=re_conn2*0.04;
