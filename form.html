@@ -172,10 +172,14 @@
       <!-- Acquisition -->
       <div class="card">
         <div class="card-header">📈 Acquisition</div>
-        <div class="two-col">
+        <div class="three-col">
           <div class="field">
-            <label>Lines <span class="req">*</span></label>
-            <input type="number" id="f_lines" placeholder="0">
+            <label>Flex Hi <span class="req">*</span></label>
+            <input type="number" id="f_flex_hi" placeholder="0">
+          </div>
+          <div class="field">
+            <label>Flex Low <span class="req">*</span></label>
+            <input type="number" id="f_flex_low" placeholder="0">
           </div>
           <div class="field">
             <label>Cash <span class="req">*</span></label>
@@ -394,7 +398,8 @@
     const report = {
       date:         dateVal,
       store_name:   storeName,
-      lines:        g('f_lines'),
+      flex_hi:      g('f_flex_hi'),
+      flex_low:     g('f_flex_low'),
       cash:         g('f_cash'),
       ep_lines:     g('f_ep_lines'),
       ep_accounts:  g('f_ep_accounts'),
@@ -422,7 +427,7 @@
   function resetForm() {
     document.getElementById('formSection').style.display = 'block';
     document.getElementById('successScreen').style.display = 'none';
-    ['f_lines','f_cash','f_ep_lines','f_ep_accounts',
+    ['f_flex_hi','f_flex_low','f_cash','f_ep_lines','f_ep_accounts',
      'f_terminal','f_connectivity','f_adsl','f_red','f_mnp'].forEach(id => {
       const el = document.getElementById(id); if (el) el.value = '';
     });
