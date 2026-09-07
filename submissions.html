@@ -259,7 +259,7 @@
       const fake = () => Math.floor(Math.random()*80)+20;
       data = data.map(r => ({
         ...r,
-        lines: fake(), cash: fake(),
+        flex_hi: fake(), flex_low: fake(), cash: fake(),
         ep_lines: Math.floor(Math.random()*20)+5,
         ep_accounts: Math.floor(Math.random()*10)+1,
         terminal: fake(), connectivity: Math.floor(Math.random()*15)+2,
@@ -327,7 +327,8 @@
                 <option value="final_day" ${r.shift==='final_day'?'selected':''}>Final Day</option>
               </select>
             </div>
-            <div class="edit-field"><label>Lines</label><input type="number" id="e_lines_${r.id}" value="${r.lines||0}"></div>
+            <div class="edit-field"><label>Flex Hi</label><input type="number" id="e_flex_hi_${r.id}" value="${r.flex_hi||0}"></div>
+            <div class="edit-field"><label>Flex Low</label><input type="number" id="e_flex_low_${r.id}" value="${r.flex_low||0}"></div>
             <div class="edit-field"><label>Cash</label><input type="number" id="e_cash_${r.id}" value="${r.cash||0}"></div>
             <div class="edit-field"><label>EP Lines</label><input type="number" id="e_ep_lines_${r.id}" value="${r.ep_lines||0}"></div>
             <div class="edit-field"><label>EP Accounts</label><input type="number" id="e_ep_acc_${r.id}" value="${r.ep_accounts||0}"></div>
@@ -360,7 +361,8 @@
       date:         s(`e_date_${id}`),
       store_name:   s(`e_store_${id}`),
       shift:        s(`e_shift_${id}`),
-      lines:        g(`e_lines_${id}`),
+      flex_hi:      g(`e_flex_hi_${id}`),
+      flex_low:     g(`e_flex_low_${id}`),
       cash:         g(`e_cash_${id}`),
       ep_lines:     g(`e_ep_lines_${id}`),
       ep_accounts:  g(`e_ep_acc_${id}`),
@@ -412,7 +414,8 @@
 
   // ── Adjustments ──
   const ADJ_FIELDS = [
-    { key: 'lines_adj', label: 'Lines' },
+    { key: 'flex_hi_adj', label: 'Flex Hi' },
+    { key: 'flex_low_adj', label: 'Flex Low' },
     { key: 'cash_adj', label: 'Cash' },
     { key: 'ep_lines_adj', label: 'EP Lines' },
     { key: 'ep_accounts_adj', label: 'EP Accounts' },
