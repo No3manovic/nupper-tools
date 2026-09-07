@@ -129,8 +129,12 @@
         <div class="card-header">Acquisition</div>
         <div class="card-body">
           <div class="field-row">
-            <span class="field-label">📈 Lines</span>
-            <input class="field-input" type="number" id="f_lines" placeholder="Target value" min="0">
+            <span class="field-label">📈 Flex Hi</span>
+            <input class="field-input" type="number" id="f_flex_hi" placeholder="Target value" min="0">
+          </div>
+          <div class="field-row">
+            <span class="field-label">📉 Flex Low</span>
+            <input class="field-input" type="number" id="f_flex_low" placeholder="Target value" min="0">
           </div>
           <div class="field-row">
             <span class="field-label">💰 Cash</span>
@@ -301,7 +305,8 @@
       if (data && data.length > 0) {
         const t = data[0];
         currentTargetId = t.id;
-        setVal('f_lines',       t.lines_target);
+        setVal('f_flex_hi',     t.flex_hi_target);
+        setVal('f_flex_low',    t.flex_low_target);
         setVal('f_cash',        t.cash_target);
         setVal('f_ep_lines',    t.ep_lines_target);
         setVal('f_ep_accounts', t.ep_accounts_target);
@@ -332,7 +337,8 @@
       user_id:            userId,
       month:              selectedMonth,
       store_id:           storeId,
-      lines_target:       getVal('f_lines'),
+      flex_hi_target:     getVal('f_flex_hi'),
+      flex_low_target:    getVal('f_flex_low'),
       cash_target:        getVal('f_cash'),
       ep_lines_target:    getVal('f_ep_lines'),
       ep_accounts_target: getVal('f_ep_accounts'),
@@ -374,7 +380,7 @@
     return parseInt(document.getElementById(id).value) || 0;
   }
   function clearFields() {
-    ['f_lines','f_cash','f_ep_lines','f_ep_accounts','f_terminal','f_adsl','f_conn']
+    ['f_flex_hi','f_flex_low','f_cash','f_ep_lines','f_ep_accounts','f_terminal','f_adsl','f_conn']
       .forEach(id => document.getElementById(id).value = '');
   }
   function showSpinner(show) {
