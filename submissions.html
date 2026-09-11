@@ -337,6 +337,7 @@
             <div class="edit-field"><label>ADSL</label><input type="number" id="e_adsl_${r.id}" value="${r.adsl||0}"></div>
             <div class="edit-field"><label>RED</label><input type="number" id="e_red_${r.id}" value="${r.red||0}"></div>
             <div class="edit-field"><label>MNP</label><input type="number" id="e_mnp_${r.id}" value="${r.mnp||0}"></div>
+            <div class="edit-field"><label>CR%</label><input type="number" id="e_cr_${r.id}" value="${r.cr !== null && r.cr !== undefined ? r.cr : ''}" placeholder="0" min="0" max="100" step="0.01"></div>
           </div>
           <div class="edit-actions">
             <button class="btn btn-primary" onclick="saveSubmission('${r.id}')">💾 Save Changes</button>
@@ -371,6 +372,7 @@
       adsl:         g(`e_adsl_${id}`),
       red:          g(`e_red_${id}`),
       mnp:          g(`e_mnp_${id}`),
+      cr:           g(`e_cr_${id}`),
     };
     const { error } = await sb.from('daily_sales_reports').update(updates).eq('id', id);
     if (error) { showToast('❌ ' + error.message); return; }
