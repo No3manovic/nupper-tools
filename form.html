@@ -248,6 +248,18 @@
         </div>
       </div>
 
+      <!-- CR% -->
+      <div class="card">
+        <div class="card-header">📊 CR%</div>
+        <div class="field">
+          <label>CR% <span class="req">*</span></label>
+          <div style="position:relative;">
+            <input type="number" id="f_cr" placeholder="0" min="0" max="100" step="0.01" style="padding-right: 36px;">
+            <span style="position:absolute; right:14px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:14px; pointer-events:none;">%</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Shift -->
       <div class="card">
         <div class="card-header">🕐 Shift</div>
@@ -408,6 +420,7 @@
       adsl:         g('f_adsl'),
       red:          g('f_red'),
       mnp:          g('f_mnp'),
+      cr:           g('f_cr'),
       shift:        shiftVal,
       submitted_by: currentUser?.id || null,
     };
@@ -428,7 +441,7 @@
     document.getElementById('formSection').style.display = 'block';
     document.getElementById('successScreen').style.display = 'none';
     ['f_flex_hi','f_flex_low','f_cash','f_ep_lines','f_ep_accounts',
-     'f_terminal','f_connectivity','f_adsl','f_red','f_mnp'].forEach(id => {
+     'f_terminal','f_connectivity','f_adsl','f_red','f_mnp','f_cr'].forEach(id => {
       const el = document.getElementById(id); if (el) el.value = '';
     });
     document.getElementById('f_shift').value = '';
