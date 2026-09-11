@@ -248,11 +248,11 @@
     STORES.forEach(s => { byStore[s] = null; });
     data.forEach(r => { byStore[r.store_name] = r; });
 
-    let tot = { flexhi_t:0, flexhi_s:0, flexlow_t:0, flexlow_s:0, cash_t:0, cash_s:0, tot_t:0, tot_s:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0, red:0, mnp:0 };
+    let tot = { flexhi_t:0, flexhi_s:0, flexlow_t:0, flexlow_s:0, cash_t:0, cash_s:0, tot_t:0, tot_s:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0, red:0, mnp:0, cr_sum:0, cr_count:0 };
 
     const rows = STORES.map(store => {
       const r = byStore[store];
-      if (!r) return `<tr><td>${store}</td><td colspan="16" style="color:var(--muted);font-size:11px">—</td></tr>`;
+      if (!r) return `<tr><td>${store}</td><td colspan="17" style="color:var(--muted);font-size:11px">—</td></tr>`;
 
       const mTgt = targetsByStore[store] || {};
       const cum  = cumByStore[store] || { flex_hi:0, flex_low:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
@@ -275,6 +275,7 @@
       const adslV    = r.adsl || 0;
       const redV     = r.red || 0;
       const mnpV     = r.mnp || 0;
+      const crV      = (r.cr !== null && r.cr !== undefined) ? r.cr : null;
 
       tot.flexhi_t += flexHiT; tot.flexhi_s += flexHiS;
       tot.flexlow_t += flexLoT; tot.flexlow_s += flexLoS;
@@ -283,6 +284,7 @@
       tot.ep_lines += epLinesV; tot.ep_accounts += epAccV;
       tot.terminal += termV; tot.connectivity += connV;
       tot.adsl += adslV; tot.red += redV; tot.mnp += mnpV;
+      if (crV !== null) { tot.cr_sum += crV; tot.cr_count++; }
 
       return `<tr>
         <td>${store}</td>
@@ -295,6 +297,7 @@
         <td class="num">${termV}</td><td class="num">${connV}</td>
         <td class="num">${adslV}</td><td class="num">${redV}</td>
         <td class="num">${mnpV}</td>
+        <td class="num">${crV !== null ? crV + '%' : '<span class="num-muted">—</span>'}</td>
       </tr>`;
     }).join('');
 
@@ -317,6 +320,7 @@
             <col class="col-data"><col class="col-data">
             <col class="col-data"><col class="col-data"><col class="col-data">
             <col class="col-data"><col class="col-data">
+            <col class="col-pct">
           </colgroup>
           <thead>
             <tr>
@@ -328,6 +332,7 @@
               <th rowspan="3">ADSL</th>
               <th rowspan="3">RED</th>
               <th rowspan="3">MNP</th>
+              <th rowspan="3">CR%</th>
             </tr>
             <tr>
               <th colspan="2">Flex Hi</th>
@@ -356,6 +361,7 @@
             <td>${tot.terminal}</td><td>${tot.connectivity}</td>
             <td>${tot.adsl}</td><td>${tot.red}</td>
             <td>${tot.mnp}</td>
+            <td>${tot.cr_count > 0 ? (tot.cr_sum / tot.cr_count).toFixed(1) + '%' : '—'}</td>
           </tr></tfoot>
         </table>
       </div>`;
