@@ -49,21 +49,21 @@
     .table-title { background: var(--header-bg); color: #fff; text-align: center; padding: 10px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; border-radius: 8px 8px 0 0; border: 1px solid rgba(255,255,255,0.1); border-bottom: none; }
     .date-row { background: #1e3a5f; color: #7bb3ff; text-align: center; padding: 8px 12px; font-size: 13px; font-weight: 600; border: 1px solid rgba(255,255,255,0.08); border-top: none; border-bottom: none; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+    table { width: 100%; border-collapse: collapse; font-size: 16px; table-layout: fixed; }
     col.col-store { width: 130px; }
     col.col-data { width: 56px; }
     col.col-pct { width: 52px; }
 
-    thead tr th { background: var(--header-bg); color: #fff; padding: 6px 4px; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: 0.03em; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
+    thead tr th { background: var(--header-bg); color: #fff; padding: 6px 4px; text-align: center; font-size: 14px; font-weight: 700; letter-spacing: 0.03em; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
 
-    tbody tr td { padding: 7px 4px; text-align: center; border: 1px solid rgba(255,255,255,0.06); font-size: 12px; background: var(--surface2); }
+    tbody tr td { padding: 7px 4px; text-align: center; border: 1px solid rgba(255,255,255,0.06); font-size: 16px; background: var(--surface2); }
     tbody tr td:first-child { font-weight: 600; color: var(--text); background: var(--surface); }
     tbody tr:hover td { background: rgba(255,255,255,0.03); }
     tbody tr:hover td:first-child { background: rgba(255,255,255,0.04); }
 
-    tfoot tr td { padding: 8px 4px; text-align: center; border: 1px solid rgba(255,255,255,0.1); font-size: 12px; font-weight: 700; background: var(--header-bg); color: #fff; }
+    tfoot tr td { padding: 8px 4px; text-align: center; border: 1px solid rgba(255,255,255,0.1); font-size: 16px; font-weight: 700; background: var(--header-bg); color: #fff; }
 
-    .pct-cell { padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; display: inline-block; min-width: 40px; text-align: center; }
+    .pct-cell { padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 15px; display: inline-block; min-width: 40px; text-align: center; }
     .pct-green { background: #166534; color: #4ade80; }
     .pct-yellow { background: #FFFF00; color: #1a1a00; }
     .pct-red { background: #7f1d1d; color: #f87171; }
@@ -386,11 +386,11 @@
           const dateEl = clone.querySelector('.date-row');
           if (dateEl) Object.assign(dateEl.style, {background:'#1976D2',color:'#fff',fontFamily:'Arial,sans-serif',fontSize:'14px',fontWeight:'700',padding:'8px 12px',border:'2px solid #1565C0',borderTop:'none'});
           clone.querySelectorAll('thead tr th').forEach(th => Object.assign(th.style,{background:'#1976D2',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'11px',fontWeight:'700',padding:'6px 4px',textAlign:'center'}));
-          clone.querySelectorAll('tbody tr td').forEach(td => Object.assign(td.style,{background:'#fff',color:'#212121',border:'1px solid #bbdefb',fontFamily:'Arial,sans-serif',fontSize:'12px',padding:'6px 4px',textAlign:'center'}));
-          clone.querySelectorAll('tfoot tr td').forEach(td => Object.assign(td.style,{background:'#1565C0',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'12px',fontWeight:'700',padding:'7px 4px',textAlign:'center'}));
-          clone.querySelectorAll('.pct-cell.pct-green').forEach(el => Object.assign(el.style,{background:'#2e7d32',color:'#fff',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'11px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
-          clone.querySelectorAll('.pct-cell.pct-yellow').forEach(el => Object.assign(el.style,{background:'#FFFF00',color:'#1a1a00',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'11px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
-          clone.querySelectorAll('.pct-cell.pct-red').forEach(el => Object.assign(el.style,{background:'#c62828',color:'#fff',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'11px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
+          clone.querySelectorAll('tbody tr td').forEach(td => Object.assign(td.style,{background:'#fff',color:'#212121',border:'1px solid #bbdefb',fontFamily:'Arial,sans-serif',fontSize:'16px',padding:'6px 4px',textAlign:'center'}));
+          clone.querySelectorAll('tfoot tr td').forEach(td => Object.assign(td.style,{background:'#1565C0',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'16px',fontWeight:'700',padding:'7px 4px',textAlign:'center'}));
+          clone.querySelectorAll('.pct-cell.pct-green').forEach(el => Object.assign(el.style,{background:'#2e7d32',color:'#fff',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'15px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
+          clone.querySelectorAll('.pct-cell.pct-yellow').forEach(el => Object.assign(el.style,{background:'#FFFF00',color:'#1a1a00',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'15px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
+          clone.querySelectorAll('.pct-cell.pct-red').forEach(el => Object.assign(el.style,{background:'#c62828',color:'#fff',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'15px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
           const tbl = clone.querySelector('table');
           if (tbl) Object.assign(tbl.style,{minWidth:'unset',width:'100%',borderCollapse:'collapse',tableLayout:'fixed'});
           const tw = clone.querySelector('.report-wrap');
