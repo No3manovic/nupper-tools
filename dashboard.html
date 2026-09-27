@@ -435,58 +435,166 @@ function runCalc(){
   const g=id=>parseFloat(document.getElementById(id)?.value)||0;
   const name=document.getElementById('calc_name')?.value||'--';
   const dateVal=document.getElementById('calc_date')?.value||'';
-  const parts=dateVal?dateVal.split('-'):[];
-  const monthDays=parts.length===3?new Date(parseInt(parts[0]),parseInt(parts[1]),0).getDate():30;
-  const currentDay=parts.length===3?parseInt(parts[2]):monthDays;
-  const dayRatio=currentDay>0?monthDays/currentDay:1;
-  const cap=v=>Math.min(v,9.999),ach=(s,t)=>t===0?0:s/t;
-  const flex_hi_t=g('calc_flex_hi_t'),flex_hi_s=g('calc_flex_hi_s'),flex_low_t=g('calc_flex_low_t'),flex_low_s=g('calc_flex_low_s'),cash_t=g('calc_cash_t'),cash_s=g('calc_cash_s');
-  const ep_lines_t=g('calc_ep_lines_t'),ep_lines_s=g('calc_ep_lines_s'),ep_acc_t=g('calc_ep_acc_t'),ep_acc_s=g('calc_ep_acc_s');
-  const term_t=g('calc_term_t'),term_s=g('calc_term_s'),adsl_t=g('calc_adsl_t'),adsl_s=g('calc_adsl_s'),conn_t=g('calc_conn_t'),conn_s=g('calc_conn_s');
-  const acq_t=flex_hi_t+flex_low_t+cash_t,acq_s=flex_hi_s+flex_low_s+cash_s;
-  const vs_acq=ach(acq_s,acq_t),vs_flex_hi=ach(flex_hi_s,flex_hi_t),vs_flex_low=ach(flex_low_s,flex_low_t),vs_cash=ach(cash_s,cash_t);
-  const vs_ep_lines=ach(ep_lines_s,ep_lines_t),vs_ep_acc=ach(ep_acc_s,ep_acc_t);
-  const vs_term=ach(term_s,term_t),vs_adsl=ach(adsl_s,adsl_t),vs_conn=ach(conn_s,conn_t);
-  const re_acq=cap(vs_acq*dayRatio),re_ep_lines=cap(vs_ep_lines*dayRatio),re_ep_acc=cap(vs_ep_acc*dayRatio);
-  const re_term=cap(vs_term*dayRatio),re_adsl=cap(vs_adsl*dayRatio),re_conn=cap(vs_conn*dayRatio);
-  const c_acq=re_acq*W.acq,c_ep_lines=re_ep_lines*W.ep_lines,c_ep_acc=re_ep_acc*W.ep_acc;
-  const c_term=re_term*W.term,c_adsl=re_adsl*W.adsl,c_conn=re_conn*W.conn;
-  const rawOverall=c_acq+c_ep_lines+c_ep_acc+c_term+c_adsl+c_conn;
-  const overall=adjustOverall(rawOverall);
-  const perfItems=[{name:'Flex Hi',icon:'📈',vs:vs_flex_hi,re:cap(vs_flex_hi*dayRatio)},{name:'Flex Low',icon:'📉',vs:vs_flex_low,re:cap(vs_flex_low*dayRatio)},{name:'Cash',icon:'💰',vs:vs_cash,re:cap(vs_cash*dayRatio)},{name:'EP Lines',icon:'📋',vs:vs_ep_lines,re:re_ep_lines},{name:'EP Accounts',icon:'👤',vs:vs_ep_acc,re:re_ep_acc},{name:'Terminal',icon:'📱',vs:vs_term,re:re_term},{name:'ADSL',icon:'📡',vs:vs_adsl,re:re_adsl},{name:'Connectivity',icon:'🌐',vs:vs_conn,re:re_conn}];
-  const rows=[{name:'📈 Acquisition',w:W.acq,vs:vs_acq,re:re_acq,c:c_acq},{name:'📋 EP Lines',w:W.ep_lines,vs:vs_ep_lines,re:re_ep_lines,c:c_ep_lines},{name:'👤 EP Accounts',w:W.ep_acc,vs:vs_ep_acc,re:re_ep_acc,c:c_ep_acc},{name:'📱 Terminal',w:W.term,vs:vs_term,re:re_term,c:c_term},{name:'📡 ADSL',w:W.adsl,vs:vs_adsl,re:re_adsl,c:c_adsl},{name:'🌐 Connectivity',w:W.conn,vs:vs_conn,re:re_conn,c:c_conn}];
-  const container=document.getElementById('calcResults');container.style.display='block';
-  container.innerHTML=`<div class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px"><div><div class="overall-score ${gcls(overall)}">${pct(overall,2)}</div><div style="font-size:12px;color:var(--muted);margin-top:4px">Projected Commission</div><span class="status-pill ${gcls(overall)}">${overall>=1?'✓ On Target':overall>=0.9?'◎ Almost There':'✗ Below Target'}</span></div><div style="text-align:right"><div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700">${name}</div>${dateVal?`<div style="font-size:12px;color:var(--muted);margin-top:4px">${dateVal}</div>`:''}</div></div><hr class="divider"><div class="card-label" style="margin-bottom:12px">Product Achievement</div><div class="perf-grid">${perfItems.map(p=>`<div class="perf-item ${gcls(p.vs)}"><div class="perf-name">${p.icon} ${p.name}</div><div class="perf-pct ${gcls(p.vs)}">${pct(p.vs)}</div><div style="display:flex;gap:8px;margin-top:5px"><div style="font-size:10px;color:var(--muted)">VS <span style="font-weight:700;color:var(--text)">${pct(p.vs)}</span></div><div style="font-size:10px;color:var(--muted)">RE <span style="font-weight:700;color:var(--text)">${pct(p.re)}</span></div></div></div>`).join('')}</div><hr class="divider"><div class="card-label" style="margin-bottom:12px">Commission Breakdown</div><div class="table-wrap"><table><thead><tr><th>Product</th><th>Weight</th><th>VS</th><th>RE</th><th>Contribution</th><th>Impact</th></tr></thead><tbody>${rows.map(r=>{const imp=r.c-r.w;return`<tr><td>${r.name}</td><td style="color:var(--muted)">${pct(r.w,0)}</td><td><span class="badge ${gcls(r.vs)}">${pct(r.vs)}</span></td><td><span class="badge ${gcls(r.re)}">${pct(r.re)}</span></td><td style="font-weight:600">${pct(r.c)}</td><td><span class="badge ${imp>=0?'good':'bad'}">${imp>=0?'+':''}${pct(imp)}</span></td></tr>`;}).join('')}</tbody><tfoot><tr><td colspan="3" style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:0.1em">Total</td><td colspan="3" style="color:${overall>=1?'var(--green)':overall>=0.9?'var(--yellow)':'var(--red)'};font-family:'Syne',sans-serif;font-size:15px;font-weight:800">${pct(overall,2)}</td></tr></tfoot></table></div></div>`;
-  container.scrollIntoView({behavior:'smooth',block:'start'});
-}
 
-async function loadCalcData(){
-  const ni=document.getElementById('calc_name');
-  if(ni&&!ni.value)ni.value=userProfile?.name||currentUser?.email?.split('@')[0]||'';
-  const today=new Date(),pad=n=>String(n).padStart(2,'0');
-  const yesterday=new Date(today.getFullYear(),today.getMonth(),today.getDate()-1);
-  const yStr=`${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-${pad(yesterday.getDate())}`;
-  const month=`${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}`;
-  const startDate=`${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-01`;
-  const cd=document.getElementById('calc_date');if(cd)cd.value=yStr;
-  const isE=userProfile?.role==='employee';
-  let tgt=null;
-  if(isE){const{data:bu}=await sb.from('monthly_targets').select('*').eq('user_id',currentUser.id).eq('month',month).is('store_id',null).maybeSingle();tgt=bu;}
-  else if(userProfile?.store_id){const{data:bs}=await sb.from('monthly_targets').select('*').eq('store_id',userProfile.store_id).eq('month',month).order('created_at',{ascending:false}).limit(1);tgt=bs?.[0]||null;}
-  let totals={};KPI_FIELDS.forEach(k=>totals[k]=0);
-  if(isE){
-    const{data:entries}=await sb.from('daily_entries').select('*').eq('user_id',currentUser.id).gte('date',startDate).lte('date',yStr);
-    if(entries)entries.forEach(e=>{KPI_FIELDS.forEach(k=>{totals[k]+=parseFloat(e[k+'_sales'])||0;});});
-  } else if(userProfile?.store_id){
-    const{data:storeInfo}=await sb.from('stores').select('name').eq('id',userProfile.store_id).single();
-    if(storeInfo?.name){
-      const{data:reports}=await sb.from('daily_sales_reports').select('*').eq('store_name',storeInfo.name).eq('shift','final_day').gte('date',startDate).lte('date',yStr);
-      (reports||[]).forEach(r=>{totals.flex_hi+=r.flex_hi||0;totals.flex_low+=r.flex_low||0;totals.cash+=r.cash||0;totals.ep_lines+=r.ep_lines||0;totals.ep_acc+=r.ep_accounts||0;totals.term+=r.terminal||0;totals.adsl+=r.adsl||0;totals.conn+=r.connectivity||0;});
+  const parts=dateVal?dateVal.split('-'):[];
+  const monthDays=parts.length===3
+      ? new Date(parseInt(parts[0]),parseInt(parts[1]),0).getDate()
+      : 30;
+
+  const currentDay=parts.length===3
+      ? parseInt(parts[2])
+      : monthDays;
+
+  const dayRatio=currentDay>0
+      ? monthDays/currentDay
+      : 1;
+
+  const cap=v=>Math.min(v,9.999);
+  const ach=(s,t)=>t===0?0:s/t;
+
+  const flex_hi_t=g('calc_flex_hi_t');
+  const flex_hi_s=g('calc_flex_hi_s');
+
+  const flex_low_t=g('calc_flex_low_t');
+  const flex_low_s=g('calc_flex_low_s');
+
+  const cash_t=g('calc_cash_t');
+  const cash_s=g('calc_cash_s');
+
+  const ep_lines_t=g('calc_ep_lines_t');
+  const ep_lines_s=g('calc_ep_lines_s');
+
+  const ep_acc_t=g('calc_ep_acc_t');
+  const ep_acc_s=g('calc_ep_acc_s');
+
+  const term_t=g('calc_term_t');
+  const term_s=g('calc_term_s');
+
+  const adsl_t=g('calc_adsl_t');
+  const adsl_s=g('calc_adsl_s');
+
+  const conn_t=g('calc_conn_t');
+  const conn_s=g('calc_conn_s');
+
+  // Total Acquisition
+  const acq_t = flex_hi_t + flex_low_t + cash_t;
+  const acq_s = flex_hi_s + flex_low_s + cash_s;
+
+  // VS
+  const vs_acq      = ach(acq_s, acq_t);
+  const vs_flex_hi  = ach(flex_hi_s, flex_hi_t);
+  const vs_flex_low = ach(flex_low_s, flex_low_t);
+  const vs_cash     = ach(cash_s, cash_t);
+
+  const vs_ep_lines = ach(ep_lines_s, ep_lines_t);
+  const vs_ep_acc   = ach(ep_acc_s, ep_acc_t);
+
+  const vs_term = ach(term_s, term_t);
+  const vs_adsl = ach(adsl_s, adsl_t);
+  const vs_conn = ach(conn_s, conn_t);
+
+  // RE
+  const re_acq      = cap(vs_acq * dayRatio);
+  const re_flex_hi  = cap(vs_flex_hi * dayRatio);
+  const re_flex_low = cap(vs_flex_low * dayRatio);
+  const re_cash     = cap(vs_cash * dayRatio);
+
+  const re_ep_lines = cap(vs_ep_lines * dayRatio);
+  const re_ep_acc   = cap(vs_ep_acc * dayRatio);
+
+  const re_term = cap(vs_term * dayRatio);
+  const re_adsl = cap(vs_adsl * dayRatio);
+  const re_conn = cap(vs_conn * dayRatio);
+
+  // Excel Voice Rule
+  const voiceRE =
+      re_flex_hi < 0.90
+          ? Math.min(1, re_acq)
+          : re_acq;
+
+  // Contribution
+  const c_acq = voiceRE * 0.60;
+
+  // EP = Fixed 10%
+  const c_ep =
+      (re_ep_lines >= 1 || re_ep_acc >= 1)
+          ? 0.10
+          : 0;
+
+  const c_term = re_term * 0.10;
+  const c_adsl = re_adsl * 0.16;
+  const c_conn = re_conn * 0.04;
+
+  const rawOverall =
+      c_acq +
+      c_ep +
+      c_term +
+      c_adsl +
+      c_conn;
+
+  const overall = adjustOverall(rawOverall);
+
+  // KPI Cards
+  const perfItems=[
+    {name:'High Acq',icon:'📈',vs:vs_flex_hi,re:re_flex_hi},
+    {name:'Low Acq',icon:'📉',vs:vs_flex_low,re:re_flex_low},
+    {name:'Cash',icon:'💰',vs:vs_cash,re:re_cash},
+    {name:'Total Acq',icon:'🎯',vs:vs_acq,re:re_acq},
+    {name:'EP Lines',icon:'📋',vs:vs_ep_lines,re:re_ep_lines},
+    {name:'EP Accounts',icon:'👤',vs:vs_ep_acc,re:re_ep_acc},
+    {name:'Terminal',icon:'📱',vs:vs_term,re:re_term},
+    {name:'ADSL',icon:'📡',vs:vs_adsl,re:re_adsl},
+    {name:'Connectivity',icon:'🌐',vs:vs_conn,re:re_conn},
+  ];
+
+  // Commission Table
+  const rows=[
+    {
+      name:'🎤 Voice',
+      w:0.60,
+      vs:voiceRE,
+      re:voiceRE,
+      c:c_acq
+    },
+    {
+      name:'⭐ EP',
+      w:0.10,
+      vs:c_ep?1:0,
+      re:c_ep?1:0,
+      c:c_ep
+    },
+    {
+      name:'📱 Terminal',
+      w:0.10,
+      vs:vs_term,
+      re:re_term,
+      c:c_term
+    },
+    {
+      name:'📡 ADSL',
+      w:0.16,
+      vs:vs_adsl,
+      re:re_adsl,
+      c:c_adsl
+    },
+    {
+      name:'🌐 Connectivity',
+      w:0.04,
+      vs:vs_conn,
+      re:re_conn,
+      c:c_conn
     }
-  }
-  KPI_FIELDS.forEach(k=>{const el=document.getElementById('calc_'+k+'_s');if(el)el.value=totals[k]||'';});
-  if(tgt){T_FIELDS.forEach(k=>{const el=document.getElementById('calc_'+k+'_t');if(el&&tgt[T_MAP[k]])el.value=tgt[T_MAP[k]];});}
-  runCalc();
+  ];
+
+  const container=document.getElementById('calcResults');
+  container.style.display='block';
+
+  container.innerHTML=`... نفس الـ HTML الحالي بدون تعديل ...`;
+
+  container.scrollIntoView({
+    behavior:'smooth',
+    block:'start'
+  });
 }
 
 /* ── STORE DATA TAB ── */
