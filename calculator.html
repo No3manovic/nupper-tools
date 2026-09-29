@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NU tools · Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
+  <script src="firebase-init.js"></script>
+  <script src="updater.js"></script>
+  <script src="auth.js"></script>
+  <script src="commission.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
+      --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
+      --text: #f0f0f5; --muted: #5a5a7a; --accent: #f7c34f;
+      --green: #3dd68c; --yellow: #f7c34f; --red: #FF4444; --blue: #4f8ef7;
+      --radius: 16px;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+    .glow { position: fixed; width: 700px; height: 700px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.05) 0%, transparent 70%); top: -300px; right: -200px; pointer-events: none; z-index: 0; }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type=number] { -moz-appearance: textfield; }
+    .app-layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+    .main-content { margin-left: 220px; flex: 1; min-width: 0; }
+    .rpm-main-content { margin-left: 200px !important; }
+    .page { position: relative; z-index: 1; padding: 24px 24px 80px; max-width: 1100px; }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .page-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; }
+    .page-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; }
+    .card-label { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+    .category { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; overflow: hidden; }
+    .category-header { padding: 12px 18px; background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--border); font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+    .category-body { padding: 14px; display: grid; gap: 10px; }
+    .product { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .product-label { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 10px; }
+    .product-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    input[type="number"], input[type="text"], input[type="date"] { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 10px 12px; transition: border-color 0.2s, box-shadow 0.2s; width: 100%; }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    input::placeholder { color: var(--muted); opacity: 0.5; }
+    input[type="date"] { appearance: none; -webkit-appearance: none; color-scheme: dark; }
+    .actions { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; margin-bottom: 20px; }
+    .btn-calc { padding: 14px 20px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.15s; }
+    .btn-calc:hover { opacity: 0.9; transform: translateY(-2px); }
+    .btn-secondary { padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+    .btn-secondary:hover { border-color: var(--border-hover); color: var(--text); }
+    .overall-score { font-family: 'Syne', sans-serif; font-size: 52px; font-weight: 800; line-height: 1; }
+    .overall-score.good { color: var(--green); } .overall-score.mid { color: var(--yellow); } .overall-score.bad { color: var(--red); }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-top: 8px; }
+    .status-pill.good { background: rgba(61,214,140,0.12); color: var(--green); border: 1px solid rgba(61,214,140,0.2); }
+    .status-pill.mid { background: rgba(247,195,79,0.12); color: var(--yellow); border: 1px solid rgba(247,195,79,0.2); }
+    .status-pill.bad { background: rgba(255,68,68,0.12); color: var(--red); border: 1px solid rgba(255,68,68,0.2); }
+    .perf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .perf-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .perf-item.good { border-color: rgba(61,214,140,0.15); } .perf-item.mid { border-color: rgba(247,195,79,0.15); } .perf-item.bad { border-color: rgba(255,68,68,0.15); }
+    .perf-name { font-size: 9px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .perf-pct { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; line-height: 1; }
+    .perf-pct.good { color: var(--green); } .perf-pct.mid { color: var(--yellow); } .perf-pct.bad { color: var(--red); }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 400px; }
+    th { background: var(--surface2); color: var(--muted); font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); } tr:last-child td { border-bottom: none; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge.good { background: rgba(61,214,140,0.12); color: var(--green); } .badge.mid { background: rgba(247,195,79,0.12); color: var(--yellow); } .badge.bad { background: rgba(255,68,68,0.12); color: var(--red); }
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .sidebar-user-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.2s; }
+    .sidebar-user-row:hover { background: rgba(247,195,79,0.05); }
+    .sidebar-avatar { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; background: linear-gradient(135deg, var(--accent), #c9922a); overflow: hidden; border: 2px solid rgba(247,195,79,0.25); }
+    .sidebar-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .sidebar-user-info { flex: 1; min-width: 0; }
+    .sidebar-user-name { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { margin-top: 3px; display: inline-block; padding: 1px 7px; border-radius: 20px; font-size: 9px; font-weight: 700; }
+    .nav-role.admin { background: rgba(247,195,79,0.1); color: var(--accent); border: 1px solid rgba(247,195,79,0.2); }
+    .nav-role.manager, .nav-role.leader { background: rgba(79,142,247,0.1); color: var(--blue); border: 1px solid rgba(79,142,247,0.2); }
+    .nav-role.employee { background: rgba(61,214,140,0.1); color: var(--green); border: 1px solid rgba(61,214,140,0.2); }
+    @media (max-width: 768px) {
+      .main-content, .rpm-main-content { margin-left: 0 !important; padding-top: 16px; width: 100%; max-width: 100vw; overflow-x: hidden; }
+      .perf-grid { grid-template-columns: repeat(2, 1fr); }
+      .category-body { grid-template-columns: 1fr 1fr !important; }
+      .actions { grid-template-columns: 1fr 1fr; } .actions .btn-calc { grid-column: 1 / -1; }
+      .page { padding: 16px 12px 80px; }
+    }
+  </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RPM">
+  <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div class="glow"></div>
+<div class="app-layout">
+  <div class="main-content rpm-main-content">
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <div class="page-title">⚡ Commission Calculator</div>
+          <div class="page-sub" id="pageSub">Loading your month-to-date numbers…</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Info</div>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px">
+          <div class="field"><label>Name</label><input type="text" id="calc_name" placeholder="Name"></div>
+          <div class="field"><label>Date</label><input type="date" id="calc_date" onchange="loadCalcData()"></div>
+        </div>
+      </div>
+
+      <div class="category"><div class="category-header">📈 Acquisition</div>
+        <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
+          <div class="product"><div class="product-label">Flex Hi</div><div class="product-inputs">
+            <div class="field"><label>Target</label><input type="number" id="calc_flex_hi_t" placeholder="0"></div>
+            <div class="field"><label>Sales</label><input type="number" id="calc_flex_hi_s" placeholder="0"></div></div></div>
+          <div class="product"><div class="product-label">Flex Low</div><div class="product-inputs">
+            <div class="field"><label>Target</label><input type="number" id="calc_flex_low_t" placeholder="0"></div>
+            <div class="field"><label>Sales</label><input type="number" id="calc_flex_low_s" placeholder="0"></div></div></div>
+          <div class="product"><div class="product-label">Cash</div><div class="product-inputs">
+            <div class="field"><label>Target</label><input type="number" id="calc_cash_t" placeholder="0"></div>
+            <div class="field"><label>Sales</label><input type="number" id="calc_cash_s" placeholder="0"></div></div></div>
+        </div></div>
+
+      <div class="category"><div class="category-header">⭐ EP</div>
+        <div class="category-body" style="grid-template-columns:1fr 1fr;">
+          <div class="product"><div class="product-label">EP Lines</div><div class="product-inputs">
+            <div class="field"><label>Target</label><input type="number" id="calc_ep_lines_t" placeholder="0"></div>
+            <div class="field"><label>Sales</label><input type="number" id="calc_ep_lines_s" placeholder="0"></div></div></div>
+          <div class="product"><div class="product-label">EP Accounts</div><div class="product-inputs">
+            <div class="field"><label>Target</label><input type="number" id="calc_ep_acc_t" placeholder="0"></div>
+            <div class="field"><label>Sales</label><input type="number" id="calc_ep_acc_s" placeholder="0"></div></div></div>
+        </div></div>
+
+      <div class="category"><div class="category-header">📱 Terminal</div>
+        <div class="category-body" style="grid-template-columns:1fr;">
+          <div class="product"><div class="product-label">Terminal</div><div class="product-inputs">
+            <div class="field"><label>Target</label><input type="number" id="calc_term_t" placeholder="0"></div>
+            <div class="field"><label>Sales</label><input type="number" id="calc_term_s" placeholder="0"></div></div></div>
+        </div></div>
+
+      <div class="category"><div class="category-header">🌐 Fixed</div>
+        <div class="category-body" style="grid-template-columns:1fr 1fr;">
+          <div class="product"><div class="product-label">ADSL</div><div class="product-inputs">
+            <div class="field"><label>Target</label><input type="number" id="calc_adsl_t" placeholder="0"></div>
+            <div class="field"><label>Sales</label><input type="number" id="calc_adsl_s" placeholder="0"></div></div></div>
+          <div class="product"><div class="product-label">Connectivity</div><div class="product-inputs">
+            <div class="field"><label>Target</label><input type="number" id="calc_conn_t" placeholder="0"></div>
+            <div class="field"><label>Sales</label><input type="number" id="calc_conn_s" placeholder="0"></div></div></div>
+        </div></div>
+
+      <div class="actions">
+        <button class="btn-calc" onclick="runCalc()">⚡ Calculate Commission</button>
+        <button class="btn-secondary" onclick="loadCalcData()">↻ Reload data</button>
+        <button class="btn-secondary" onclick="clearCalc()">Clear</button>
+      </div>
+
+      <div id="calcResults" style="display:none"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let currentUser=null,userProfile=null,sb=null;
+const KPI_FIELDS=['flex_hi','flex_low','cash','ep_lines','ep_acc','term','adsl','conn'];
+const T_MAP={flex_hi:'flex_hi_target',flex_low:'flex_low_target',cash:'cash_target',ep_lines:'ep_lines_target',ep_acc:'ep_accounts_target',term:'terminal_target',adsl:'adsl_target',conn:'conn_target'};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function init(){
+  const auth=await RPMAuth.init('calculator');if(!auth)return;
+  sb=auth.sb;currentUser=auth.user;userProfile=auth.profile;
+  RPMAuth.buildSidebar('calculator');
+  injectSidebarAvatar();
+  document.getElementById('calc_name').value=userProfile?.name||currentUser?.email?.split('@')[0]||'';
+  const t=new Date();
+  document.getElementById('calc_date').value=ymd(new Date(t.getFullYear(),t.getMonth(),t.getDate()-1)); // امبارح
+  loadCalcData();
+}
+
+/* بيحمّل التارجت الشهري + المبيعات من أول الشهر لحد التاريخ المختار */
+async function loadCalcData(){
+  const dateVal=document.getElementById('calc_date').value;if(!dateVal)return;
+  const [y,m]=dateVal.split('-').map(Number);
+  const month=`${y}-${pad(m)}`,startDate=`${month}-01`;
+  const sub=document.getElementById('pageSub');sub.textContent='Loading…';
+  const isE=userProfile?.role==='employee';
+
+  let tgt=null,totals={};KPI_FIELDS.forEach(k=>totals[k]=0);
+  try{
+    if(isE){
+      const[{data:bu},{data:entries}]=await Promise.all([
+        sb.from('monthly_targets').select('*').eq('user_id',currentUser.id).eq('month',month).is('store_id',null).maybeSingle(),
+        sb.from('daily_entries').select('*').eq('user_id',currentUser.id).gte('date',startDate).lte('date',dateVal)
+      ]);
+      tgt=bu;
+      (entries||[]).forEach(e=>KPI_FIELDS.forEach(k=>{totals[k]+=parseFloat(e[k+'_sales'])||0;}));
+      sub.textContent=`Your numbers · ${startDate} → ${dateVal}`;
+    } else if(userProfile?.store_id){
+      const[{data:bs},{data:storeInfo}]=await Promise.all([
+        sb.from('monthly_targets').select('*').eq('store_id',userProfile.store_id).eq('month',month).order('created_at',{ascending:false}).limit(1),
+        sb.from('stores').select('name').eq('id',userProfile.store_id).single()
+      ]);
+      tgt=bs?.[0]||null;
+      if(storeInfo?.name){
+        const{data:reports}=await sb.from('daily_sales_reports').select('*').eq('store_name',storeInfo.name).eq('shift','final_day').gte('date',startDate).lte('date',dateVal);
+        (reports||[]).forEach(r=>{totals.flex_hi+=r.flex_hi||0;totals.flex_low+=r.flex_low||0;totals.cash+=r.cash||0;totals.ep_lines+=r.ep_lines||0;totals.ep_acc+=r.ep_accounts||0;totals.term+=r.terminal||0;totals.adsl+=r.adsl||0;totals.conn+=r.connectivity||0;});
+      }
+      sub.textContent=`${storeInfo?.name||'Store'} · ${startDate} → ${dateVal}`;
+    } else {
+      sub.textContent='No store assigned — enter the numbers manually.';
+    }
+  }catch(e){sub.textContent='Could not load data — enter the numbers manually.';}
+
+  KPI_FIELDS.forEach(k=>{
+    const s=document.getElementById('calc_'+k+'_s'),t=document.getElementById('calc_'+k+'_t');
+    if(s)s.value=totals[k]||'';
+    if(t)t.value=(tgt&&tgt[T_MAP[k]])?tgt[T_MAP[k]]:'';
+  });
+  runCalc(false);
+}
+
+function clearCalc(){
+  KPI_FIELDS.forEach(k=>['calc_'+k+'_t','calc_'+k+'_s'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';}));
+  document.getElementById('calcResults').style.display='none';
+}
+
+function runCalc(scroll=true){
+  const g=id=>parseFloat(document.getElementById(id)?.value)||0;
+  const name=document.getElementById('calc_name')?.value||'--';
+  const dateVal=document.getElementById('calc_date')?.value||'';
+  const parts=dateVal?dateVal.split('-').map(Number):[];
+  const monthDays=parts.length===3?new Date(parts[0],parts[1],0).getDate():30;
+  const day=parts.length===3?parts[2]:monthDays;
+
+  const s={},t={};
+  KPI_FIELDS.forEach(k=>{s[k]=g('calc_'+k+'_s');t[k]=g('calc_'+k+'_t');});
+  const r=sheetCalc(s,t,day,monthDays),overall=r.overall;
+
+  const perfItems=[
+    {name:'Flex Hi',icon:'📈',k:'flex_hi'},{name:'Flex Low',icon:'📉',k:'flex_low'},{name:'Cash',icon:'💰',k:'cash'},
+    {name:'EP Lines',icon:'📋',k:'ep_lines'},{name:'EP Accounts',icon:'👤',k:'ep_acc'},
+    {name:'Terminal',icon:'📱',k:'term'},{name:'ADSL',icon:'📡',k:'adsl'},{name:'Connectivity',icon:'🌐',k:'conn'}
+  ].map(p=>({...p,vs:r['vs_'+p.k],re:r['re_'+p.k]}));
+
+  const rows=[
+    {name:'📈 Acquisition',w:W.acq,vs:r.vs_acq,re:r.re_acq,c:r.c_acq,note:r.voiceCapped?'Capped at 100% (High RE below 90%)':''},
+    {name:'📋 EP Lines',w:W.ep_lines,vs:r.vs_ep_lines,re:r.re_ep_lines,c:r.c_ep_lines,note:'Fixed'},
+    {name:'👤 EP Accounts',w:W.ep_acc,vs:r.vs_ep_acc,re:r.re_ep_acc,c:r.c_ep_acc,note:'Fixed'},
+    {name:'📱 Terminal',w:W.term,vs:r.vs_term,re:r.re_term,c:r.c_term},
+    {name:'📡 ADSL',w:W.adsl,vs:r.vs_adsl,re:r.re_adsl,c:r.c_adsl},
+    {name:'🌐 Connectivity',w:W.conn,vs:r.vs_conn,re:r.re_conn,c:r.c_conn}
+  ];
+  const tc=overall>=1?'var(--green)':overall>=0.9?'var(--yellow)':'var(--red)';
+
+  const box=document.getElementById('calcResults');box.style.display='block';
+  box.innerHTML=`<div class="card">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <div><div class="overall-score ${gcls(overall)}">${pct(overall,2)}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">Final Commission · Overall before adjustment ${pct(r.raw,2)}</div>
+        <span class="status-pill ${gcls(overall)}">${overall>=1?'✓ On Target':overall>=0.9?'◎ Almost There':'✗ Below Target'}</span></div>
+      <div style="text-align:right"><div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700">${esc(name)}</div>
+        ${dateVal?`<div style="font-size:12px;color:var(--muted);margin-top:4px">${dateVal} · Day ${day}/${monthDays}</div>`:''}</div>
+    </div>
+    <hr class="divider"><div class="card-label" style="margin-bottom:12px">Product Achievement (RE)</div>
+    <div class="perf-grid">${perfItems.map(p=>`<div class="perf-item ${gcls(p.re)}"><div class="perf-name">${p.icon} ${p.name}</div><div class="perf-pct ${gcls(p.re)}">${pct(p.re)}</div><div style="font-size:10px;color:var(--muted);margin-top:5px">VS <span style="font-weight:700;color:var(--text)">${pct(p.vs)}</span></div></div>`).join('')}</div>
+    <hr class="divider"><div class="card-label" style="margin-bottom:12px">Commission Breakdown</div>
+    <div class="table-wrap"><table><thead><tr><th>Product</th><th>Weight</th><th>VS</th><th>RE</th><th>Contribution</th><th>Impact</th></tr></thead>
+    <tbody>${rows.map(x=>{const imp=x.c-x.w;return`<tr><td>${x.name}${x.note?`<div style="font-size:10px;color:var(--muted)">${x.note}</div>`:''}</td><td style="color:var(--muted)">${pct(x.w,0)}</td><td><span class="badge ${gcls(x.vs)}">${pct(x.vs)}</span></td><td><span class="badge ${gcls(x.re)}">${pct(x.re)}</span></td><td style="font-weight:600">${pct(x.c)}</td><td><span class="badge ${imp>=0?'good':'bad'}">${imp>=0?'+':''}${pct(imp)}</span></td></tr>`;}).join('')}</tbody>
+    <tfoot>
+      <tr><td colspan="4" style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:0.1em">Overall</td><td colspan="2" style="font-weight:700">${pct(r.raw,2)}</td></tr>
+      <tr><td colspan="4" style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:0.1em">Final Commission</td><td colspan="2" style="color:${tc};font-family:'Syne',sans-serif;font-size:15px;font-weight:800">${pct(overall,2)}</td></tr>
+    </tfoot></table></div></div>`;
+  if(scroll)box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function getDefaultAvatar(){return(userProfile?.gender==='F')?'https://sipudzdeouzqjigyoazg.supabase.co/storage/v1/object/public/avatars/F.png':'https://sipudzdeouzqjigyoazg.supabase.co/storage/v1/object/public/avatars/M.png';}
+function injectSidebarAvatar(){
+  const existing=document.querySelector('.sidebar-user');if(!existing)return;
+  const name=esc(userProfile?.name||currentUser?.email?.split('@')[0]||'?'),role=userProfile?.role||'';
+  const img=`<img src="${userProfile?.avatar_url||getDefaultAvatar()}" alt="avatar" onerror="this.style.display='none'">`;
+  existing.outerHTML=`<div class="sidebar-user-row" onclick="location.href='dashboard.html#profile'"><div class="sidebar-avatar">${img}</div><div class="sidebar-user-info"><div class="sidebar-user-name">${name}</div><span class="sidebar-user-role nav-role ${role}">${role}</span></div></div>`;
+}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+init();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('service-worker.js');});}</script>
+<script>window.addEventListener('load',()=>{if(window.NUUpdater)NUUpdater.check();});</script>
+<script>
+window.addEventListener('load',async()=>{try{if(!sb)return;const{data:{session}}=await sb.auth.getSession();if(!session)return;const st=window.matchMedia('(display-mode:standalone)').matches||window.navigator.standalone;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),and=/android/i.test(navigator.userAgent);let platform='browser';if(st&&ios)platform='ios_pwa';else if(st&&and)platform='android_pwa';else if(st)platform='desktop_pwa';await sb.from('app_visits').insert({user_id:session.user.id,page:'calculator',platform});}catch(_){}});
+</script>
+</body>
+</html>

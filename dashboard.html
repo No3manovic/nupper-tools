@@ -13,6 +13,7 @@
   <script src="firebase-init.js"></script>
   <script src="updater.js"></script>
   <script src="auth.js"></script>
+  <script src="commission.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -161,33 +162,7 @@ async function init(){const auth=await RPMAuth.init('dashboard');if(!auth)return
 function getInitials(n){if(!n)return'?';return n.trim().split(/\s+/).map(w=>w[0].toUpperCase()).slice(0,2).join('');}
 function getDefaultAvatar(){return(userProfile?.gender==='F')?'https://sipudzdeouzqjigyoazg.supabase.co/storage/v1/object/public/avatars/F.png':'https://sipudzdeouzqjigyoazg.supabase.co/storage/v1/object/public/avatars/M.png';}
 
-/* ── Overall Adjustment Rules ── */
-function adjustOverall(raw){
-  if(raw<0.70) return 0;
-  if(raw<1.00) return raw;
-  if(raw<1.20) return raw+0.05;
-  if(raw<1.50) return raw+0.10;
-  if(raw<1.80) return raw+0.15;
-  if(raw<2.00) return 2.00;
-  return raw;
-}
-
-/* ── Commission Calc (NEW FORMULA) ── */
-const W={acq:0.60,ep_lines:0.05,ep_acc:0.05,term:0.10,adsl:0.16,conn:0.04};
-function calcCommission(d){
-  const ach=(s,t)=>t===0?0:s/t, cap=v=>Math.min(v,9.999);
-  const acq_s=(d.flex_hi_sales||0)+(d.flex_low_sales||0)+(d.cash_sales||0), acq_t=(d.flex_hi_target||0)+(d.flex_low_target||0)+(d.cash_target||0);
-  const vs_acq=ach(acq_s,acq_t), vs_flex_hi=ach(d.flex_hi_sales,d.flex_hi_target), vs_flex_low=ach(d.flex_low_sales,d.flex_low_target), vs_cash=ach(d.cash_sales,d.cash_target);
-  const vs_ep_lines=ach(d.ep_lines_sales,d.ep_lines_target), vs_ep_acc=ach(d.ep_accounts_sales,d.ep_accounts_target);
-  const vs_term=ach(d.term_sales,d.term_target), vs_adsl=ach(d.adsl_sales,d.adsl_target), vs_conn=ach(d.conn_sales,d.conn_target);
-  const c_acq=cap(vs_acq)*W.acq, c_ep_lines=cap(vs_ep_lines)*W.ep_lines, c_ep_acc=cap(vs_ep_acc)*W.ep_acc;
-  const c_term=cap(vs_term)*W.term, c_adsl=cap(vs_adsl)*W.adsl, c_conn=cap(vs_conn)*W.conn;
-  const raw=c_acq+c_ep_lines+c_ep_acc+c_term+c_adsl+c_conn;
-  const overall=adjustOverall(raw);
-  return{overall,raw,vs_acq,vs_flex_hi,vs_flex_low,vs_cash,vs_ep_lines,vs_ep_acc,vs_term,vs_adsl,vs_conn,c_acq,c_ep_lines,c_ep_acc,c_term,c_adsl,c_conn,W};
-}
-function gcls(n){return n>=1?'good':n>=0.9?'mid':'bad';}
-function pct(n,d=1){return(n*100).toFixed(d)+'%';}
+/* منطق الحساب (W, adjustOverall, sheetCalc, calcCommission, gcls, pct) موجود في commission.js */
 
 /* ── Build UI ── */
 function buildUI(role,perms){
@@ -199,25 +174,23 @@ function buildUI(role,perms){
     ${isM&&canSD?'<button class="tab-nav-btn active" onclick="switchTab(\'storedata\',this)"><span class="tab-icon">📋</span> Store Data</button>':''}
     ${isM&&canAdj?'<button class="tab-nav-btn" onclick="switchTab(\'adjustment\',this)"><span class="tab-icon">📈</span> Achievement</button>':''}
     ${canAna?'<button class="tab-nav-btn" onclick="switchTab(\'analytics\',this)"><span class="tab-icon">📊</span> Analytics</button>':''}
-    ${isE?'<button class="tab-nav-btn" onclick="switchTab(\'history\',this)"><span class="tab-icon">📅</span> History</button>':''}
-    <button class="tab-nav-btn" onclick="switchTab('calc',this)"><span class="tab-icon">⚡</span> Calculator</button>`;
+    ${isE?'<button class="tab-nav-btn" onclick="switchTab(\'history\',this)"><span class="tab-icon">📅</span> History</button>':''}`;
   document.getElementById('mainPage').innerHTML=
     (isE?buildEntryTab():'')+
     (isM?buildStoreDataTab():'')+
     (isM?buildAdjustmentTab():'')+
     buildAnalyticsTab()+
     (isE?buildHistoryTab():'')+
-    buildCalcTab()+
     buildProfileTab();
   populateMonthSelectors();
   const today=new Date(),pad=n=>String(n).padStart(2,'0');
   const el=document.getElementById('entryDate');if(el)el.value=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
-  const cd=document.getElementById('calc_date');if(cd)cd.value=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
   loadTargets();
   if(isE){loadHistory();loadEntryForDate();}
   loadAnalytics();
   if(isM){loadStoreData();loadAdjustment();document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));const st=document.getElementById('tab-storedata');if(st)st.classList.add('active');}
   injectSidebarAvatar();
+  if(location.hash==='#profile')openProfileTab();
 }
 
 /* ── ENTRY TAB ── */
@@ -380,223 +353,6 @@ async function fillEntryTargets(){
   });
 }
 
-/* ── CALCULATOR TAB ── */
-function buildCalcTab(){return `<div class="tab-content" id="tab-calc">
-  <div class="card" style="margin-bottom:14px"><div class="card-label">Info</div>
-    <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px">
-      <div class="field"><label>Name</label><input type="text" id="calc_name" placeholder="Name"></div>
-      <div class="field"><label>Date</label><input type="date" id="calc_date"></div>
-    </div></div>
-  <div class="category"><div class="category-header">📈 Acquisition</div>
-    <div class="category-body" style="grid-template-columns:1fr 1fr 1fr;">
-      <div class="product"><div class="product-label">Flex Hi</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="calc_flex_hi_t" placeholder="0"></div>
-        <div class="field"><label>Sales</label><input type="number" id="calc_flex_hi_s" placeholder="0"></div></div></div>
-      <div class="product"><div class="product-label">Flex Low</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="calc_flex_low_t" placeholder="0"></div>
-        <div class="field"><label>Sales</label><input type="number" id="calc_flex_low_s" placeholder="0"></div></div></div>
-      <div class="product"><div class="product-label">Cash</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="calc_cash_t" placeholder="0"></div>
-        <div class="field"><label>Sales</label><input type="number" id="calc_cash_s" placeholder="0"></div></div></div>
-    </div></div>
-  <div class="category"><div class="category-header">⭐ EP</div>
-    <div class="category-body" style="grid-template-columns:1fr 1fr;">
-      <div class="product"><div class="product-label">EP Lines</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="calc_ep_lines_t" placeholder="0"></div>
-        <div class="field"><label>Sales</label><input type="number" id="calc_ep_lines_s" placeholder="0"></div></div></div>
-      <div class="product"><div class="product-label">EP Accounts</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="calc_ep_acc_t" placeholder="0"></div>
-        <div class="field"><label>Sales</label><input type="number" id="calc_ep_acc_s" placeholder="0"></div></div></div>
-    </div></div>
-  <div class="category"><div class="category-header">📱 Terminal</div>
-    <div class="category-body" style="grid-template-columns:1fr;">
-      <div class="product"><div class="product-label">Terminal</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="calc_term_t" placeholder="0"></div>
-        <div class="field"><label>Sales</label><input type="number" id="calc_term_s" placeholder="0"></div></div></div>
-    </div></div>
-  <div class="category"><div class="category-header">🌐 Fixed</div>
-    <div class="category-body" style="grid-template-columns:1fr 1fr;">
-      <div class="product"><div class="product-label">ADSL</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="calc_adsl_t" placeholder="0"></div>
-        <div class="field"><label>Sales</label><input type="number" id="calc_adsl_s" placeholder="0"></div></div></div>
-      <div class="product"><div class="product-label">Connectivity</div><div class="product-inputs">
-        <div class="field"><label>Target</label><input type="number" id="calc_conn_t" placeholder="0"></div>
-        <div class="field"><label>Sales</label><input type="number" id="calc_conn_s" placeholder="0"></div></div></div>
-    </div></div>
-  <div style="display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:20px">
-    <button class="btn-calc" onclick="runCalc()">⚡ Calculate Commission</button>
-    <button class="btn-secondary" onclick="clearCalc()">Clear</button></div>
-  <div id="calcResults" style="display:none"></div>
-</div>`;}
-
-function clearCalc(){KPI_FIELDS.forEach(k=>{['calc_'+k+'_t','calc_'+k+'_s'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});});const r=document.getElementById('calcResults');if(r)r.style.display='none';}
-
-function runCalc(){
-  const g=id=>parseFloat(document.getElementById(id)?.value)||0;
-  const name=document.getElementById('calc_name')?.value||'--';
-  const dateVal=document.getElementById('calc_date')?.value||'';
-
-  const parts=dateVal?dateVal.split('-'):[];
-  const monthDays=parts.length===3
-      ? new Date(parseInt(parts[0]),parseInt(parts[1]),0).getDate()
-      : 30;
-
-  const currentDay=parts.length===3
-      ? parseInt(parts[2])
-      : monthDays;
-
-  const dayRatio=currentDay>0
-      ? monthDays/currentDay
-      : 1;
-
-  const cap=v=>Math.min(v,9.999);
-  const ach=(s,t)=>t===0?0:s/t;
-
-  const flex_hi_t=g('calc_flex_hi_t');
-  const flex_hi_s=g('calc_flex_hi_s');
-
-  const flex_low_t=g('calc_flex_low_t');
-  const flex_low_s=g('calc_flex_low_s');
-
-  const cash_t=g('calc_cash_t');
-  const cash_s=g('calc_cash_s');
-
-  const ep_lines_t=g('calc_ep_lines_t');
-  const ep_lines_s=g('calc_ep_lines_s');
-
-  const ep_acc_t=g('calc_ep_acc_t');
-  const ep_acc_s=g('calc_ep_acc_s');
-
-  const term_t=g('calc_term_t');
-  const term_s=g('calc_term_s');
-
-  const adsl_t=g('calc_adsl_t');
-  const adsl_s=g('calc_adsl_s');
-
-  const conn_t=g('calc_conn_t');
-  const conn_s=g('calc_conn_s');
-
-  // Total Acquisition
-  const acq_t = flex_hi_t + flex_low_t + cash_t;
-  const acq_s = flex_hi_s + flex_low_s + cash_s;
-
-  // VS
-  const vs_acq      = ach(acq_s, acq_t);
-  const vs_flex_hi  = ach(flex_hi_s, flex_hi_t);
-  const vs_flex_low = ach(flex_low_s, flex_low_t);
-  const vs_cash     = ach(cash_s, cash_t);
-
-  const vs_ep_lines = ach(ep_lines_s, ep_lines_t);
-  const vs_ep_acc   = ach(ep_acc_s, ep_acc_t);
-
-  const vs_term = ach(term_s, term_t);
-  const vs_adsl = ach(adsl_s, adsl_t);
-  const vs_conn = ach(conn_s, conn_t);
-
-  // RE
-  const re_acq      = cap(vs_acq * dayRatio);
-  const re_flex_hi  = cap(vs_flex_hi * dayRatio);
-  const re_flex_low = cap(vs_flex_low * dayRatio);
-  const re_cash     = cap(vs_cash * dayRatio);
-
-  const re_ep_lines = cap(vs_ep_lines * dayRatio);
-  const re_ep_acc   = cap(vs_ep_acc * dayRatio);
-
-  const re_term = cap(vs_term * dayRatio);
-  const re_adsl = cap(vs_adsl * dayRatio);
-  const re_conn = cap(vs_conn * dayRatio);
-
-  // Excel Voice Rule
-  const voiceRE =
-      re_flex_hi < 0.90
-          ? Math.min(1, re_acq)
-          : re_acq;
-
-  // Contribution
-  const c_acq = voiceRE * 0.60;
-
-  // EP = Fixed 10%
-  const c_ep =
-      (re_ep_lines >= 1 || re_ep_acc >= 1)
-          ? 0.10
-          : 0;
-
-  const c_term = re_term * 0.10;
-  const c_adsl = re_adsl * 0.16;
-  const c_conn = re_conn * 0.04;
-
-  const rawOverall =
-      c_acq +
-      c_ep +
-      c_term +
-      c_adsl +
-      c_conn;
-
-  const overall = adjustOverall(rawOverall);
-
-  // KPI Cards
-  const perfItems=[
-    {name:'High Acq',icon:'📈',vs:vs_flex_hi,re:re_flex_hi},
-    {name:'Low Acq',icon:'📉',vs:vs_flex_low,re:re_flex_low},
-    {name:'Cash',icon:'💰',vs:vs_cash,re:re_cash},
-    {name:'Total Acq',icon:'🎯',vs:vs_acq,re:re_acq},
-    {name:'EP Lines',icon:'📋',vs:vs_ep_lines,re:re_ep_lines},
-    {name:'EP Accounts',icon:'👤',vs:vs_ep_acc,re:re_ep_acc},
-    {name:'Terminal',icon:'📱',vs:vs_term,re:re_term},
-    {name:'ADSL',icon:'📡',vs:vs_adsl,re:re_adsl},
-    {name:'Connectivity',icon:'🌐',vs:vs_conn,re:re_conn},
-  ];
-
-  // Commission Table
-  const rows=[
-    {
-      name:'🎤 Voice',
-      w:0.60,
-      vs:voiceRE,
-      re:voiceRE,
-      c:c_acq
-    },
-    {
-      name:'⭐ EP',
-      w:0.10,
-      vs:c_ep?1:0,
-      re:c_ep?1:0,
-      c:c_ep
-    },
-    {
-      name:'📱 Terminal',
-      w:0.10,
-      vs:vs_term,
-      re:re_term,
-      c:c_term
-    },
-    {
-      name:'📡 ADSL',
-      w:0.16,
-      vs:vs_adsl,
-      re:re_adsl,
-      c:c_adsl
-    },
-    {
-      name:'🌐 Connectivity',
-      w:0.04,
-      vs:vs_conn,
-      re:re_conn,
-      c:c_conn
-    }
-  ];
-
-  const container=document.getElementById('calcResults');
-  container.style.display='block';
-
-  container.innerHTML=`... نفس الـ HTML الحالي بدون تعديل ...`;
-
-  container.scrollIntoView({
-    behavior:'smooth',
-    block:'start'
-  });
-}
-
 /* ── STORE DATA TAB ── */
 function buildStoreDataTab(){
   const isAdmin=userProfile?.role==='admin';
@@ -657,10 +413,10 @@ async function loadAdjustment(){
   if(storeId==='__all__'){
     const today=new Date(),monthDays=new Date(parseInt(year),parseInt(mon),0).getDate();
     const isCurrentMonth=today.getFullYear()==parseInt(year)&&today.getMonth()+1==parseInt(mon);
-    const dayOfMonth=isCurrentMonth?today.getDate():monthDays,daysLeft=Math.max(1,monthDays-dayOfMonth),dayRatio=dayOfMonth/monthDays;
+    const dayOfMonth=isCurrentMonth?today.getDate():monthDays,daysLeft=Math.max(1,monthDays-dayOfMonth);
     const pad=n=>String(n).padStart(2,'0'),realEnd=`${year}-${pad(parseInt(mon))}-${pad(monthDays)}`;
     const[storesRes,reportsRes,tgtsRes]=await Promise.all([sb.from('stores').select('id,name').order('name').then(r=>r.data||[]),sb.from('daily_sales_reports').select('*').eq('shift','final_day').gte('date',startDate).lte('date',realEnd).then(r=>r.data||[]),sb.from('monthly_targets').select('*').eq('month',month).then(r=>r.data||[])]);
-    const cap=v=>Math.min(v,9.999),achF=(s,t)=>t===0?0:s/t,pctF=(n,d=1)=>(n*100).toFixed(d)+'%';
+    const pctF=(n,d=1)=>(n*100).toFixed(d)+'%';
     const cc=v=>v>=1?'g':v>=0.9?'y':'r';
     const rows=storesRes.map(store=>{
       const rpts=reportsRes.filter(r=>r.store_name===store.name);
@@ -669,10 +425,11 @@ async function loadAdjustment(){
       const tgt=tgtsRes.find(t=>t.store_id===store.id)||{};
       const T={flex_hi:tgt.flex_hi_target||0,flex_low:tgt.flex_low_target||0,cash:tgt.cash_target||0,ep_lines:tgt.ep_lines_target||0,ep_acc:tgt.ep_accounts_target||0,term:tgt.terminal_target||0,adsl:tgt.adsl_target||0,conn:tgt.conn_target||0};
       const acq_s=s.flex_hi+s.flex_low+s.cash,acq_t=T.flex_hi+T.flex_low+T.cash;
-      const re_acq=cap(achF(acq_s,acq_t)/(dayRatio||1)),re_ep_lines=cap(achF(s.ep_lines,T.ep_lines)/(dayRatio||1)),re_ep_acc=cap(achF(s.ep_acc,T.ep_acc)/(dayRatio||1));
-      const re_term=cap(achF(s.term,T.term)/(dayRatio||1)),re_adsl=cap(achF(s.adsl,T.adsl)/(dayRatio||1)),re_conn=cap(achF(s.conn,T.conn)/(dayRatio||1));
-      const box_acq=re_acq*0.60,box_ep=re_ep_lines*0.05+re_ep_acc*0.05,box_term=re_term*0.10,box_adsl=re_adsl*0.16,box_conn=re_conn*0.04;
-      const total=adjustOverall(box_acq+box_ep+box_term+box_adsl+box_conn);
+      const R=sheetCalc(s,T,dayOfMonth,monthDays);
+      const re_acq=R.re_acq,re_ep_lines=R.re_ep_lines,re_ep_acc=R.re_ep_acc;
+      const re_term=R.re_term,re_adsl=R.re_adsl,re_conn=R.re_conn;
+      const box_acq=R.c_acq,box_ep=R.c_ep_lines+R.c_ep_acc,box_term=R.c_term,box_adsl=R.c_adsl,box_conn=R.c_conn;
+      const total=R.overall;
       const totCls=total>=1?'g':total>=0.9?'y':'r';
       const sp=(s,t)=>t>0?`<span class="${cc(s/t)}">${pctF(s/t,0)}</span>`:'—';
       const rsp=v=>`<span class="${cc(v)}">${pctF(v,0)}</span>`;
@@ -692,14 +449,12 @@ async function loadAdjustment(){
   reportsRes.forEach(r=>{sales.flex_hi+=r.flex_hi||0;sales.flex_low+=r.flex_low||0;sales.cash+=r.cash||0;sales.ep_lines+=r.ep_lines||0;sales.ep_acc+=r.ep_accounts||0;sales.term+=r.terminal||0;sales.adsl+=r.adsl||0;sales.conn+=r.connectivity||0;});
   const today2=new Date(),monthDays2=new Date(parseInt(year),parseInt(mon),0).getDate();
   const isCM=today2.getFullYear()==parseInt(year)&&today2.getMonth()+1==parseInt(mon);
-  const dom=isCM?today2.getDate():monthDays2,dr2=dom/monthDays2;
-  const cap2=v=>Math.min(v,9.999),achF2=(s,t)=>t===0?0:s/t;
+  const dom=isCM?today2.getDate():monthDays2;
   const T2={flex_hi:tgtRes.flex_hi_target||0,flex_low:tgtRes.flex_low_target||0,cash:tgtRes.cash_target||0,ep_lines:tgtRes.ep_lines_target||0,ep_acc:tgtRes.ep_accounts_target||0,term:tgtRes.terminal_target||0,adsl:tgtRes.adsl_target||0,conn:tgtRes.conn_target||0};
-  const acq_s2=sales.flex_hi+sales.flex_low+sales.cash,acq_t2=T2.flex_hi+T2.flex_low+T2.cash;
-  const re_acq2=cap2(achF2(acq_s2,acq_t2)/(dr2||1)),re_epl2=cap2(achF2(sales.ep_lines,T2.ep_lines)/(dr2||1)),re_epa2=cap2(achF2(sales.ep_acc,T2.ep_acc)/(dr2||1));
-  const re_term2=cap2(achF2(sales.term,T2.term)/(dr2||1)),re_adsl2=cap2(achF2(sales.adsl,T2.adsl)/(dr2||1)),re_conn2=cap2(achF2(sales.conn,T2.conn)/(dr2||1));
-  const b_acq=re_acq2*0.60,b_ep=re_epl2*0.05+re_epa2*0.05,b_term=re_term2*0.10,b_adsl=re_adsl2*0.16,b_conn=re_conn2*0.04;
-  const total2=adjustOverall(b_acq+b_ep+b_term+b_adsl+b_conn);
+  const R2=sheetCalc(sales,T2,dom,monthDays2);
+  const re_acq2=R2.re_acq,re_term2=R2.re_term,re_adsl2=R2.re_adsl,re_conn2=R2.re_conn;
+  const b_acq=R2.c_acq,b_ep=R2.c_ep_lines+R2.c_ep_acc,b_term=R2.c_term,b_adsl=R2.c_adsl,b_conn=R2.c_conn;
+  const total2=R2.overall;
   const gc=n=>n>=1?'var(--green)':n>=0.9?'var(--yellow)':'var(--red)';
   const pf=(n,d=1)=>(n*100).toFixed(d)+'%';
   const boxes=[{icon:'📈',label:'Acquisition',re:re_acq2,box:b_acq,w:0.60},{icon:'⭐',label:'EP',re:null,box:b_ep,w:0.10},{icon:'📱',label:'Terminal',re:re_term2,box:b_term,w:0.10},{icon:'📡',label:'ADSL',re:re_adsl2,box:b_adsl,w:0.16},{icon:'🌐',label:'Connectivity',re:re_conn2,box:b_conn,w:0.04},{icon:'📊',label:'Total Projection',re:null,box:total2,w:1}];
@@ -813,7 +568,7 @@ function openProfileTab(){switchTab('profile',null);loadProfileTab();}
 function updatePickerLabel(id){const el=document.getElementById(id),lbl=document.getElementById('label_'+id);if(!el||!lbl||!el.value)return;const[y,m]=el.value.split('-');lbl.textContent=new Date(parseInt(y),parseInt(m)-1,1).toLocaleString('en',{month:'long',year:'numeric'});}
 function changeMonth(id,delta){const el=document.getElementById(id);if(!el||!el.value)return;const[y,m]=el.value.split('-').map(Number);const d=new Date(y,m-1+delta,1);el.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;updatePickerLabel(id);el.dispatchEvent(new Event('change'));}
 function populateMonthSelectors(){const now=new Date(),val=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;['analyticsMonth','historyMonth','storeDataMonth','adjMonth'].forEach(id=>{const el=document.getElementById(id);if(el){el.value=val;updatePickerLabel(id);}});}
-function switchTab(name,btn){document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tab-nav-btn').forEach(t=>t.classList.remove('active'));const tn=document.getElementById('tabsNav');if(tn)tn.style.display=name==='profile'?'none':'';const te=document.getElementById('tab-'+name);if(te)te.classList.add('active');if(btn)btn.classList.add('active');if(name==='history')loadHistory();if(name==='analytics')loadAnalytics();if(name==='storedata')loadStoreData();if(name==='adjustment')loadAdjustment();if(name==='calc')loadCalcData();if(name==='profile')loadProfileTab();}
+function switchTab(name,btn){document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tab-nav-btn').forEach(t=>t.classList.remove('active'));const tn=document.getElementById('tabsNav');if(tn)tn.style.display=name==='profile'?'none':'';const te=document.getElementById('tab-'+name);if(te)te.classList.add('active');if(btn)btn.classList.add('active');if(name==='history')loadHistory();if(name==='analytics')loadAnalytics();if(name==='storedata')loadStoreData();if(name==='adjustment')loadAdjustment();if(name==='profile')loadProfileTab();}
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
 init();
 </script>
