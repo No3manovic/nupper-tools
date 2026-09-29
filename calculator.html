@@ -48,7 +48,7 @@
     input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
     input::placeholder { color: var(--muted); opacity: 0.5; }
     input[type="date"] { appearance: none; -webkit-appearance: none; color-scheme: dark; }
-    .actions { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; margin-bottom: 20px; }
+    .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 20px; }
     .btn-calc { padding: 14px 20px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.15s; }
     .btn-calc:hover { opacity: 0.9; transform: translateY(-2px); }
     .btn-secondary { padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
@@ -88,7 +88,6 @@
       .main-content, .rpm-main-content { margin-left: 0 !important; padding-top: 16px; width: 100%; max-width: 100vw; overflow-x: hidden; }
       .perf-grid { grid-template-columns: repeat(2, 1fr); }
       .category-body { grid-template-columns: 1fr 1fr !important; }
-      .actions { grid-template-columns: 1fr 1fr; } .actions .btn-calc { grid-column: 1 / -1; }
       .page { padding: 16px 12px 80px; }
     }
   </style>
@@ -108,7 +107,7 @@
       <div class="page-head">
         <div>
           <div class="page-title">⚡ Commission Calculator</div>
-          <div class="page-sub" id="pageSub">Loading your month-to-date numbers…</div>
+          <div class="page-sub" id="pageSub">Enter targets and sales, then calculate.</div>
         </div>
       </div>
 
@@ -116,7 +115,7 @@
         <div class="card-label">Info</div>
         <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px">
           <div class="field"><label>Name</label><input type="text" id="calc_name" placeholder="Name"></div>
-          <div class="field"><label>Date</label><input type="date" id="calc_date" onchange="loadCalcData()"></div>
+          <div class="field"><label>Date</label><input type="date" id="calc_date" onchange="saveCalc();runCalc(false)"></div>
         </div>
       </div>
 
@@ -162,7 +161,6 @@
 
       <div class="actions">
         <button class="btn-calc" onclick="runCalc()">⚡ Calculate Commission</button>
-        <button class="btn-secondary" onclick="loadCalcData()">↻ Reload data</button>
         <button class="btn-secondary" onclick="clearCalc()">Clear</button>
       </div>
 
@@ -175,7 +173,6 @@
 <script>
 let currentUser=null,userProfile=null,sb=null;
 const KPI_FIELDS=['flex_hi','flex_low','cash','ep_lines','ep_acc','term','adsl','conn'];
-const T_MAP={flex_hi:'flex_hi_target',flex_low:'flex_low_target',cash:'cash_target',ep_lines:'ep_lines_target',ep_acc:'ep_accounts_target',term:'terminal_target',adsl:'adsl_target',conn:'conn_target'};
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -185,57 +182,38 @@ async function init(){
   sb=auth.sb;currentUser=auth.user;userProfile=auth.profile;
   RPMAuth.buildSidebar('calculator');
   injectSidebarAvatar();
+  // أي تعديل في أي خانة بيتحفظ على طول
+  document.querySelectorAll('.page input').forEach(el=>el.addEventListener('input',saveCalc));
+  if(restoreCalc())return;            // في داتا محفوظة → نعرضها زي ما هي
+  // أول مرة: الأرقام فاضية، والاسم والتاريخ بس بيتملوا
   document.getElementById('calc_name').value=userProfile?.name||currentUser?.email?.split('@')[0]||'';
   const t=new Date();
   document.getElementById('calc_date').value=ymd(new Date(t.getFullYear(),t.getMonth(),t.getDate()-1)); // امبارح
-  loadCalcData();
 }
 
-/* بيحمّل التارجت الشهري + المبيعات من أول الشهر لحد التاريخ المختار */
-async function loadCalcData(){
-  const dateVal=document.getElementById('calc_date').value;if(!dateVal)return;
-  const [y,m]=dateVal.split('-').map(Number);
-  const month=`${y}-${pad(m)}`,startDate=`${month}-01`;
-  const sub=document.getElementById('pageSub');sub.textContent='Loading…';
-  const isE=userProfile?.role==='employee';
-
-  let tgt=null,totals={};KPI_FIELDS.forEach(k=>totals[k]=0);
-  try{
-    if(isE){
-      const[{data:bu},{data:entries}]=await Promise.all([
-        sb.from('monthly_targets').select('*').eq('user_id',currentUser.id).eq('month',month).is('store_id',null).maybeSingle(),
-        sb.from('daily_entries').select('*').eq('user_id',currentUser.id).gte('date',startDate).lte('date',dateVal)
-      ]);
-      tgt=bu;
-      (entries||[]).forEach(e=>KPI_FIELDS.forEach(k=>{totals[k]+=parseFloat(e[k+'_sales'])||0;}));
-      sub.textContent=`Your numbers · ${startDate} → ${dateVal}`;
-    } else if(userProfile?.store_id){
-      const[{data:bs},{data:storeInfo}]=await Promise.all([
-        sb.from('monthly_targets').select('*').eq('store_id',userProfile.store_id).eq('month',month).order('created_at',{ascending:false}).limit(1),
-        sb.from('stores').select('name').eq('id',userProfile.store_id).single()
-      ]);
-      tgt=bs?.[0]||null;
-      if(storeInfo?.name){
-        const{data:reports}=await sb.from('daily_sales_reports').select('*').eq('store_name',storeInfo.name).eq('shift','final_day').gte('date',startDate).lte('date',dateVal);
-        (reports||[]).forEach(r=>{totals.flex_hi+=r.flex_hi||0;totals.flex_low+=r.flex_low||0;totals.cash+=r.cash||0;totals.ep_lines+=r.ep_lines||0;totals.ep_acc+=r.ep_accounts||0;totals.term+=r.terminal||0;totals.adsl+=r.adsl||0;totals.conn+=r.connectivity||0;});
-      }
-      sub.textContent=`${storeInfo?.name||'Store'} · ${startDate} → ${dateVal}`;
-    } else {
-      sub.textContent='No store assigned — enter the numbers manually.';
-    }
-  }catch(e){sub.textContent='Could not load data — enter the numbers manually.';}
-
-  KPI_FIELDS.forEach(k=>{
-    const s=document.getElementById('calc_'+k+'_s'),t=document.getElementById('calc_'+k+'_t');
-    if(s)s.value=totals[k]||'';
-    if(t)t.value=(tgt&&tgt[T_MAP[k]])?tgt[T_MAP[k]]:'';
-  });
+/* ── حفظ واسترجاع الداتا (localStorage لكل يوزر لوحده) ── */
+const storeKey=()=>'nu_calc_'+(currentUser?.id||'guest');
+function saveCalc(){
+  const d={name:document.getElementById('calc_name').value,date:document.getElementById('calc_date').value,savedAt:Date.now(),v:{}};
+  KPI_FIELDS.forEach(k=>{d.v[k+'_t']=document.getElementById('calc_'+k+'_t').value;d.v[k+'_s']=document.getElementById('calc_'+k+'_s').value;});
+  try{localStorage.setItem(storeKey(),JSON.stringify(d));}catch(_){}
+}
+function restoreCalc(){
+  let d=null;try{d=JSON.parse(localStorage.getItem(storeKey())||'null');}catch(_){}
+  if(!d||!d.v)return false;
+  document.getElementById('calc_name').value=d.name||'';
+  document.getElementById('calc_date').value=d.date||'';
+  KPI_FIELDS.forEach(k=>{document.getElementById('calc_'+k+'_t').value=d.v[k+'_t']??'';document.getElementById('calc_'+k+'_s').value=d.v[k+'_s']??'';});
+  const when=d.savedAt?new Date(d.savedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  document.getElementById('pageSub').textContent='Saved data'+(when?' · last edit '+when:'')+'';
   runCalc(false);
+  return true;
 }
 
 function clearCalc(){
   KPI_FIELDS.forEach(k=>['calc_'+k+'_t','calc_'+k+'_s'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';}));
   document.getElementById('calcResults').style.display='none';
+  saveCalc();
 }
 
 function runCalc(scroll=true){
