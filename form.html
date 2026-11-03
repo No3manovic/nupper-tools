@@ -249,14 +249,12 @@
       <div class="card">
         <div class="card-header">🕐 Shift</div>
         <div class="field">
-          <label>Shift <span class="req">*</span></label>
-          <div class="select-wrap">
-            <select id="f_shift">
-              <option value="">Select shift...</option>
-              <option value="am_shift">AM Shift</option>
-              <option value="final_day">Final Day</option>
-            </select>
+          <label>Shift <span class="locked-tag">🔒 FIXED</span></label>
+          <div class="store-locked">
+            <span class="store-locked-icon">✓</span>
+            <span>Final Day</span>
           </div>
+          <input type="hidden" id="f_shift" value="final_day">
         </div>
       </div>
 
@@ -429,7 +427,6 @@
      'f_terminal','f_connectivity','f_adsl','f_red','f_mnp','f_cr'].forEach(id => {
       const el = document.getElementById(id); if (el) el.value = '';
     });
-    document.getElementById('f_shift').value = '';
     hideError();
     setTodayDate();
     window.scrollTo({ top: 0, behavior: 'smooth' });
