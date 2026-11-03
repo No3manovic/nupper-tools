@@ -331,7 +331,7 @@ function runCalc(scroll=true){
   ].map(p=>({...p,vs:r['vs_'+p.k],re:r['re_'+p.k]}));
 
   const rows=[
-    {name:'📈 Acquisition',w:W.acq,vs:r.vs_acq,re:r.re_acq,c:r.c_acq,note:r.voiceCapped?'Capped at 100% (High RE below 90%)':''},
+    {name:'📈 Acquisition',w:W.acq,vs:r.vs_acq,re:r.re_acq,c:r.c_acq,note:r.voiceCapped?'Capped at 70% — Flex Hi RE below 100%':''},
     {name:'📱 Terminal',w:W.term,vs:r.vs_term,re:r.re_term,c:r.c_term},
     {name:'📡 ADSL',w:W.adsl,vs:r.vs_adsl,re:r.re_adsl,c:r.c_adsl},
     {name:'🌐 Connectivity',w:W.conn,vs:r.vs_conn,re:r.re_conn,c:r.c_conn}
