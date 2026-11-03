@@ -290,6 +290,9 @@
 
   let currentUser = null;
   let lockedStore = null;
+  let lockedStoreId = null;
+  let isAgent = false;
+  const AGENT_ROLES = ['employee', 'agent'];
 
   const pad = n => String(n).padStart(2, '0');
 
@@ -326,9 +329,11 @@
       .eq('id', currentUser.id)
       .maybeSingle();
 
-    const role      = profile?.role || 'agent';
+    const role      = profile?.role || RPMAuth.getRole() || 'employee';
     const storeId   = profile?.store_id || null;
-    const isBranch  = ['manager', 'leader', 'store'].includes(role);
+    const isBranch  = ['manager', 'leader', 'store', 'branch'].includes(role);
+    isAgent = AGENT_ROLES.includes(role);
+    lockedStoreId = storeId;
 
     let storeName = null;
     if (storeId) {
@@ -336,7 +341,16 @@
       storeName = storeData?.name || null;
     }
 
-    if (isBranch && storeName) {
+    if (isAgent) {
+      // Agent: الأرقام بتتسجل باسمه هو في agent_sales_reports
+      lockedStore = storeName;
+      document.getElementById('userBadgeName').textContent = profile?.name || currentUser.email;
+      document.getElementById('userBadgeSub').textContent = 'Agent · My Sales';
+      document.getElementById('storeLockedTag').style.display = 'inline';
+      document.getElementById('storeLockedDisplay').style.display = 'flex';
+      document.getElementById('storeLockedName').textContent = storeName || 'No store assigned';
+      document.getElementById('storeSelectWrap').style.display = 'none';
+    } else if (isBranch && storeName) {
       lockedStore = storeName;
       document.getElementById('userBadgeName').textContent = storeName;
       document.getElementById('userBadgeSub').textContent = 'Branch Account';
@@ -384,7 +398,7 @@
 
     // Validate required
     if (!dateVal)   { document.getElementById('f_date').classList.add('error'); showError('⚠️ Please select a date'); return; }
-    if (!storeName) { document.getElementById('f_store')?.classList.add('error'); showError('⚠️ Please select a store'); return; }
+    if (!storeName && !isAgent) { document.getElementById('f_store')?.classList.add('error'); showError('⚠️ Please select a store'); return; }
     if (!shiftVal)  { document.getElementById('f_shift').classList.add('error'); showError('⚠️ Please select a shift'); return; }
 
     const btn = document.getElementById('submitBtn');
@@ -408,12 +422,34 @@
       submitted_by: currentUser?.id || null,
     };
 
-    const { error } = await sb.from('daily_sales_reports').insert(report);
+    let error;
+    if (isAgent) {
+      // تقرير شخصي للـ Agent — يوم واحد لكل agent، ولو بعت تاني نفس اليوم بيتحدث
+      const agentReport = {
+        agent_id:     currentUser.id,
+        store_id:     lockedStoreId,
+        date:         report.date,
+        flex_hi:      report.flex_hi,
+        flex_low:     report.flex_low,
+        cash:         report.cash,
+        terminal:     report.terminal,
+        connectivity: report.connectivity,
+        adsl:         report.adsl,
+        red:          report.red,
+        mnp:          report.mnp,
+        cr:           report.cr,
+      };
+      ({ error } = await sb.from('agent_sales_reports').upsert(agentReport, { onConflict: 'agent_id,date' }));
+    } else {
+      ({ error } = await sb.from('daily_sales_reports').insert(report));
+    }
     btn.disabled = false; btn.textContent = 'Submit Report →';
     if (error) { showError('❌ Error: ' + error.message); return; }
 
     const shiftLabel = shiftVal === 'am_shift' ? 'AM Shift' : 'Final Day';
-    document.getElementById('successMsg').textContent = `${shiftLabel} report for ${storeName} on ${dateVal} saved successfully.`;
+    document.getElementById('successMsg').textContent = isAgent
+      ? `Your sales for ${dateVal} saved successfully.`
+      : `${shiftLabel} report for ${storeName} on ${dateVal} saved successfully.`;
     document.getElementById('formSection').style.display = 'none';
     document.getElementById('successScreen').style.display = 'block';
     window.scrollTo({ top: 0, behavior: 'smooth' });
