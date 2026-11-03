@@ -188,21 +188,6 @@
         </div>
       </div>
 
-      <!-- EP -->
-      <div class="card">
-        <div class="card-header">⭐ EP</div>
-        <div class="two-col">
-          <div class="field">
-            <label>EP Lines</label>
-            <input type="number" id="f_ep_lines" placeholder="0">
-          </div>
-          <div class="field">
-            <label>EP Accounts</label>
-            <input type="number" id="f_ep_accounts" placeholder="0">
-          </div>
-        </div>
-      </div>
-
       <!-- Terminal -->
       <div class="card">
         <div class="card-header">📱 Terminal</div>
@@ -413,8 +398,8 @@
       flex_hi:      g('f_flex_hi'),
       flex_low:     g('f_flex_low'),
       cash:         g('f_cash'),
-      ep_lines:     g('f_ep_lines'),
-      ep_accounts:  g('f_ep_accounts'),
+      ep_lines:     0,
+      ep_accounts:  0,
       terminal:     g('f_terminal'),
       connectivity: g('f_connectivity'),
       adsl:         g('f_adsl'),
@@ -440,7 +425,7 @@
   function resetForm() {
     document.getElementById('formSection').style.display = 'block';
     document.getElementById('successScreen').style.display = 'none';
-    ['f_flex_hi','f_flex_low','f_cash','f_ep_lines','f_ep_accounts',
+    ['f_flex_hi','f_flex_low','f_cash',
      'f_terminal','f_connectivity','f_adsl','f_red','f_mnp','f_cr'].forEach(id => {
       const el = document.getElementById(id); if (el) el.value = '';
     });
