@@ -48,7 +48,14 @@
     input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
     input::placeholder { color: var(--muted); opacity: 0.5; }
     input[type="date"] { appearance: none; -webkit-appearance: none; color-scheme: dark; }
-    .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 20px; }
+    select.calc-select { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 10px 12px; width: 100%; appearance: none; -webkit-appearance: none; cursor: pointer; color-scheme: dark; }
+    select.calc-select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    select.calc-select option { background: #1a1d27; }
+    select.calc-select:disabled { opacity: 0.6; cursor: not-allowed; border-color: rgba(61,214,140,0.25); }
+    .actions { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; margin-bottom: 20px; }
+    .btn-retrieve { padding: 12px 16px; background: rgba(61,214,140,0.1); border: 1px solid rgba(61,214,140,0.3); border-radius: 12px; color: var(--green); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+    .btn-retrieve:hover { background: rgba(61,214,140,0.18); }
+    .btn-retrieve:disabled { opacity: 0.5; cursor: wait; }
     .btn-calc { padding: 14px 20px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.15s; }
     .btn-calc:hover { opacity: 0.9; transform: translateY(-2px); }
     .btn-secondary { padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
@@ -89,6 +96,10 @@
       .perf-grid { grid-template-columns: repeat(2, 1fr); }
       .category-body { grid-template-columns: 1fr 1fr !important; }
       .page { padding: 16px 12px 80px; }
+      .info-grid { grid-template-columns: 1fr 1fr !important; }
+      .info-grid .field:first-child { grid-column: 1 / -1; }
+      .actions { grid-template-columns: 1fr 1fr; }
+      .actions .btn-calc { grid-column: 1 / -1; }
     }
   </style>
   <link rel="manifest" href="manifest.json">
@@ -113,8 +124,9 @@
 
       <div class="card">
         <div class="card-label">Info</div>
-        <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px">
+        <div class="info-grid" style="display:grid;grid-template-columns:2fr 1.5fr 1fr;gap:12px">
           <div class="field"><label>Name</label><input type="text" id="calc_name" placeholder="Name"></div>
+          <div class="field"><label>Store</label><select class="calc-select" id="calc_store" onchange="saveCalc()"><option value="">Select store...</option></select></div>
           <div class="field"><label>Date</label><input type="date" id="calc_date" onchange="saveCalc();runCalc(false)"></div>
         </div>
       </div>
@@ -151,6 +163,7 @@
 
       <div class="actions">
         <button class="btn-calc" onclick="runCalc()">⚡ Calculate Commission</button>
+        <button class="btn-retrieve" id="retrieveBtn" onclick="retrieveData()">⬇ Retrieve Data</button>
         <button class="btn-secondary" onclick="clearCalc()">Clear</button>
       </div>
 
@@ -161,7 +174,11 @@
 <div class="toast" id="toast"></div>
 
 <script>
-let currentUser=null,userProfile=null,sb=null;
+let currentUser=null,userProfile=null,sb=null,userRole='employee';
+const AGENT_ROLES=['employee','agent'];
+const STORE_ROLES=['manager','leader','store','branch'];
+const isAgentRole=()=>AGENT_ROLES.includes(userRole);
+const isStoreRole=()=>STORE_ROLES.includes(userRole);
 const KPI_FIELDS=['flex_hi','flex_low','cash','term','adsl','conn'];
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -169,12 +186,15 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 async function init(){
   const auth=await RPMAuth.init('calculator');if(!auth)return;
-  sb=auth.sb;currentUser=auth.user;userProfile=auth.profile;
+  sb=auth.sb;currentUser=auth.user;userProfile=auth.profile;userRole=auth.role||'employee';
   RPMAuth.buildSidebar('calculator');
   injectSidebarAvatar();
+  await loadStores();
   // أي تعديل في أي خانة بيتحفظ على طول
   document.querySelectorAll('.page input').forEach(el=>el.addEventListener('input',saveCalc));
-  if(restoreCalc())return;            // في داتا محفوظة → نعرضها زي ما هي
+  if(restoreCalc()){applyRoleLock();return;}
+  document.getElementById('calc_store').value=userProfile?.store_id||'';
+  applyRoleLock();            // في داتا محفوظة → نعرضها زي ما هي
   // أول مرة: الأرقام فاضية، والاسم والتاريخ بس بيتملوا
   document.getElementById('calc_name').value=userProfile?.name||currentUser?.email?.split('@')[0]||'';
   const t=new Date();
@@ -184,7 +204,7 @@ async function init(){
 /* ── حفظ واسترجاع الداتا (localStorage لكل يوزر لوحده) ── */
 const storeKey=()=>'nu_calc_'+(currentUser?.id||'guest');
 function saveCalc(){
-  const d={name:document.getElementById('calc_name').value,date:document.getElementById('calc_date').value,savedAt:Date.now(),v:{}};
+  const d={name:document.getElementById('calc_name').value,store:document.getElementById('calc_store').value,date:document.getElementById('calc_date').value,savedAt:Date.now(),v:{}};
   KPI_FIELDS.forEach(k=>{d.v[k+'_t']=document.getElementById('calc_'+k+'_t').value;d.v[k+'_s']=document.getElementById('calc_'+k+'_s').value;});
   try{localStorage.setItem(storeKey(),JSON.stringify(d));}catch(_){}
 }
@@ -193,11 +213,96 @@ function restoreCalc(){
   if(!d||!d.v)return false;
   document.getElementById('calc_name').value=d.name||'';
   document.getElementById('calc_date').value=d.date||'';
+  document.getElementById('calc_store').value=d.store||userProfile?.store_id||'';
   KPI_FIELDS.forEach(k=>{document.getElementById('calc_'+k+'_t').value=d.v[k+'_t']??'';document.getElementById('calc_'+k+'_s').value=d.v[k+'_s']??'';});
   const when=d.savedAt?new Date(d.savedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
   document.getElementById('pageSub').textContent='Saved data'+(when?' · last edit '+when:'')+'';
   runCalc(false);
   return true;
+}
+
+/* ── الفروع ── */
+async function loadStores(){
+  const {data}=await sb.from('stores').select('id, name').order('name');
+  document.getElementById('calc_store').innerHTML='<option value="">Select store...</option>'+
+    (data||[]).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+}
+
+/* ── قفل خانة الفرع حسب الـ role ── */
+function applyRoleLock(){
+  const sel=document.getElementById('calc_store');
+  if(isAgentRole()||isStoreRole()){
+    sel.value=userProfile?.store_id||'';
+    sel.disabled=true;
+  }
+  const btn=document.getElementById('retrieveBtn');
+  btn.textContent=isAgentRole()?'⬇ My Data':'⬇ Retrieve Data';
+  btn.dataset.label=btn.textContent;
+}
+
+/* ── Retrieve Data: السيلز من daily_sales_reports والتارجت من monthly_targets ── */
+async function retrieveData(){
+  const sel=document.getElementById('calc_store');
+  const storeId=sel.value;
+  const storeName=storeId?sel.options[sel.selectedIndex].text:'';
+  const date=document.getElementById('calc_date').value;
+  const agentMode=isAgentRole();
+  if(!agentMode&&!storeId){showToast('⚠️ Select a store first');return;}
+  if(!date){showToast('⚠️ Select a date first');return;}
+
+  const btn=document.getElementById('retrieveBtn');
+  btn.disabled=true;btn.textContent='Loading...';
+  const month=date.slice(0,7),start=month+'-01';
+  try{
+    const TGT_COLS='flex_hi_target, flex_low_target, cash_target, terminal_target, adsl_target, conn_target';
+    const SALES_COLS='flex_hi, flex_low, cash, terminal, connectivity, adsl';
+    const [salesRes,tgtRes,adjRes]=await Promise.all(agentMode?[
+      // Agent: أرقامه وتارجته الشخصي
+      sb.from('agent_sales_reports').select(SALES_COLS)
+        .eq('agent_id',currentUser.id).gte('date',start).lte('date',date),
+      sb.from('agent_targets').select(TGT_COLS)
+        .eq('agent_id',currentUser.id).eq('month',month).limit(1),
+      Promise.resolve({data:[]})
+    ]:[
+      // الفرع: نفس مصدر صفحة Reports — تقارير Final Day من أول الشهر لحد التاريخ المختار
+      sb.from('daily_sales_reports').select(SALES_COLS)
+        .eq('store_name',storeName).eq('shift','final_day').gte('date',start).lte('date',date),
+      sb.from('monthly_targets').select(TGT_COLS)
+        .eq('store_id',storeId).eq('month',month).order('created_at',{ascending:false}).limit(1),
+      sb.from('store_adjustments').select('*').eq('store_id',storeId).eq('month',month)
+    ]);
+    if(salesRes.error||tgtRes.error)throw (salesRes.error||tgtRes.error);
+
+    const S={flex_hi:0,flex_low:0,cash:0,term:0,conn:0,adsl:0};
+    (salesRes.data||[]).forEach(r=>{
+      S.flex_hi+=+r.flex_hi||0;S.flex_low+=+r.flex_low||0;S.cash+=+r.cash||0;
+      S.term+=+r.terminal||0;S.conn+=+r.connectivity||0;S.adsl+=+r.adsl||0;
+    });
+    // التعديلات اليدوية (زي صفحة Reports)
+    (adjRes.data||[]).forEach(a=>{
+      S.flex_hi+=+a.flex_hi_adj||0;S.flex_low+=+a.flex_low_adj||0;S.cash+=+a.cash_adj||0;
+      S.term+=+a.terminal_adj||0;S.conn+=+a.connectivity_adj||0;S.adsl+=+a.adsl_adj||0;
+    });
+
+    const T=tgtRes.data?.[0]||null;
+    const TG=T?{flex_hi:T.flex_hi_target,flex_low:T.flex_low_target,cash:T.cash_target,term:T.terminal_target,conn:T.conn_target,adsl:T.adsl_target}:{};
+
+    KPI_FIELDS.forEach(k=>{
+      document.getElementById('calc_'+k+'_s').value=S[k]||0;
+      if(T)document.getElementById('calc_'+k+'_t').value=TG[k]??0;
+    });
+    saveCalc();
+    runCalc();
+
+    const days=(salesRes.data||[]).length;
+    if(!T)showToast(`⚠️ Sales loaded (${days} days) — no target for ${month}`);
+    else if(!days)showToast(agentMode?'⚠️ Target loaded — no sales submitted yet this month':'⚠️ Target loaded — no Final Day reports yet this month');
+    else showToast(`✅ ${agentMode?'My sales':storeName}: ${days} days loaded`);
+  }catch(e){
+    console.error(e);showToast('❌ Could not retrieve data');
+  }finally{
+    btn.disabled=false;btn.textContent=btn.dataset.label||'⬇ Retrieve Data';
+  }
 }
 
 function clearCalc(){
