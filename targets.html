@@ -50,6 +50,7 @@
     .store-selector select option { background: #1a1d27; }
 
     .store-locked { background: var(--surface2); border: 1px solid rgba(61,214,140,0.2); border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--green); }
+    .store-locked-sub { margin-left: auto; font-size: 11px; font-weight: 500; color: var(--muted); }
 
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
     .card-header { font-size: 10px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); background: var(--surface2); padding: 10px 16px; border-bottom: 1px solid var(--border); }
@@ -117,8 +118,9 @@
     </div>
 
     <div class="store-locked" id="storeLockedWrap" style="display:none">
-      <span>🏪</span>
+      <span id="storeLockedIcon">🏪</span>
       <span id="storeLockedName">Your Store</span>
+      <span class="store-locked-sub" id="storeLockedSub"></span>
     </div>
 
     <div class="spinner" id="spinner"></div>
@@ -139,20 +141,6 @@
           <div class="field-row">
             <span class="field-label">💰 Cash</span>
             <input class="field-input" type="number" id="f_cash" placeholder="Target value" min="0">
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">EP</div>
-        <div class="card-body">
-          <div class="field-row">
-            <span class="field-label">📋 EP Lines</span>
-            <input class="field-input" type="number" id="f_ep_lines" placeholder="Target value" min="0">
-          </div>
-          <div class="field-row">
-            <span class="field-label">👤 EP Accounts</span>
-            <input class="field-input" type="number" id="f_ep_accounts" placeholder="Target value" min="0">
           </div>
         </div>
       </div>
@@ -194,6 +182,7 @@
 
 <script>
   const MONTHS = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const FIELD_IDS = ['f_flex_hi','f_flex_low','f_cash','f_terminal','f_adsl','f_conn'];
   let sb, userProfile, userRole, userId;
   let selectedMonth = '';
   let selectedStoreId = null;
@@ -210,7 +199,7 @@
     isGuest     = auth.user.email === 'test@first.com';
 
     isAdminRole  = userRole === 'admin';
-    isStoreRole  = ['leader', 'manager', 'store'].includes(userRole);
+    isStoreRole  = ['leader', 'manager', 'store', 'branch'].includes(userRole);
     isAgentRole  = !isAdminRole && !isStoreRole;
 
     RPMAuth.buildSidebar('targets');
@@ -231,15 +220,22 @@
     if (isAdminRole) {
       document.getElementById('storeSelectorWrap').style.display = 'block';
       await loadStores();
-    } else if (isStoreRole) {
+    } else {
+      // Store roles + Agents: الفرع مقفول على فرع البروفايل
       document.getElementById('storeLockedWrap').style.display = 'flex';
-      selectedStoreId = userProfile?.store_id;
+      selectedStoreId = userProfile?.store_id || null;
+      let storeName = null;
       if (selectedStoreId) {
         const { data: storeData } = await sb.from('stores').select('name').eq('id', selectedStoreId).maybeSingle();
-        document.getElementById('storeLockedName').textContent = storeData?.name || 'Your Store';
+        storeName = storeData?.name || null;
       }
-      await loadTargets();
-    } else {
+      if (isAgentRole) {
+        document.getElementById('storeLockedIcon').textContent = '👤';
+        document.getElementById('storeLockedName').textContent = userProfile?.name || auth.user.email.split('@')[0];
+        document.getElementById('storeLockedSub').textContent = storeName ? `🏪 ${storeName}` : 'No store assigned';
+      } else {
+        document.getElementById('storeLockedName').textContent = storeName || 'Your Store';
+      }
       await loadTargets();
     }
 
@@ -281,40 +277,36 @@
     await loadTargets();
   }
 
-  let currentTargetId = null;
-
   async function loadTargets() {
     showSpinner(true);
     clearFields();
-    currentTargetId = null;
     try {
-      let query = sb.from('monthly_targets').select('*');
-
+      let query;
       if (isAgentRole) {
-        query = query.eq('user_id', userId).is('store_id', null);
+        // Agent: تارجته الشخصي من agent_targets
+        query = sb.from('agent_targets').select('*').eq('agent_id', userId);
       } else {
         if (!selectedStoreId) { showSpinner(false); return; }
-        query = query.eq('store_id', selectedStoreId);
+        query = sb.from('monthly_targets').select('*').eq('store_id', selectedStoreId);
       }
 
-      const { data } = await query
+      const { data, error } = await query
         .eq('month', selectedMonth)
         .order('created_at', { ascending: false })
         .limit(1);
+      if (error) throw error;
 
       if (data && data.length > 0) {
         const t = data[0];
-        currentTargetId = t.id;
-        setVal('f_flex_hi',     t.flex_hi_target);
-        setVal('f_flex_low',    t.flex_low_target);
-        setVal('f_cash',        t.cash_target);
-        setVal('f_ep_lines',    t.ep_lines_target);
-        setVal('f_ep_accounts', t.ep_accounts_target);
-        setVal('f_terminal',    t.terminal_target);
-        setVal('f_adsl',        t.adsl_target);
-        setVal('f_conn',        t.conn_target);
+        setVal('f_flex_hi',  t.flex_hi_target);
+        setVal('f_flex_low', t.flex_low_target);
+        setVal('f_cash',     t.cash_target);
+        setVal('f_terminal', t.terminal_target);
+        setVal('f_adsl',     t.adsl_target);
+        setVal('f_conn',     t.conn_target);
       }
     } catch(e) {
+      console.error(e);
       showToast('Error loading targets', 'error');
     } finally {
       showSpinner(false);
@@ -331,43 +323,39 @@
     } else if (isStoreRole) {
       storeId = userProfile?.store_id;
       if (!storeId) { showToast('❌ No store assigned to your profile', 'error'); return; }
+    } else {
+      storeId = userProfile?.store_id || null; // Agent: بنربط التارجت بفرعه عشان مديره يشوفه
     }
 
-    const data = {
-      user_id:            userId,
-      month:              selectedMonth,
-      store_id:           storeId,
-      flex_hi_target:     getVal('f_flex_hi'),
-      flex_low_target:    getVal('f_flex_low'),
-      cash_target:        getVal('f_cash'),
-      ep_lines_target:    getVal('f_ep_lines'),
-      ep_accounts_target: getVal('f_ep_accounts'),
-      terminal_target:    getVal('f_terminal'),
-      adsl_target:        getVal('f_adsl'),
-      conn_target:        getVal('f_conn'),
+    const targets = {
+      month:           selectedMonth,
+      store_id:        storeId,
+      flex_hi_target:  getVal('f_flex_hi'),
+      flex_low_target: getVal('f_flex_low'),
+      cash_target:     getVal('f_cash'),
+      terminal_target: getVal('f_terminal'),
+      adsl_target:     getVal('f_adsl'),
+      conn_target:     getVal('f_conn'),
     };
 
     const btn = document.getElementById('saveBtn');
     btn.disabled = true; btn.textContent = '⏳ Saving...';
 
     try {
+      let error;
       if (isAgentRole) {
-        if (currentTargetId) {
-          await sb.from('monthly_targets').update(data).eq('id', currentTargetId);
-        } else {
-          const { data: inserted } = await sb.from('monthly_targets').insert(data).select('id').single();
-          currentTargetId = inserted?.id;
-        }
+        ({ error } = await sb.from('agent_targets')
+          .upsert({ ...targets, agent_id: userId }, { onConflict: 'agent_id,month' }));
       } else {
-        const { data: upserted } = await sb.from('monthly_targets')
-          .upsert(data, { onConflict: 'store_id,month' })
-          .select('id').single();
-        currentTargetId = upserted?.id;
+        ({ error } = await sb.from('monthly_targets')
+          .upsert({ ...targets, user_id: userId, ep_lines_target: 0, ep_accounts_target: 0 }, { onConflict: 'store_id,month' }));
       }
+      if (error) throw error;
       showToast('✓ Targets saved successfully!', 'success');
       await loadTargets();
     } catch(e) {
-      showToast('❌ Failed to save: ' + e.message, 'error');
+      console.error(e);
+      showToast('❌ Failed to save: ' + (e.message || e), 'error');
     } finally {
       btn.disabled = false; btn.textContent = '💾 Save Targets';
     }
@@ -380,8 +368,7 @@
     return parseInt(document.getElementById(id).value) || 0;
   }
   function clearFields() {
-    ['f_flex_hi','f_flex_low','f_cash','f_ep_lines','f_ep_accounts','f_terminal','f_adsl','f_conn']
-      .forEach(id => document.getElementById(id).value = '');
+    FIELD_IDS.forEach(id => document.getElementById(id).value = '');
   }
   function showSpinner(show) {
     document.getElementById('spinner').style.display = show ? 'block' : 'none';
