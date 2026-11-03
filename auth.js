@@ -227,10 +227,11 @@ const RPMAuth = (() => {
       { href: 'reports.html',     icon: '📑', label: 'Reports',     page: 'reports' },
       { href: 'submissions.html', icon: '🗂',  label: 'Submissions', page: 'submissions' },
 
-      (['admin','manager','leader'].includes(_role)
-        ? { href: 'admin.html?tab=numbers', icon: '📱', label: 'Numbers', page: 'numbers' }
-        : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
-      ),
+            // ⏸️ Numbers مخفي مؤقتاً — شيل التعليق عشان يرجع
+      // (['admin','manager','leader'].includes(_role)
+      //   ? { href: 'admin.html?tab=numbers', icon: '📱', label: 'Numbers', page: 'numbers' }
+      //   : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
+      // ),
       { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
       { href: 'draw.html',  icon: '🎯', label: 'Draw',       page: 'draw'  },
       { href: 'targets.html', icon: '🏹', label: 'Targets', page: 'targets' },
