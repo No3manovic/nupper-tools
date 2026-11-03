@@ -1,8 +1,10 @@
 /* commission.js — منطق الحساب المشترك (زي شيت Normal View)
    بيتحمّل في dashboard.html و calculator.html */
 
-/* ── الأوزان (زي شيت Normal View) ── */
-const W={acq:0.60,ep_lines:0.05,ep_acc:0.05,term:0.10,adsl:0.16,conn:0.04};
+/* ── الأوزان ──
+   Acquisition 70% · Terminal 10% · ADSL 16% · Connectivity 4%  = 100%
+   EP اتشالت من الحسبة (وزنها 0) — المفاتيح متسابة عشان أي صفحة بتقراها متضربش */
+const W={acq:0.70,ep_lines:0,ep_acc:0,term:0.10,adsl:0.16,conn:0.04};
 
 /* ── Final Commission (نفس IFS اللي في الشيت) ── */
 function adjustOverall(x){
@@ -36,7 +38,7 @@ function sheetCalc(s,t,day,monthDays){
   r.vs_acq=vs(acq_s,acq_t);
   r.re_acq=re(acq_s,acq_t);
 
-  /* Voice 60%:
+  /* Acquisition 70%:
      - Total RE >= 100% و High RE >= 90%  → Total RE
      - Total RE >= 100% و High RE < 90%   → 100% بس (سقف)
      - Total RE < 100%                     → Total RE            */
@@ -44,13 +46,13 @@ function sheetCalc(s,t,day,monthDays){
   r.voice=r.voiceCapped?1:r.re_acq;
 
   r.c_acq=r.voice*W.acq;
-  r.c_ep_lines=W.ep_lines;          // EP ثابتة 10% في الشيت
-  r.c_ep_acc=W.ep_acc;
+  r.c_ep_lines=0;                   // EP اتشالت من الحسبة
+  r.c_ep_acc=0;
   r.c_term=r.re_term*W.term;
   r.c_adsl=r.re_adsl*W.adsl;
   r.c_conn=r.re_conn*W.conn;
 
-  r.raw=r.c_acq+r.c_ep_lines+r.c_ep_acc+r.c_term+r.c_adsl+r.c_conn;
+  r.raw=r.c_acq+r.c_term+r.c_adsl+r.c_conn;
   r.overall=adjustOverall(r.raw);
   r.W=W;
   return r;
@@ -69,4 +71,3 @@ function calcCommission(d){
 
 function gcls(n){return n>=1?'good':n>=0.9?'mid':'bad';}
 function pct(n,d=1){return(n*100).toFixed(d)+'%';}
-
