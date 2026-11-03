@@ -172,7 +172,7 @@
     // Cumulative sales from final_day entries (day 1 to yesterday)
     if (yStr) {
       fetches.push(
-        sb.from('daily_sales_reports').select('store_name, flex_hi, flex_low, cash, ep_lines, ep_accounts, terminal, connectivity, adsl')
+        sb.from('daily_sales_reports').select('store_name, flex_hi, flex_low, cash, terminal, connectivity, adsl')
           .eq('shift', 'final_day').gte('date', startDate).lte('date', yStr)
       );
     }
@@ -205,20 +205,18 @@
     // Build cumulative sales map by store name
     const cumByStore = {};
     (cumulativeRes.data || []).forEach(r => {
-      if (!cumByStore[r.store_name]) cumByStore[r.store_name] = { flex_hi:0, flex_low:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
+      if (!cumByStore[r.store_name]) cumByStore[r.store_name] = { flex_hi:0, flex_low:0, cash:0, terminal:0, connectivity:0, adsl:0 };
       const c = cumByStore[r.store_name];
       c.flex_hi += r.flex_hi||0; c.flex_low += r.flex_low||0; c.cash += r.cash||0;
-      c.ep_lines += r.ep_lines||0; c.ep_accounts += r.ep_accounts||0;
       c.terminal += r.terminal||0; c.connectivity += r.connectivity||0; c.adsl += r.adsl||0;
     });
 
     // Apply adjustments to cumulative totals
     Object.keys(adjByStore).forEach(store => {
       const a = adjByStore[store];
-      if (!cumByStore[store]) cumByStore[store] = { flex_hi:0, flex_low:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
+      if (!cumByStore[store]) cumByStore[store] = { flex_hi:0, flex_low:0, cash:0, terminal:0, connectivity:0, adsl:0 };
       const c = cumByStore[store];
       c.flex_hi += a.flex_hi_adj||0; c.flex_low += a.flex_low_adj||0; c.cash += a.cash_adj||0;
-      c.ep_lines += a.ep_lines_adj||0; c.ep_accounts += a.ep_accounts_adj||0;
       c.terminal += a.terminal_adj||0; c.connectivity += a.connectivity_adj||0; c.adsl += a.adsl_adj||0;
     });
 
@@ -237,7 +235,6 @@
       data.forEach(r => {
         const fake = () => Math.floor(Math.random() * 80) + 20;
         r.flex_hi = fake(); r.flex_low = fake(); r.cash = fake();
-        r.ep_lines = fake(); r.ep_accounts = fake();
         r.terminal = fake(); r.connectivity = fake();
         r.adsl = fake(); r.red = Math.floor(Math.random() * 5);
         r.mnp = Math.floor(Math.random() * 8);
@@ -248,14 +245,14 @@
     STORES.forEach(s => { byStore[s] = null; });
     data.forEach(r => { byStore[r.store_name] = r; });
 
-    let tot = { flexhi_t:0, flexhi_s:0, flexlow_t:0, flexlow_s:0, cash_t:0, cash_s:0, tot_t:0, tot_s:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0, red:0, mnp:0, cr_sum:0, cr_count:0 };
+    let tot = { flexhi_t:0, flexhi_s:0, flexlow_t:0, flexlow_s:0, cash_t:0, cash_s:0, tot_t:0, tot_s:0, terminal:0, connectivity:0, adsl:0, red:0, mnp:0, cr_sum:0, cr_count:0 };
 
     const rows = STORES.map(store => {
       const r = byStore[store];
-      if (!r) return `<tr><td>${store}</td><td colspan="17" style="color:var(--muted);font-size:11px">—</td></tr>`;
+      if (!r) return `<tr><td>${store}</td><td colspan="15" style="color:var(--muted);font-size:11px">—</td></tr>`;
 
       const mTgt = targetsByStore[store] || {};
-      const cum  = cumByStore[store] || { flex_hi:0, flex_low:0, cash:0, ep_lines:0, ep_accounts:0, terminal:0, connectivity:0, adsl:0 };
+      const cum  = cumByStore[store] || { flex_hi:0, flex_low:0, cash:0, terminal:0, connectivity:0, adsl:0 };
 
       // Calculate daily targets
       const flexHiT = dailyTarget(mTgt.flex_hi_target, cum.flex_hi);
@@ -268,8 +265,6 @@
       const totalS  = flexHiS + flexLoS + cashS;
       const pct     = totalT > 0 ? (totalS / totalT) * 100 : null;
 
-      const epLinesV = r.ep_lines || 0;
-      const epAccV   = r.ep_accounts || 0;
       const termV    = r.terminal || 0;
       const connV    = r.connectivity || 0;
       const adslV    = r.adsl || 0;
@@ -281,7 +276,6 @@
       tot.flexlow_t += flexLoT; tot.flexlow_s += flexLoS;
       tot.cash_t += cashT; tot.cash_s += cashS;
       tot.tot_t += totalT; tot.tot_s += totalS;
-      tot.ep_lines += epLinesV; tot.ep_accounts += epAccV;
       tot.terminal += termV; tot.connectivity += connV;
       tot.adsl += adslV; tot.red += redV; tot.mnp += mnpV;
       if (crV !== null) { tot.cr_sum += crV; tot.cr_count++; }
@@ -293,7 +287,6 @@
         <td class="num">${cashT}</td><td class="num">${cashS}</td>
         <td class="num">${totalT}</td><td class="num">${totalS}</td>
         <td>${pctCell(pct)}</td>
-        <td class="num">${epLinesV}</td><td class="num">${epAccV}</td>
         <td class="num">${termV}</td><td class="num">${connV}</td>
         <td class="num">${adslV}</td><td class="num">${redV}</td>
         <td class="num">${mnpV}</td>
@@ -317,7 +310,6 @@
             <col class="col-data"><col class="col-data">
             <col class="col-data"><col class="col-data">
             <col class="col-pct">
-            <col class="col-data"><col class="col-data">
             <col class="col-data"><col class="col-data"><col class="col-data">
             <col class="col-data"><col class="col-data">
             <col class="col-pct">
@@ -326,7 +318,6 @@
             <tr>
               <th rowspan="3">Store</th>
               <th colspan="9">Acquisition</th>
-              <th colspan="2" rowspan="2">EP</th>
               <th rowspan="3">Terminal</th>
               <th rowspan="3">Conn.</th>
               <th rowspan="3">ADSL</th>
@@ -346,7 +337,6 @@
               <th>T</th><th>S</th>
               <th>T</th><th>S</th>
               <th>T</th><th>S</th>
-              <th>EP Lines</th><th>EP Acc</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
@@ -357,7 +347,6 @@
             <td>${tot.cash_t}</td><td>${tot.cash_s}</td>
             <td>${tot.tot_t}</td><td>${tot.tot_s}</td>
             <td>${pctCell(totPct)}</td>
-            <td>${tot.ep_lines}</td><td>${tot.ep_accounts}</td>
             <td>${tot.terminal}</td><td>${tot.connectivity}</td>
             <td>${tot.adsl}</td><td>${tot.red}</td>
             <td>${tot.mnp}</td>
