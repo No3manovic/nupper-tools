@@ -39,10 +39,10 @@ function sheetCalc(s,t,day,monthDays){
   r.re_acq=re(acq_s,acq_t);
 
   /* Acquisition 70%:
-     - Total RE >= 100% و High RE >= 90%  → Total RE
-     - Total RE >= 100% و High RE < 90%   → 100% بس (سقف)
-     - Total RE < 100%                     → Total RE            */
-  r.voiceCapped=r.re_acq>=1&&r.re_flex_hi<0.9;
+     - Flex Hi RE >= 100%  → الـ Acquisition يتحسب كله (حتى لو over، مثلاً 75%)
+     - Flex Hi RE <  100%  → أقصى حاجة 70% (Acquisition RE مقفول على 100%)
+     - Acquisition RE < 100% → بيتحسب زي ما هو في الحالتين             */
+  r.voiceCapped=r.re_acq>=1&&r.re_flex_hi<1;
   r.voice=r.voiceCapped?1:r.re_acq;
 
   r.c_acq=r.voice*W.acq;
