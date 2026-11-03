@@ -59,7 +59,7 @@
     .status-pill.good { background: rgba(61,214,140,0.12); color: var(--green); border: 1px solid rgba(61,214,140,0.2); }
     .status-pill.mid { background: rgba(247,195,79,0.12); color: var(--yellow); border: 1px solid rgba(247,195,79,0.2); }
     .status-pill.bad { background: rgba(255,68,68,0.12); color: var(--red); border: 1px solid rgba(255,68,68,0.2); }
-    .perf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .perf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .perf-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .perf-item.good { border-color: rgba(61,214,140,0.15); } .perf-item.mid { border-color: rgba(247,195,79,0.15); } .perf-item.bad { border-color: rgba(255,68,68,0.15); }
     .perf-name { font-size: 9px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
@@ -132,16 +132,6 @@
             <div class="field"><label>Sales</label><input type="number" id="calc_cash_s" placeholder="0"></div></div></div>
         </div></div>
 
-      <div class="category"><div class="category-header">⭐ EP</div>
-        <div class="category-body" style="grid-template-columns:1fr 1fr;">
-          <div class="product"><div class="product-label">EP Lines</div><div class="product-inputs">
-            <div class="field"><label>Target</label><input type="number" id="calc_ep_lines_t" placeholder="0"></div>
-            <div class="field"><label>Sales</label><input type="number" id="calc_ep_lines_s" placeholder="0"></div></div></div>
-          <div class="product"><div class="product-label">EP Accounts</div><div class="product-inputs">
-            <div class="field"><label>Target</label><input type="number" id="calc_ep_acc_t" placeholder="0"></div>
-            <div class="field"><label>Sales</label><input type="number" id="calc_ep_acc_s" placeholder="0"></div></div></div>
-        </div></div>
-
       <div class="category"><div class="category-header">📱 Terminal</div>
         <div class="category-body" style="grid-template-columns:1fr;">
           <div class="product"><div class="product-label">Terminal</div><div class="product-inputs">
@@ -172,7 +162,7 @@
 
 <script>
 let currentUser=null,userProfile=null,sb=null;
-const KPI_FIELDS=['flex_hi','flex_low','cash','ep_lines','ep_acc','term','adsl','conn'];
+const KPI_FIELDS=['flex_hi','flex_low','cash','term','adsl','conn'];
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -226,18 +216,17 @@ function runCalc(scroll=true){
 
   const s={},t={};
   KPI_FIELDS.forEach(k=>{s[k]=g('calc_'+k+'_s');t[k]=g('calc_'+k+'_t');});
+  // EP اتشالت من الحسبة — بنبعتها صفر عشان commission.js ميضربش
+  s.ep_lines=0;t.ep_lines=0;s.ep_acc=0;t.ep_acc=0;
   const r=sheetCalc(s,t,day,monthDays),overall=r.overall;
 
   const perfItems=[
     {name:'Flex Hi',icon:'📈',k:'flex_hi'},{name:'Flex Low',icon:'📉',k:'flex_low'},{name:'Cash',icon:'💰',k:'cash'},
-    {name:'EP Lines',icon:'📋',k:'ep_lines'},{name:'EP Accounts',icon:'👤',k:'ep_acc'},
     {name:'Terminal',icon:'📱',k:'term'},{name:'ADSL',icon:'📡',k:'adsl'},{name:'Connectivity',icon:'🌐',k:'conn'}
   ].map(p=>({...p,vs:r['vs_'+p.k],re:r['re_'+p.k]}));
 
   const rows=[
     {name:'📈 Acquisition',w:W.acq,vs:r.vs_acq,re:r.re_acq,c:r.c_acq,note:r.voiceCapped?'Capped at 100% (High RE below 90%)':''},
-    {name:'📋 EP Lines',w:W.ep_lines,vs:r.vs_ep_lines,re:r.re_ep_lines,c:r.c_ep_lines,note:'Fixed'},
-    {name:'👤 EP Accounts',w:W.ep_acc,vs:r.vs_ep_acc,re:r.re_ep_acc,c:r.c_ep_acc,note:'Fixed'},
     {name:'📱 Terminal',w:W.term,vs:r.vs_term,re:r.re_term,c:r.c_term},
     {name:'📡 ADSL',w:W.adsl,vs:r.vs_adsl,re:r.re_adsl,c:r.c_adsl},
     {name:'🌐 Connectivity',w:W.conn,vs:r.vs_conn,re:r.re_conn,c:r.c_conn}
