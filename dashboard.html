@@ -505,7 +505,7 @@ function lbOpenDD(id){
   document.querySelectorAll('.lb-dd').forEach(d=>{if(d.id!==id){d.classList.remove('open');d.querySelector('.lb-dd-btn').setAttribute('aria-expanded','false');}});
   const dd=document.getElementById(id),open=!dd.classList.contains('open');
   dd.classList.toggle('open',open);dd.querySelector('.lb-dd-btn').setAttribute('aria-expanded',String(open));
-  if(open){lbRenderMenus();const s=dd.querySelector('.lb-dd-search input');if(s){s.value='';lbRenderMenus();if(window.innerWidth>768)s.focus();}}
+  if(open){lbRenderMenus();if(typeof achRenderMenus==='function')achRenderMenus();const s=dd.querySelector('.lb-dd-search input');if(s){s.value='';lbRenderMenus();achRenderMenus();if(window.innerWidth>768)s.focus();}}
 }
 document.addEventListener('click',e=>{if(!e.target.closest('.lb-dd'))document.querySelectorAll('.lb-dd.open').forEach(d=>{d.classList.remove('open');d.querySelector('.lb-dd-btn').setAttribute('aria-expanded','false');});});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.lb-dd.open').forEach(d=>{d.classList.remove('open');const b=d.querySelector('.lb-dd-btn');b.setAttribute('aria-expanded','false');b.focus();});});
@@ -707,70 +707,165 @@ async function loadStoreData(){
   container.innerHTML=`<div class="card"><div class="card-label" style="margin-bottom:14px">📋 ${esc(storeName)} — ${reports.length} days</div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Flex Hi</th><th>Flex Low</th><th>Cash</th><th>EP Lines</th><th>EP Acc</th><th>Terminal</th><th>Conn</th><th>ADSL</th><th>RED</th><th>MNP</th></tr></thead><tbody>${reports.map(r=>`<tr><td style="font-weight:600">${r.date}</td><td>${r.flex_hi||0}</td><td>${r.flex_low||0}</td><td>${r.cash||0}</td><td>${r.ep_lines||0}</td><td>${r.ep_accounts||0}</td><td>${r.terminal||0}</td><td>${r.connectivity||0}</td><td>${r.adsl||0}</td><td>${r.red||0}</td><td>${r.mnp||0}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
-/* ── ACHIEVEMENT TAB ── */
-function buildAdjustmentTab(){return `<div class="tab-content" id="tab-adjustment">
-  <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-    <div class="month-picker" id="picker_adjMonth"><button class="month-picker-btn" onclick="changeMonth('adjMonth',-1)">&#8249;</button><span class="month-picker-label" id="label_adjMonth"></span><button class="month-picker-btn" onclick="changeMonth('adjMonth',1)">&#8250;</button></div>
-    <input type="month" id="adjMonth" style="display:none!important" onchange="loadAdjustment();updatePickerLabel('adjMonth')">
-    <select id="adjStoreSelector" onchange="loadAdjustment()" style="min-width:180px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:8px 14px;appearance:none;cursor:pointer"><option value="__all__">🏢 All Stores</option></select>
-  </div><div id="adjContent"><div class="loading">Loading...</div></div>
+/* ── ACHIEVEMENT TAB — نفس حسبة صفحة Calculator (من غير EP) + نفس فلاتر الليدر بورد ── */
+const ACH_COLS=[
+  {k:'acq',     label:'Acquisition', icon:'📈', w:()=>W.acq,  sv:s=>s.flex_hi+s.flex_low+s.cash, tv:t=>t.flex_hi+t.flex_low+t.cash},
+  {k:'flex_hi', label:'Flex Hi',     icon:'⬆️', w:null,       sv:s=>s.flex_hi,  tv:t=>t.flex_hi},
+  {k:'flex_low',label:'Flex Low',    icon:'⬇️', w:null,       sv:s=>s.flex_low, tv:t=>t.flex_low},
+  {k:'cash',    label:'Cash',        icon:'💰', w:null,       sv:s=>s.cash,     tv:t=>t.cash},
+  {k:'term',    label:'Terminal',    icon:'📱', w:()=>W.term, sv:s=>s.term,     tv:t=>t.term},
+  {k:'adsl',    label:'ADSL',        icon:'📡', w:()=>W.adsl, sv:s=>s.adsl,     tv:t=>t.adsl},
+  {k:'conn',    label:'Connectivity',icon:'🌐', w:()=>W.conn, sv:s=>s.conn,     tv:t=>t.conn}
+];
+const ACH_GROUPS=ACH_COLS.filter(c=>c.w);
+const ACH={D:null,stores:null,sections:null,reqId:0};
+function achLoadPrefs(){try{const p=JSON.parse(localStorage.getItem('ach_prefs')||'{}');ACH.stores=Array.isArray(p.stores)?p.stores:null;ACH.sections=Array.isArray(p.sections)?p.sections.filter(k=>ACH_COLS.some(c=>c.k===k)):null;}catch(_){}}
+function achSavePrefs(){try{localStorage.setItem('ach_prefs',JSON.stringify({stores:ACH.stores,sections:ACH.sections}));}catch(_){}}
+achLoadPrefs();
+
+function buildAdjustmentTab(){
+  const y=new Date();y.setDate(y.getDate()-1);
+  return `<div class="tab-content" id="tab-adjustment">
+  <div class="lb-toolbar">
+    <div class="lb-field"><span class="lb-field-label">Calculate up to</span><input type="date" id="adjDate" class="lb-date" value="${lbYmd(y)}" onchange="loadAdjustment()"></div>
+    <div class="lb-field"><span class="lb-field-label">Stores</span>
+      <div class="lb-dd" id="achDdStores">
+        <button type="button" class="lb-dd-btn" aria-haspopup="true" aria-expanded="false" onclick="lbOpenDD('achDdStores')"><span id="achStoresLbl">All stores</span><span class="caret">▼</span></button>
+        <div class="lb-dd-panel">
+          <div class="lb-dd-actions"><button type="button" onclick="achSetAll('stores',true)">Select all</button><button type="button" onclick="achSetAll('stores',false)">Clear</button></div>
+          <div class="lb-dd-search"><input type="text" id="achStoresSearch" placeholder="Search stores" oninput="achRenderMenus()"></div>
+          <div class="lb-dd-list" id="achStoresList"></div>
+        </div>
+      </div></div>
+    <div class="lb-field"><span class="lb-field-label">Targets</span>
+      <div class="lb-dd" id="achDdSecs">
+        <button type="button" class="lb-dd-btn" aria-haspopup="true" aria-expanded="false" onclick="lbOpenDD('achDdSecs')"><span id="achSecsLbl">All targets</span><span class="caret">▼</span></button>
+        <div class="lb-dd-panel">
+          <div class="lb-dd-actions"><button type="button" onclick="achSetAll('sections',true)">Select all</button><button type="button" onclick="achSetAll('sections',false)">Clear</button></div>
+          <div class="lb-dd-list" id="achSecsList"></div>
+        </div>
+      </div></div>
+  </div>
+  <div id="adjContent"><div class="loading">Loading...</div></div>
 </div>`;}
 
+/* ── المنيو (نفس شكل الليدر بورد) ── */
+function achAllIds(key){return key==='stores'?(ACH.D?.rows||[]).map(r=>r.id):ACH_COLS.map(c=>c.k);}
+function achIsOn(key,v){return ACH[key]===null||ACH[key].includes(v);}
+function achToggle(key,v){let arr=ACH[key]===null?achAllIds(key):[...ACH[key]];const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);ACH[key]=arr.length===achAllIds(key).length?null:arr;achSavePrefs();achRenderMenus();renderAchievement();}
+function achSetAll(key,on){ACH[key]=on?null:[];achSavePrefs();achRenderMenus();renderAchievement();}
+function achRenderMenus(){
+  const rows=ACH.D?.rows||[];
+  const q=(document.getElementById('achStoresSearch')?.value||'').trim().toLowerCase();
+  const sl=document.getElementById('achStoresList'),tl=document.getElementById('achSecsList');
+  if(sl){const items=rows.filter(r=>!q||r.name.toLowerCase().includes(q));
+    sl.innerHTML=items.length?items.map(r=>`<label class="lb-opt"><input type="checkbox" ${achIsOn('stores',r.id)?'checked':''} onchange="achToggle('stores','${r.id}')">${esc(r.name)}</label>`).join(''):'<div class="lb-opt-none">No store matches.</div>';}
+  if(tl)tl.innerHTML=ACH_COLS.map(c=>`<label class="lb-opt"><input type="checkbox" ${achIsOn('sections',c.k)?'checked':''} onchange="achToggle('sections','${c.k}')">${c.icon} ${c.label}</label>`).join('');
+  const lbl=(key,allTxt,noun,nameOf)=>{const v=ACH[key];if(v===null)return allTxt;if(!v.length)return`No ${noun}`;if(v.length===1)return esc(nameOf(v[0]));return`${noun[0].toUpperCase()+noun.slice(1)} <span class="count">${v.length}</span>`;};
+  const a=document.getElementById('achStoresLbl'),b=document.getElementById('achSecsLbl');
+  if(a)a.innerHTML=lbl('stores','All stores','stores',id=>rows.find(r=>r.id===id)?.name||'');
+  if(b)b.innerHTML=lbl('sections','All targets','targets',k=>{const c=ACH_COLS.find(x=>x.k===k);return c?`${c.icon} ${c.label}`:'';});
+}
+
+/* الحسبة: EP بصفر زي الكالكوليتر */
+function achCalc(s,T,day,days){try{return sheetCalc({...s,ep_lines:0,ep_acc:0},{...T,ep_lines:0,ep_acc:0},day,days);}catch(e){console.error(e);return null;}}
+
+/* السيلز من أول الشهر لحد التاريخ + التعديلات اليدوية، والتارجت من monthly_targets */
+async function achFetch(date){
+  const month=date.slice(0,7),[y,m,d]=date.split('-').map(Number),days=new Date(y,m,0).getDate();
+  const[st,rp,tg,adj]=await Promise.all([
+    sb.from('stores').select('id,name').order('name'),
+    sb.from('daily_sales_reports').select('store_name,flex_hi,flex_low,cash,terminal,connectivity,adsl').eq('shift','final_day').gte('date',month+'-01').lte('date',date),
+    sb.from('monthly_targets').select('*').eq('month',month),
+    sb.from('store_adjustments').select('*').eq('month',month)
+  ]);
+  const err=st.error||rp.error||tg.error;if(err)throw err;
+  const reports=rp.data||[],targets=tg.data||[],adjs=adj.error?[]:(adj.data||[]);
+  const rows=(st.data||[]).map(store=>{
+    const s={flex_hi:0,flex_low:0,cash:0,term:0,adsl:0,conn:0};
+    reports.filter(r=>r.store_name===store.name).forEach(r=>{s.flex_hi+=+r.flex_hi||0;s.flex_low+=+r.flex_low||0;s.cash+=+r.cash||0;s.term+=+r.terminal||0;s.conn+=+r.connectivity||0;s.adsl+=+r.adsl||0;});
+    adjs.filter(a=>a.store_id===store.id).forEach(a=>{s.flex_hi+=+a.flex_hi_adj||0;s.flex_low+=+a.flex_low_adj||0;s.cash+=+a.cash_adj||0;s.term+=+a.terminal_adj||0;s.conn+=+a.connectivity_adj||0;s.adsl+=+a.adsl_adj||0;});
+    const t0=targets.filter(x=>x.store_id===store.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0]||{};
+    const T={flex_hi:+t0.flex_hi_target||0,flex_low:+t0.flex_low_target||0,cash:+t0.cash_target||0,term:+t0.terminal_target||0,adsl:+t0.adsl_target||0,conn:+t0.conn_target||0};
+    const hasTarget=Object.values(T).some(v=>v>0);
+    return{id:store.id,name:store.name,s,T,hasTarget,R:hasTarget?achCalc(s,T,d,days):null};
+  });
+  return{rows,day:d,days,daysLeft:Math.max(0,days-d),month,date};
+}
+
 async function loadAdjustment(){
-  const sel=document.getElementById('adjMonth');if(!sel)return;const month=sel.value;
+  const dEl=document.getElementById('adjDate');if(!dEl||!dEl.value)return;
   const container=document.getElementById('adjContent');
-  const storeSel=document.getElementById('adjStoreSelector');
-  if(storeSel&&storeSel.options.length===1){const{data:stores}=await sb.from('stores').select('id,name').order('name');(stores||[]).forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;storeSel.appendChild(o);});}
-  const storeId=storeSel?.value||'__all__';
-  const[year,mon]=month.split('-');const{start:startDate,end:endDate}=monthBounds(month);
-  if(storeId==='__all__'){
-    const today=new Date(),monthDays=new Date(parseInt(year),parseInt(mon),0).getDate();
-    const isCurrentMonth=today.getFullYear()==parseInt(year)&&today.getMonth()+1==parseInt(mon);
-    const dayOfMonth=isCurrentMonth?today.getDate():monthDays,daysLeft=Math.max(1,monthDays-dayOfMonth);
-    const realEnd=endDate;
-    const[storesRes,reportsRes,tgtsRes]=await Promise.all([sb.from('stores').select('id,name').order('name').then(r=>r.data||[]),sb.from('daily_sales_reports').select('*').eq('shift','final_day').gte('date',startDate).lte('date',realEnd).then(r=>r.data||[]),sb.from('monthly_targets').select('*').eq('month',month).then(r=>r.data||[])]);
-    const pctF=(n,d=1)=>(n*100).toFixed(d)+'%';
-    const cc=v=>v>=1?'g':v>=0.9?'y':'r';
-    const rows=storesRes.map(store=>{
-      const rpts=reportsRes.filter(r=>r.store_name===store.name);
-      let s={flex_hi:0,flex_low:0,cash:0,ep_lines:0,ep_acc:0,term:0,adsl:0,conn:0};
-      rpts.forEach(r=>{s.flex_hi+=r.flex_hi||0;s.flex_low+=r.flex_low||0;s.cash+=r.cash||0;s.ep_lines+=r.ep_lines||0;s.ep_acc+=r.ep_accounts||0;s.term+=r.terminal||0;s.adsl+=r.adsl||0;s.conn+=r.connectivity||0;});
-      const tgt=tgtsRes.find(t=>t.store_id===store.id)||{};
-      const T={flex_hi:tgt.flex_hi_target||0,flex_low:tgt.flex_low_target||0,cash:tgt.cash_target||0,ep_lines:tgt.ep_lines_target||0,ep_acc:tgt.ep_accounts_target||0,term:tgt.terminal_target||0,adsl:tgt.adsl_target||0,conn:tgt.conn_target||0};
-      const acq_s=s.flex_hi+s.flex_low+s.cash,acq_t=T.flex_hi+T.flex_low+T.cash;
-      const R=sheetCalc(s,T,dayOfMonth,monthDays);
-      const re_acq=R.re_acq,re_ep_lines=R.re_ep_lines,re_ep_acc=R.re_ep_acc;
-      const re_term=R.re_term,re_adsl=R.re_adsl,re_conn=R.re_conn;
-      const box_acq=R.c_acq,box_ep=R.c_ep_lines+R.c_ep_acc,box_term=R.c_term,box_adsl=R.c_adsl,box_conn=R.c_conn;
-      const total=R.overall;
-      const totCls=total>=1?'g':total>=0.9?'y':'r';
-      const sp=(s,t)=>t>0?`<span class="${cc(s/t)}">${pctF(s/t,0)}</span>`:'—';
-      const rsp=v=>`<span class="${cc(v)}">${pctF(v,0)}</span>`;
-      const dr=(t,sold)=>t>0?Math.max(0,Math.ceil((t-sold)/daysLeft)):'—';
-      return`<tr><td style="font-weight:700;text-align:center">${esc(store.name)}</td><td>${acq_t||'—'}</td><td>${acq_s}</td><td>${sp(acq_s,acq_t)}</td><td>${rsp(re_acq)}</td><td>${dr(acq_t,acq_s)}</td><td style="background:rgba(247,195,79,0.06);font-weight:800"><span class="${cc(box_acq/0.6)}">${pctF(box_acq,1)}</span></td><td>${T.ep_lines||'—'}</td><td>${s.ep_lines}</td><td>${rsp(re_ep_lines)}</td><td>${T.ep_acc||'—'}</td><td>${s.ep_acc}</td><td>${rsp(re_ep_acc)}</td><td style="background:rgba(247,195,79,0.06);font-weight:800"><span class="${cc(box_ep/0.1)}">${pctF(box_ep,1)}</span></td><td>${T.term||'—'}</td><td>${s.term}</td><td>${rsp(re_term)}</td><td style="background:rgba(247,195,79,0.06);font-weight:800"><span class="${cc(box_term/0.1)}">${pctF(box_term,1)}</span></td><td>${T.adsl||'—'}</td><td>${s.adsl}</td><td>${rsp(re_adsl)}</td><td style="background:rgba(247,195,79,0.06);font-weight:800"><span class="${cc(box_adsl/0.16)}">${pctF(box_adsl,1)}</span></td><td>${T.conn||'—'}</td><td>${s.conn}</td><td>${rsp(re_conn)}</td><td style="background:rgba(247,195,79,0.06);font-weight:800"><span class="${cc(box_conn/0.04)}">${pctF(box_conn,1)}</span></td><td style="background:rgba(61,214,140,0.08);font-weight:800;font-size:14px"><span class="${totCls}">${pctF(total,1)}</span></td></tr>`;
-    }).join('');
-    container.innerHTML=`<style>.ach-wrap{overflow-x:auto}.ach-table{width:100%;border-collapse:collapse;font-size:11px}.ach-table th{background:#1a3a6e;color:#fff;padding:6px 6px;text-align:center;border:1px solid rgba(255,255,255,0.1);font-size:9px;font-weight:700;white-space:nowrap}.ach-table td{padding:6px 6px;text-align:center;border:1px solid rgba(255,255,255,0.06);background:var(--surface2);font-size:11px}.g{color:var(--green);font-weight:700}.y{color:var(--yellow);font-weight:700}.r{color:var(--red);font-weight:700}</style>
-    <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><div class="card-label" style="margin-bottom:0">📈 All Stores Achievement — ${month}</div><span style="font-size:11px;color:var(--muted)">Day ${dayOfMonth}/${monthDays} · ${daysLeft} days left</span></div>
-    <div class="ach-wrap"><table class="ach-table"><thead><tr><th rowspan="2">Store</th><th colspan="6">📈 Acquisition (60%)</th><th colspan="3">📋 EP Lines (5%)</th><th colspan="3">👤 EP Acc (5%)</th><th>EP Box</th><th colspan="3">📱 Terminal (10%)</th><th>Term%</th><th colspan="3">📡 ADSL (16%)</th><th>ADSL%</th><th colspan="3">🌐 Conn (4%)</th><th>Conn%</th><th>📊 Overall</th></tr><tr><th>T</th><th>S</th><th>VS%</th><th>RE%</th><th>Daily</th><th>Box%</th><th>T</th><th>S</th><th>RE%</th><th>T</th><th>S</th><th>RE%</th><th>%</th><th>T</th><th>S</th><th>RE%</th><th>%</th><th>T</th><th>S</th><th>RE%</th><th>%</th><th>T</th><th>S</th><th>RE%</th><th>%</th><th>%</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
-    return;
-  }
-  const{data:storeInfo}=await sb.from('stores').select('name').eq('id',storeId).single();
-  const storeName=storeInfo?.name||'';
-  const[reportsRes,tgtRes]=await Promise.all([sb.from('daily_sales_reports').select('*').eq('store_name',storeName).eq('shift','final_day').gte('date',startDate).lte('date',endDate).then(r=>r.data||[]),sb.from('monthly_targets').select('*').eq('store_id',storeId).eq('month',month).order('created_at',{ascending:false}).limit(1).then(r=>r.data?.[0]||{})]);
-  let sales={flex_hi:0,flex_low:0,cash:0,ep_lines:0,ep_acc:0,term:0,adsl:0,conn:0};
-  reportsRes.forEach(r=>{sales.flex_hi+=r.flex_hi||0;sales.flex_low+=r.flex_low||0;sales.cash+=r.cash||0;sales.ep_lines+=r.ep_lines||0;sales.ep_acc+=r.ep_accounts||0;sales.term+=r.terminal||0;sales.adsl+=r.adsl||0;sales.conn+=r.connectivity||0;});
-  const today2=new Date(),monthDays2=new Date(parseInt(year),parseInt(mon),0).getDate();
-  const isCM=today2.getFullYear()==parseInt(year)&&today2.getMonth()+1==parseInt(mon);
-  const dom=isCM?today2.getDate():monthDays2;
-  const T2={flex_hi:tgtRes.flex_hi_target||0,flex_low:tgtRes.flex_low_target||0,cash:tgtRes.cash_target||0,ep_lines:tgtRes.ep_lines_target||0,ep_acc:tgtRes.ep_accounts_target||0,term:tgtRes.terminal_target||0,adsl:tgtRes.adsl_target||0,conn:tgtRes.conn_target||0};
-  const R2=sheetCalc(sales,T2,dom,monthDays2);
-  const re_acq2=R2.re_acq,re_term2=R2.re_term,re_adsl2=R2.re_adsl,re_conn2=R2.re_conn;
-  const b_acq=R2.c_acq,b_ep=R2.c_ep_lines+R2.c_ep_acc,b_term=R2.c_term,b_adsl=R2.c_adsl,b_conn=R2.c_conn;
-  const total2=R2.overall;
+  container.innerHTML='<div class="loading">Loading...</div>';
+  const myReq=++ACH.reqId;
+  let D;try{D=await achFetch(dEl.value);}catch(e){if(myReq===ACH.reqId)container.innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><p>Couldn’t load achievement: ${esc(e.message||e)}</p></div>`;return;}
+  if(myReq!==ACH.reqId)return;
+  ACH.D=D;
+  if(ACH.stores)ACH.stores=ACH.stores.filter(id=>D.rows.some(r=>r.id===id));
+  achRenderMenus();renderAchievement();
+}
+
+function renderAchievement(){
+  const container=document.getElementById('adjContent'),D=ACH.D;if(!container||!D)return;
+  const{day,days,daysLeft}=D;
+  const rows=D.rows.filter(r=>achIsOn('stores',r.id)),cols=ACH_COLS.filter(c=>achIsOn('sections',c.k));
+  if(!rows.length){container.innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>Pick at least one store from the Stores menu.</p></div>`;return;}
+  if(!cols.length){container.innerHTML=`<div class="empty"><div class="empty-icon">🎯</div><p>Pick at least one target from the Targets menu.</p></div>`;return;}
+  const pf=(n,d=1)=>n==null||!isFinite(n)?'—':(n*100).toFixed(d)+'%';
+  const cc=v=>v==null?'':v>=1?'g':v>=0.9?'y':'r';
+  const num=v=>Math.round(v).toLocaleString('en');
+  const dt=new Date(D.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const dayInfo=`Up to ${dt}, day ${day} of ${days}${daysLeft?`, ${daysLeft} days left`:', month closed'}`;
+  const vals=(c,R,s,T)=>{const tv=c.tv(T),sv=c.sv(s);if(!R||tv<=0)return{tv,sv,vs:null,re:null,box:null};return{tv,sv,vs:R['vs_'+c.k],re:R['re_'+c.k],box:c.w?R['c_'+c.k]:null};};
+  const span=c=>c.w?6:5;
+
+  const cell=(c,R,s,T)=>{const x=vals(c,R,s,T);
+    if(x.re==null)return`<td>${x.tv?num(x.tv):'—'}</td><td>${num(x.sv)}</td><td>—</td><td>—</td><td>—</td>${c.w?'<td class="box">—</td>':''}`;
+    const need=daysLeft>0?num(Math.max(0,Math.ceil((x.tv-x.sv)/daysLeft))):'—';
+    const capped=c.k==='acq'&&R?.voiceCapped;
+    return`<td>${num(x.tv)}</td><td>${num(x.sv)}</td><td><span class="${cc(x.vs)}">${pf(x.vs,0)}</span></td><td><span class="${cc(x.re)}">${pf(x.re,0)}</span></td><td>${need}</td>${c.w?`<td class="box"><span class="${cc(x.box/c.w())}">${pf(x.box,1)}</span>${capped?'<div class="cap">capped 70%</div>':''}</td>`:''}`;};
+  const rowHtml=(name,R,s,T,cls='')=>`<tr class="${cls}"><td class="store">${esc(name)}</td>${cols.map(c=>cell(c,R,s,T)).join('')}<td class="ov"><span class="${R?cc(R.raw):''}">${R?pf(R.raw,1):'—'}</span></td><td class="fin"><span class="${R?cc(R.overall):''}">${R?pf(R.overall,1):'—'}</span></td></tr>`;
+
+  // إجمالي الفروع المختارة كأنهم فرع واحد
+  const S={flex_hi:0,flex_low:0,cash:0,term:0,adsl:0,conn:0},T={...S};
+  rows.forEach(r=>Object.keys(S).forEach(k=>{S[k]+=r.s[k];T[k]+=r.T[k];}));
+  const RT=Object.values(T).some(v=>v>0)?achCalc(S,T,day,days):null;
+  const filtered=ACH.stores!==null||ACH.sections!==null;
+  const title=ACH.stores===null?'All Stores':rows.length===1?esc(rows[0].name):`${rows.length} Stores`;
+
+  let html=`<style>.ach-wrap{overflow-x:auto}.ach-table{width:100%;border-collapse:collapse;font-size:11px}.ach-table th{background:#1a3a6e;color:#fff;padding:6px;text-align:center;border:1px solid rgba(255,255,255,0.1);font-size:9px;font-weight:700;white-space:nowrap;letter-spacing:0.04em}.ach-table th.sub{background:#2a2a3e}.ach-table td{padding:6px;text-align:center;border:1px solid rgba(255,255,255,0.06);background:var(--surface2);font-size:11px;white-space:nowrap}.ach-table td.store{font-weight:700;position:sticky;left:0;z-index:1}.ach-table td.box{background:rgba(247,195,79,0.06);font-weight:800}.ach-table td.ov{background:rgba(255,255,255,0.03);font-weight:800;font-size:13px}.ach-table td.fin{background:rgba(61,214,140,0.08);font-weight:800;font-size:14px}.ach-table tr.total td{border-top:2px solid rgba(247,195,79,0.35);background:#191924}.ach-table .cap{font-size:9px;color:var(--yellow);font-weight:600}.g{color:var(--green);font-weight:700}.y{color:var(--yellow);font-weight:700}.r{color:var(--red);font-weight:700}</style>
+    <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px"><div class="card-label" style="margin-bottom:0">📈 ${title} Achievement — ${D.month}${filtered?' <span style="color:var(--accent);letter-spacing:0.08em">(filtered)</span>':''}</div><span style="font-size:11px;color:var(--muted)">${dayInfo}</span></div>
+    <div class="ach-wrap"><table class="ach-table"><thead>
+      <tr><th rowspan="2">Store</th>${cols.map(c=>`<th colspan="${span(c)}" class="${c.w?'':'sub'}">${c.icon} ${c.label}${c.w?` (${pf(c.w(),0)})`:''}</th>`).join('')}<th rowspan="2">Overall</th><th rowspan="2">Final<br>commission</th></tr>
+      <tr>${cols.map(c=>`<th class="${c.w?'':'sub'}">T</th><th class="${c.w?'':'sub'}">S</th><th class="${c.w?'':'sub'}">VS%</th><th class="${c.w?'':'sub'}">RE%</th><th class="${c.w?'':'sub'}">Daily</th>${c.w?'<th>Box%</th>':''}`).join('')}</tr>
+    </thead><tbody>${rows.map(r=>rowHtml(r.name,r.R,r.s,r.T)).join('')}${rows.length>1?rowHtml('Total',RT,S,T,'total'):''}</tbody></table></div>
+    <div class="lb-note">Same calculation as the Calculator page. VS is sales so far against the target, RE is the expected month-end achievement at the current pace, Daily is what’s needed per day to close the target, Box is the share of commission earned out of the product’s weight. Overall and Final commission always count all targets: Overall is before adjustment, Final commission is after it.</div></div>`;
+
+  // فرع واحد مختار → تفاصيله تحت الجدول بنفس شكل الكالكوليتر
+  if(rows.length===1&&rows[0].R)html+=achDetail(rows[0],D);
+  container.innerHTML=html;
+}
+
+function achDetail(r,D){
+  const R=r.R,{daysLeft}=D,pf=(n,d=1)=>n==null||!isFinite(n)?'—':(n*100).toFixed(d)+'%',num=v=>Math.round(v).toLocaleString('en');
   const gc=n=>n>=1?'var(--green)':n>=0.9?'var(--yellow)':'var(--red)';
-  const pf=(n,d=1)=>(n*100).toFixed(d)+'%';
-  const boxes=[{icon:'📈',label:'Acquisition',re:re_acq2,box:b_acq,w:0.60},{icon:'⭐',label:'EP',re:null,box:b_ep,w:0.10},{icon:'📱',label:'Terminal',re:re_term2,box:b_term,w:0.10},{icon:'📡',label:'ADSL',re:re_adsl2,box:b_adsl,w:0.16},{icon:'🌐',label:'Connectivity',re:re_conn2,box:b_conn,w:0.04},{icon:'📊',label:'Total Projection',re:null,box:total2,w:1}];
-  container.innerHTML=`<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><div class="card-label" style="margin-bottom:0">📈 ${esc(storeName)} Achievement — ${month}</div><span style="font-size:11px;color:var(--muted)">Day ${dom}/${monthDays2}</span></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:16px">${boxes.map(b=>`<div style="background:var(--surface2);border:1px solid rgba(247,195,79,0.2);border-radius:12px;padding:14px"><div style="font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">${b.icon} ${b.label}</div>${b.re!==null?`<div style="font-size:10px;color:var(--muted);margin-bottom:8px">RE: <span style="color:${gc(b.re)};font-weight:600">${pf(b.re)}</span></div>`:'<div style="height:18px"></div>'}<div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${gc(b.box/b.w)}">${pf(b.box,1)}</div><div style="font-size:10px;color:var(--muted);margin-top:4px">of ${(b.w*100).toFixed(0)}%</div></div>`).join('')}</div></div>`;
+  const prods=ACH_COLS.filter(c=>!c.w||c.k!=='acq');
+  return`<div class="card">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <div><div class="overall-score ${gcls(R.overall)}">${pf(R.overall,2)}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">Final commission, overall before adjustment ${pf(R.raw,2)}</div>
+        <span class="status-pill ${gcls(R.overall)}">${R.overall>=1?'✓ On Target':R.overall>=0.9?'◎ Almost There':'✗ Below Target'}</span></div>
+      <div style="text-align:right"><div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700">${esc(r.name)}</div></div>
+    </div>
+    <hr class="divider"><div class="card-label" style="margin-bottom:12px">Product Achievement (RE)</div>
+    <div class="perf-grid">${prods.map(p=>{const has=p.tv(r.T)>0,re=R['re_'+p.k],vs=R['vs_'+p.k];return`<div class="perf-item ${has?gcls(re):''}"><div class="perf-name">${p.icon} ${p.label}</div><div class="perf-pct ${has?gcls(re):''}">${has?pf(re):'—'}</div><div style="font-size:10px;color:var(--muted);margin-top:5px">VS <span style="font-weight:700;color:var(--text)">${has?pf(vs):'—'}</span>, ${num(p.sv(r.s))} / ${num(p.tv(r.T))}</div></div>`;}).join('')}</div>
+    <hr class="divider"><div class="card-label" style="margin-bottom:12px">Commission Breakdown</div>
+    <div class="table-wrap"><table><thead><tr><th>Product</th><th>Weight</th><th>VS</th><th>RE</th><th>Needed / day</th><th>Contribution</th><th>Impact</th></tr></thead><tbody>
+    ${ACH_GROUPS.map(g=>{const tv=g.tv(r.T),sv=g.sv(r.s),w=g.w();if(tv<=0)return`<tr><td>${g.icon} ${g.label}</td><td style="color:var(--muted)">${pf(w,0)}</td><td colspan="5" style="color:var(--muted)">No target</td></tr>`;const vs=R['vs_'+g.k],re=R['re_'+g.k],c=R['c_'+g.k],imp=c-w,need=daysLeft>0?num(Math.max(0,Math.ceil((tv-sv)/daysLeft))):'—';return`<tr><td>${g.icon} ${g.label}${g.k==='acq'&&R.voiceCapped?'<div style="font-size:10px;color:var(--muted)">Capped at 70%, Flex Hi RE below 100%</div>':''}</td><td style="color:var(--muted)">${pf(w,0)}</td><td><span class="badge ${gcls(vs)}">${pf(vs)}</span></td><td><span class="badge ${gcls(re)}">${pf(re)}</span></td><td>${need}</td><td style="font-weight:600">${pf(c)}</td><td><span class="badge ${imp>=0?'good':'bad'}">${imp>=0?'+':''}${pf(imp)}</span></td></tr>`;}).join('')}
+    </tbody><tfoot>
+      <tr><td colspan="5" style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:0.1em">Overall</td><td colspan="2" style="font-weight:700">${pf(R.raw,2)}</td></tr>
+      <tr><td colspan="5" style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:0.1em">Final commission</td><td colspan="2" style="color:${gc(R.overall)};font-family:'Syne',sans-serif;font-size:15px;font-weight:800">${pf(R.overall,2)}</td></tr>
+    </tfoot></table></div></div>`;
 }
 
 /* ── ANALYTICS TAB ── */
@@ -880,7 +975,7 @@ function openProfileTab(){switchTab('profile',null);loadProfileTab();}
 /* ── Utilities ── */
 function updatePickerLabel(id){const el=document.getElementById(id),lbl=document.getElementById('label_'+id);if(!el||!lbl||!el.value)return;const[y,m]=el.value.split('-');lbl.textContent=new Date(parseInt(y),parseInt(m)-1,1).toLocaleString('en',{month:'long',year:'numeric'});}
 function changeMonth(id,delta){const el=document.getElementById(id);if(!el||!el.value)return;const[y,m]=el.value.split('-').map(Number);const d=new Date(y,m-1+delta,1);el.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;updatePickerLabel(id);el.dispatchEvent(new Event('change'));}
-function populateMonthSelectors(){const now=new Date(),val=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;['analyticsMonth','historyMonth','storeDataMonth','adjMonth'].forEach(id=>{const el=document.getElementById(id);if(el){el.value=val;updatePickerLabel(id);}});}
+function populateMonthSelectors(){const now=new Date(),val=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;['analyticsMonth','historyMonth','storeDataMonth'].forEach(id=>{const el=document.getElementById(id);if(el){el.value=val;updatePickerLabel(id);}});}
 function switchTab(name,btn){document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tab-nav-btn').forEach(t=>t.classList.remove('active'));const tn=document.getElementById('tabsNav');if(tn)tn.style.display=name==='profile'?'none':'';const te=document.getElementById('tab-'+name);if(te)te.classList.add('active');if(btn)btn.classList.add('active');if(name==='history')loadHistory();if(name==='analytics')loadAnalytics();if(name==='storedata')loadStoreData();if(name==='adjustment')loadAdjustment();if(name==='leaderboard')loadLeaderboard();if(name==='profile')loadProfileTab();}
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
 init();
