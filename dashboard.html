@@ -136,15 +136,29 @@
     .lb-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .lb-day { margin-left: auto; font-size: 12px; color: var(--muted); }
     .lb-day b { color: var(--text); font-weight: 600; }
-    .lb-filter-row { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: start; }
-    .lb-filter-row + .lb-filter-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
-    .lb-filter-title { font-size: 12px; font-weight: 600; color: var(--muted); padding-top: 7px; }
-    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; }
-    .chip:hover { color: var(--text); border-color: var(--border-hover); }
-    .chip.on { color: #0a0a0a; background: var(--accent); border-color: var(--accent); }
-    .chip.all.on { background: rgba(247,195,79,0.12); color: var(--accent); border-color: rgba(247,195,79,0.4); }
-    .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .lb-field { display: flex; flex-direction: column; gap: 5px; }
+    .lb-field-label { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .lb-date { background: var(--surface2) !important; font-size: 13px !important; padding: 8px 12px !important; min-width: 150px; }
+    .lb-dd { position: relative; }
+    .lb-dd-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 190px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; padding: 9px 12px; cursor: pointer; transition: border-color 0.15s; }
+    .lb-dd-btn:hover { border-color: var(--border-hover); }
+    .lb-dd-btn[aria-expanded="true"] { border-color: rgba(247,195,79,0.45); }
+    .lb-dd-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .lb-dd-btn .caret { color: var(--muted); font-size: 10px; transition: transform 0.15s; }
+    .lb-dd-btn[aria-expanded="true"] .caret { transform: rotate(180deg); }
+    .lb-dd-btn .count { background: rgba(247,195,79,0.14); color: var(--accent); border-radius: 999px; padding: 1px 7px; font-size: 11px; margin-left: 6px; }
+    .lb-dd-panel { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; width: 280px; max-width: calc(100vw - 24px); background: var(--surface2); border: 1px solid var(--border-hover); border-radius: 12px; box-shadow: 0 16px 48px rgba(0,0,0,0.55); padding: 6px; }
+    .lb-dd.open .lb-dd-panel { display: block; }
+    .lb-dd-actions { display: flex; justify-content: space-between; padding: 6px 8px 8px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+    .lb-dd-actions button { background: none; border: none; color: var(--accent); font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; padding: 2px 4px; border-radius: 6px; }
+    .lb-dd-actions button:hover { background: rgba(247,195,79,0.08); }
+    .lb-dd-search { padding: 4px 4px 6px; }
+    .lb-dd-search input { font-size: 13px !important; padding: 8px 10px !important; }
+    .lb-dd-list { max-height: 290px; overflow-y: auto; }
+    label.lb-opt { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text); white-space: normal; }
+    label.lb-opt:hover { background: rgba(255,255,255,0.04); }
+    label.lb-opt input { width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
+    .lb-opt-none { padding: 10px; font-size: 12px; color: var(--muted); }
     .c-good { color: var(--green); } .c-mid { color: var(--yellow); } .c-bad { color: var(--red); }
     .sec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .sec-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; min-width: 0; }
@@ -190,9 +204,12 @@
       #tabsNav { flex-wrap: wrap !important; gap: 6px !important; }
       #tabsNav .tab-nav-btn { flex: 1 1 45% !important; justify-content: flex-start; }
       body { overflow-x: hidden; } .page { padding: 16px 12px 80px; }
-      .lb-filter-row { grid-template-columns: 1fr; gap: 6px; }
-      .lb-filter-title { padding-top: 0; }
       .lb-day { margin-left: 0; width: 100%; }
+      .lb-toolbar .lb-field { flex: 1 1 45%; min-width: 0; }
+      .lb-dd-btn, .lb-date, .lb-select { width: 100%; min-width: 0 !important; }
+      .lb-dd { position: static; }
+      .lb-toolbar { position: relative; }
+      .lb-dd-panel { left: 0; right: 0; width: auto; }
       .sec-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .sec-card { padding: 12px; }
       .sec-pct { font-size: 19px; }
@@ -429,183 +446,222 @@ async function fillEntryTargets(){
 }
 
 /* ══════════════════════════════════════════════════════════════
-   🏆 LEADERBOARD
+   🏆 LEADERBOARD — نفس حسبة صفحة Calculator (sheetCalc من commission.js)
    ══════════════════════════════════════════════════════════════ */
 const LB_SECTIONS=[
   {k:'acq',     label:'Acquisition', icon:'📈', sales:s=>s.flex_hi+s.flex_low+s.cash, tgt:t=>t.flex_hi+t.flex_low+t.cash},
   {k:'flex_hi', label:'Flex Hi',     icon:'⬆️', sales:s=>s.flex_hi,  tgt:t=>t.flex_hi},
   {k:'flex_low',label:'Flex Low',    icon:'⬇️', sales:s=>s.flex_low, tgt:t=>t.flex_low},
   {k:'cash',    label:'Cash',        icon:'💰', sales:s=>s.cash,     tgt:t=>t.cash},
-  {k:'ep_lines',label:'EP Lines',    icon:'📋', sales:s=>s.ep_lines, tgt:t=>t.ep_lines},
-  {k:'ep_acc',  label:'EP Accounts', icon:'👤', sales:s=>s.ep_acc,   tgt:t=>t.ep_acc},
   {k:'term',    label:'Terminal',    icon:'📱', sales:s=>s.term,     tgt:t=>t.term},
   {k:'adsl',    label:'ADSL',        icon:'📡', sales:s=>s.adsl,     tgt:t=>t.adsl},
   {k:'conn',    label:'Connectivity',icon:'🌐', sales:s=>s.conn,     tgt:t=>t.conn}
 ];
-const LB_MODES={overall:'Commission %',avg:'Average achievement',proj:'Projected month-end'};
-const LB={rows:[],day:0,days:30,daysLeft:0,stores:null,sections:null,sort:'overall',chart:null,reqId:0};
+const LB_MODES={overall:'Final commission',raw:'Commission before adjustment',avg:'Average RE'};
+const LB={rows:[],day:0,days:30,daysLeft:0,date:'',stores:null,sections:null,sort:'overall',chart:null,reqId:0};
+const lbPad=n=>String(n).padStart(2,'0');
+const lbYmd=d=>`${d.getFullYear()}-${lbPad(d.getMonth()+1)}-${lbPad(d.getDate())}`;
 
-function lbLoadPrefs(){try{const p=JSON.parse(localStorage.getItem('lb_prefs')||'{}');LB.stores=Array.isArray(p.stores)&&p.stores.length?p.stores:null;LB.sections=Array.isArray(p.sections)&&p.sections.length?p.sections:null;LB.sort=p.sort||'overall';}catch(_){}}
+function lbLoadPrefs(){try{const p=JSON.parse(localStorage.getItem('lb_prefs')||'{}');LB.stores=Array.isArray(p.stores)?p.stores:null;LB.sections=Array.isArray(p.sections)?p.sections.filter(k=>LB_SECTIONS.some(s=>s.k===k)):null;LB.sort=p.sort||'overall';}catch(_){}}
 function lbSavePrefs(){try{localStorage.setItem('lb_prefs',JSON.stringify({stores:LB.stores,sections:LB.sections,sort:LB.sort}));}catch(_){}}
 
-function buildLeaderboardTab(){return `<div class="tab-content" id="tab-leaderboard">
+/* حسبة الفرع زي الكالكوليتر بالظبط: EP بصفر، والتعديلات اليدوية بتتضاف على السيلز */
+function lbCalc(s,t){
+  const S={...s,ep_lines:0,ep_acc:0},T={...t,ep_lines:0,ep_acc:0};
+  try{return sheetCalc(S,T,LB.day,LB.days);}catch(e){console.error(e);return null;}
+}
+function lbPick(R,k){if(!R)return{vs:null,re:null};return k==='acq'?{vs:R.vs_acq,re:R.re_acq}:{vs:R['vs_'+k],re:R['re_'+k]};}
+
+function buildLeaderboardTab(){
+  const y=new Date();y.setDate(y.getDate()-1);
+  return `<div class="tab-content" id="tab-leaderboard">
   <div class="lb-toolbar">
-    <div class="month-picker" id="picker_lbMonth"><button class="month-picker-btn" aria-label="Previous month" onclick="changeMonth('lbMonth',-1)">&#8249;</button><span class="month-picker-label" id="label_lbMonth"></span><button class="month-picker-btn" aria-label="Next month" onclick="changeMonth('lbMonth',1)">&#8250;</button></div>
-    <input type="month" id="lbMonth" style="display:none!important" onchange="loadLeaderboard();updatePickerLabel('lbMonth')">
-    <span class="lb-sort">Rank by <select id="lbSort" class="lb-select" onchange="lbSort(this.value)"></select></span>
-    <span class="lb-day" id="lbDay"></span>
+    <div class="lb-field"><span class="lb-field-label">Calculate up to</span><input type="date" id="lbDate" class="lb-date" value="${lbYmd(y)}" onchange="loadLeaderboard()"></div>
+    <div class="lb-field"><span class="lb-field-label">Stores</span>
+      <div class="lb-dd" id="ddStores">
+        <button type="button" class="lb-dd-btn" aria-haspopup="true" aria-expanded="false" onclick="lbOpenDD('ddStores')"><span id="ddStoresLbl">All stores</span><span class="caret">▼</span></button>
+        <div class="lb-dd-panel">
+          <div class="lb-dd-actions"><button type="button" onclick="lbSetAll('stores',true)">Select all</button><button type="button" onclick="lbSetAll('stores',false)">Clear</button></div>
+          <div class="lb-dd-search"><input type="text" id="ddStoresSearch" placeholder="Search stores" oninput="lbRenderMenus()"></div>
+          <div class="lb-dd-list" id="ddStoresList"></div>
+        </div>
+      </div></div>
+    <div class="lb-field"><span class="lb-field-label">Targets</span>
+      <div class="lb-dd" id="ddSecs">
+        <button type="button" class="lb-dd-btn" aria-haspopup="true" aria-expanded="false" onclick="lbOpenDD('ddSecs')"><span id="ddSecsLbl">All targets</span><span class="caret">▼</span></button>
+        <div class="lb-dd-panel">
+          <div class="lb-dd-actions"><button type="button" onclick="lbSetAll('sections',true)">Select all</button><button type="button" onclick="lbSetAll('sections',false)">Clear</button></div>
+          <div class="lb-dd-list" id="ddSecsList"></div>
+        </div>
+      </div></div>
+    <div class="lb-field"><span class="lb-field-label">Rank by</span><select id="lbSort" class="lb-select" onchange="lbSort(this.value)"></select></div>
   </div>
-  <div class="card">
-    <div class="lb-filter-row"><div class="lb-filter-title">Stores</div><div class="chip-row" id="lbStoreChips"></div></div>
-    <div class="lb-filter-row"><div class="lb-filter-title">Targets</div><div class="chip-row" id="lbSecChips"></div></div>
-  </div>
+  <div class="lb-day" id="lbDay" style="margin:0 0 14px"></div>
   <div id="lbContent"><div class="loading">Loading...</div></div>
 </div>`;}
 
-async function loadLeaderboard(){
-  const sel=document.getElementById('lbMonth');if(!sel||!sel.value)return;
-  const month=sel.value,{start,end,days}=monthBounds(month);
-  const[y,m]=month.split('-').map(Number),now=new Date(),ty=now.getFullYear(),tm=now.getMonth()+1;
-  const isCM=y===ty&&m===tm,isPast=y<ty||(y===ty&&m<tm);
-  const day=isCM?now.getDate():isPast?days:0;
-  const box=document.getElementById('lbContent');box.innerHTML='<div class="loading">Loading...</div>';
-  const myReq=++LB.reqId;
-  const[st,rp,tg]=await Promise.all([
-    sb.from('stores').select('id,name').order('name'),
-    sb.from('daily_sales_reports').select('*').eq('shift','final_day').gte('date',start).lte('date',end),
-    sb.from('monthly_targets').select('*').eq('month',month)
-  ]);
-  if(myReq!==LB.reqId)return; // اتغير الشهر قبل ما الداتا توصل
-  const err=st.error||rp.error||tg.error;
-  if(err){box.innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><p>Couldn’t load the leaderboard: ${esc(err.message)}</p></div>`;return;}
-  LB.day=day;LB.days=days;LB.daysLeft=isCM?Math.max(1,days-day):isPast?0:days;
-  const reports=rp.data||[],targets=tg.data||[];
-  LB.rows=(st.data||[]).map(store=>{
-    const s={flex_hi:0,flex_low:0,cash:0,ep_lines:0,ep_acc:0,term:0,adsl:0,conn:0};
-    reports.filter(r=>r.store_name===store.name).forEach(r=>{s.flex_hi+=r.flex_hi||0;s.flex_low+=r.flex_low||0;s.cash+=r.cash||0;s.ep_lines+=r.ep_lines||0;s.ep_acc+=r.ep_accounts||0;s.term+=r.terminal||0;s.adsl+=r.adsl||0;s.conn+=r.connectivity||0;});
-    const t=targets.filter(x=>x.store_id===store.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0]||{};
-    const T={flex_hi:+t.flex_hi_target||0,flex_low:+t.flex_low_target||0,cash:+t.cash_target||0,ep_lines:+t.ep_lines_target||0,ep_acc:+t.ep_accounts_target||0,term:+t.terminal_target||0,adsl:+t.adsl_target||0,conn:+t.conn_target||0};
-    const hasTarget=Object.values(T).some(v=>v>0);
-    let overall=null;
-    if(hasTarget){try{overall=sheetCalc(s,T,Math.max(1,day),days).overall;}catch(_){overall=null;}}
-    return{id:store.id,name:store.name,s,T,hasTarget,overall};
-  });
-  if(LB.stores){LB.stores=LB.stores.filter(id=>LB.rows.some(r=>r.id===id));if(!LB.stores.length)LB.stores=null;}
-  renderLbChips();renderLeaderboard();
+/* ── المنيو ── */
+function lbOpenDD(id){
+  document.querySelectorAll('.lb-dd').forEach(d=>{if(d.id!==id){d.classList.remove('open');d.querySelector('.lb-dd-btn').setAttribute('aria-expanded','false');}});
+  const dd=document.getElementById(id),open=!dd.classList.contains('open');
+  dd.classList.toggle('open',open);dd.querySelector('.lb-dd-btn').setAttribute('aria-expanded',String(open));
+  if(open){lbRenderMenus();const s=dd.querySelector('.lb-dd-search input');if(s){s.value='';lbRenderMenus();if(window.innerWidth>768)s.focus();}}
 }
+document.addEventListener('click',e=>{if(!e.target.closest('.lb-dd'))document.querySelectorAll('.lb-dd.open').forEach(d=>{d.classList.remove('open');d.querySelector('.lb-dd-btn').setAttribute('aria-expanded','false');});});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.lb-dd.open').forEach(d=>{d.classList.remove('open');const b=d.querySelector('.lb-dd-btn');b.setAttribute('aria-expanded','false');b.focus();});});
 
-function lbSelStores(){return LB.stores?LB.rows.filter(r=>LB.stores.includes(r.id)):LB.rows;}
-function lbSelSecs(){return LB.sections?LB_SECTIONS.filter(s=>LB.sections.includes(s.k)):LB_SECTIONS;}
-
-function lbToggle(kind,val){
-  const key=kind==='store'?'stores':'sections';
-  if(val==='__all__')LB[key]=null;
-  else{const arr=LB[key]?[...LB[key]]:[];const i=arr.indexOf(val);if(i>=0)arr.splice(i,1);else arr.push(val);LB[key]=arr.length?arr:null;}
+function lbAllIds(key){return key==='stores'?LB.rows.map(r=>r.id):LB_SECTIONS.map(s=>s.k);}
+function lbIsOn(key,v){return LB[key]===null||LB[key].includes(v);}
+function lbToggle(key,v){
+  let arr=LB[key]===null?lbAllIds(key):[...LB[key]];
+  const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);
+  LB[key]=arr.length===lbAllIds(key).length?null:arr;
+  lbAfterChange(key);
+}
+function lbSetAll(key,on){LB[key]=on?null:[];lbAfterChange(key);}
+function lbAfterChange(key){
   if(key==='sections'){if(LB.sections&&LB.sort==='overall')LB.sort='avg';else if(!LB.sections&&LB.sort==='avg')LB.sort='overall';}
-  lbSavePrefs();renderLbChips();renderLeaderboard();
+  lbSavePrefs();lbRenderMenus();renderLeaderboard();
+}
+function lbRenderMenus(){
+  const q=(document.getElementById('ddStoresSearch')?.value||'').trim().toLowerCase();
+  const sl=document.getElementById('ddStoresList'),tl=document.getElementById('ddSecsList');
+  if(sl){const items=LB.rows.filter(r=>!q||r.name.toLowerCase().includes(q));
+    sl.innerHTML=items.length?items.map(r=>`<label class="lb-opt"><input type="checkbox" ${lbIsOn('stores',r.id)?'checked':''} onchange="lbToggle('stores','${r.id}')">${esc(r.name)}</label>`).join(''):'<div class="lb-opt-none">No store matches.</div>';}
+  if(tl)tl.innerHTML=LB_SECTIONS.map(s=>`<label class="lb-opt"><input type="checkbox" ${lbIsOn('sections',s.k)?'checked':''} onchange="lbToggle('sections','${s.k}')">${s.icon} ${s.label}</label>`).join('');
+  const lbl=(key,allTxt,noun,nameOf)=>{const v=LB[key];if(v===null)return allTxt;if(!v.length)return`No ${noun}`;if(v.length===1)return esc(nameOf(v[0]));return`${noun[0].toUpperCase()+noun.slice(1)} <span class="count">${v.length}</span>`;};
+  const a=document.getElementById('ddStoresLbl'),b=document.getElementById('ddSecsLbl');
+  if(a)a.innerHTML=lbl('stores','All stores','stores',id=>LB.rows.find(r=>r.id===id)?.name||'');
+  if(b)b.innerHTML=lbl('sections','All targets','targets',k=>{const s=LB_SECTIONS.find(x=>x.k===k);return s?`${s.icon} ${s.label}`:'';});
 }
 function lbSort(k){LB.sort=k;lbSavePrefs();renderLeaderboard();}
 
-function renderLbChips(){
-  const chip=(kind,val,label,on,all)=>`<button type="button" class="chip${all?' all':''}${on?' on':''}" aria-pressed="${on}" onclick="lbToggle('${kind}','${val}')">${label}</button>`;
-  const sc=document.getElementById('lbStoreChips'),tc=document.getElementById('lbSecChips');
-  if(sc)sc.innerHTML=chip('store','__all__','All stores',!LB.stores,true)+LB.rows.map(r=>chip('store',r.id,esc(r.name),!!LB.stores&&LB.stores.includes(r.id))).join('');
-  if(tc)tc.innerHTML=chip('sec','__all__','All targets',!LB.sections,true)+LB_SECTIONS.map(s=>chip('sec',s.k,`${s.icon} ${s.label}`,!!LB.sections&&LB.sections.includes(s.k))).join('');
+/* ── تحميل الداتا ── */
+async function loadLeaderboard(){
+  const dEl=document.getElementById('lbDate');if(!dEl||!dEl.value)return;
+  const date=dEl.value,month=date.slice(0,7),[y,m,d]=date.split('-').map(Number);
+  const days=new Date(y,m,0).getDate(),start=month+'-01';
+  const box=document.getElementById('lbContent');box.innerHTML='<div class="loading">Loading...</div>';
+  const myReq=++LB.reqId;
+  const[st,rp,tg,adj]=await Promise.all([
+    sb.from('stores').select('id,name').order('name'),
+    sb.from('daily_sales_reports').select('store_name,flex_hi,flex_low,cash,terminal,connectivity,adsl').eq('shift','final_day').gte('date',start).lte('date',date),
+    sb.from('monthly_targets').select('*').eq('month',month),
+    sb.from('store_adjustments').select('*').eq('month',month)
+  ]);
+  if(myReq!==LB.reqId)return;
+  const err=st.error||rp.error||tg.error;
+  if(err){box.innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><p>Couldn’t load the leaderboard: ${esc(err.message)}</p></div>`;return;}
+  LB.date=date;LB.day=d;LB.days=days;LB.daysLeft=Math.max(0,days-d);
+  const reports=rp.data||[],targets=tg.data||[],adjs=adj.error?[]:(adj.data||[]);
+  LB.rows=(st.data||[]).map(store=>{
+    const s={flex_hi:0,flex_low:0,cash:0,term:0,adsl:0,conn:0};
+    reports.filter(r=>r.store_name===store.name).forEach(r=>{s.flex_hi+=+r.flex_hi||0;s.flex_low+=+r.flex_low||0;s.cash+=+r.cash||0;s.term+=+r.terminal||0;s.conn+=+r.connectivity||0;s.adsl+=+r.adsl||0;});
+    adjs.filter(a=>a.store_id===store.id).forEach(a=>{s.flex_hi+=+a.flex_hi_adj||0;s.flex_low+=+a.flex_low_adj||0;s.cash+=+a.cash_adj||0;s.term+=+a.terminal_adj||0;s.conn+=+a.connectivity_adj||0;s.adsl+=+a.adsl_adj||0;});
+    const t0=targets.filter(x=>x.store_id===store.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0]||{};
+    const T={flex_hi:+t0.flex_hi_target||0,flex_low:+t0.flex_low_target||0,cash:+t0.cash_target||0,term:+t0.terminal_target||0,adsl:+t0.adsl_target||0,conn:+t0.conn_target||0};
+    const hasTarget=Object.values(T).some(v=>v>0);
+    const R=hasTarget?lbCalc(s,T):null;
+    return{id:store.id,name:store.name,s,T,hasTarget,R};
+  });
+  if(LB.stores)LB.stores=LB.stores.filter(id=>LB.rows.some(r=>r.id===id));
+  lbRenderMenus();renderLeaderboard();
 }
 
+/* ── العرض ── */
 function renderLeaderboard(){
   const box=document.getElementById('lbContent');if(!box)return;
-  const secs=lbSelSecs(),rows=lbSelStores();
-  const{day,days,daysLeft}=LB,pace=day>0?day/days:0;
-  const dayEl=document.getElementById('lbDay');
-  if(dayEl)dayEl.innerHTML=day===0?'Month hasn’t started':daysLeft===0?`Month closed (${days} days)`:`Day <b>${day}</b> of ${days}, <b>${daysLeft}</b> days left`;
+  const secs=LB_SECTIONS.filter(s=>lbIsOn('sections',s.k)),rows=LB.rows.filter(r=>lbIsOn('stores',r.id));
+  const{day,days,daysLeft}=LB,pace=days?day/days:0;
 
-  // قائمة الترتيب
+  const dayEl=document.getElementById('lbDay');
+  if(dayEl&&LB.date){const dt=new Date(LB.date+'T00:00:00');dayEl.innerHTML=`Sales from the 1st up to <b>${dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</b>, day <b>${day}</b> of ${days}${daysLeft?`, <b>${daysLeft}</b> days left`:', month closed'}`;}
+
   const sortSel=document.getElementById('lbSort');
-  const validSorts=[...Object.keys(LB_MODES),...secs.map(s=>s.k)];
-  if(!validSorts.includes(LB.sort))LB.sort='overall';
-  if(sortSel){sortSel.innerHTML=Object.entries(LB_MODES).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')+`<optgroup label="One target">${secs.map(s=>`<option value="${s.k}">${s.icon} ${s.label}</option>`).join('')}</optgroup>`;sortSel.value=LB.sort;}
+  const valid=[...Object.keys(LB_MODES),...secs.map(s=>s.k)];
+  if(!valid.includes(LB.sort))LB.sort=LB.sections?'avg':'overall';
+  if(sortSel){sortSel.innerHTML=Object.entries(LB_MODES).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')+(secs.length?`<optgroup label="RE of one target">${secs.map(s=>`<option value="${s.k}">${s.icon} ${s.label}</option>`).join('')}</optgroup>`:'');sortSel.value=LB.sort;}
 
   if(!LB.rows.length){box.innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>No stores found.</p></div>`;return;}
+  if(!rows.length){box.innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>Pick at least one store from the Stores menu.</p></div>`;return;}
+  if(!secs.length){box.innerHTML=`<div class="empty"><div class="empty-icon">🎯</div><p>Pick at least one target from the Targets menu.</p></div>`;return;}
 
   const fmt=v=>v==null?'—':v>=100000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(v):Math.round(v).toLocaleString('en');
-  const pf=(v,d=0)=>v==null?'—':(v*100).toFixed(d)+'%';
-  const clsVs=v=>v==null?'':gcls(pace>0?v/pace:v);   // اللون حسب المتوقع آخر الشهر
-  const meter=(v,c)=>v==null?'':`<div class="meter"><div class="meter-fill ${c}" style="width:${Math.min(100,Math.max(0,v*100)).toFixed(1)}%"></div>${pace>0&&pace<1?`<div class="meter-pace" style="left:${(pace*100).toFixed(1)}%" title="Where the store should be today"></div>`:''}</div>`;
+  const pf=(v,d=0)=>v==null||!isFinite(v)?'—':(v*100).toFixed(d)+'%';
+  const cls=v=>v==null?'':gcls(v);
+  const meter=(vs,c)=>vs==null?'<div class="meter"></div>':`<div class="meter"><div class="meter-fill ${c}" style="width:${Math.min(100,Math.max(0,vs*100)).toFixed(1)}%"></div>${pace>0&&pace<1?`<div class="meter-pace" style="left:${(pace*100).toFixed(1)}%" title="Where the store should be on this date"></div>`:''}</div>`;
 
   const list=rows.map(r=>{
     const m={};
-    secs.forEach(sec=>{const sv=sec.sales(r.s),tv=sec.tgt(r.T),vs=tv>0?sv/tv:null;m[sec.k]={sv,tv,vs,proj:vs!=null&&pace>0?vs/pace:null};});
-    const v=Object.values(m).filter(x=>x.vs!=null);
-    const avg=v.length?v.reduce((a,x)=>a+x.vs,0)/v.length:null;
-    const pv=v.filter(x=>x.proj!=null),projAvg=pv.length?pv.reduce((a,x)=>a+x.proj,0)/pv.length:null;
-    const score=LB.sort==='overall'?r.overall:LB.sort==='avg'?avg:LB.sort==='proj'?projAvg:(m[LB.sort]?.vs??null);
-    return{...r,m,avg,projAvg,score};
+    secs.forEach(sec=>{const sv=sec.sales(r.s),tv=sec.tgt(r.T),p=tv>0?lbPick(r.R,sec.k):{vs:null,re:null};m[sec.k]={sv,tv,vs:p.vs,re:p.re};});
+    const v=Object.values(m).filter(x=>x.re!=null),avg=v.length?v.reduce((a,x)=>a+x.re,0)/v.length:null;
+    const score=LB.sort==='overall'?(r.R?r.R.overall:null):LB.sort==='raw'?(r.R?r.R.raw:null):LB.sort==='avg'?avg:(m[LB.sort]?.re??null);
+    return{...r,m,avg,score};
   }).sort((a,b)=>(b.score??-Infinity)-(a.score??-Infinity));
-  const scoreCls=v=>v==null?'':(LB.sort==='overall'||LB.sort==='proj')?gcls(v):clsVs(v);
 
-  // إحصائيات كل قسم على مستوى الفروع المختارة
+  // إجمالي الفروع المختارة كأنهم فرع واحد، بنفس الحسبة
+  const S={flex_hi:0,flex_low:0,cash:0,term:0,adsl:0,conn:0},T={...S};
+  list.forEach(r=>Object.keys(S).forEach(k=>{S[k]+=r.s[k];T[k]+=r.T[k];}));
+  const RC=Object.values(T).some(v=>v>0)?lbCalc(S,T):null;
   const comb=secs.map(sec=>{
-    let S=0,T=0;const per=[];
-    list.forEach(r=>{const x=r.m[sec.k];S+=x.sv;T+=x.tv;if(x.vs!=null)per.push({name:r.name,vs:x.vs});});
-    per.sort((a,b)=>b.vs-a.vs);
-    const vs=T>0?S/T:null;
-    return{sec,S,T,vs,proj:vs!=null&&pace>0?vs/pace:null,need:T>0&&daysLeft>0?Math.max(0,Math.ceil((T-S)/daysLeft)):null,best:per[0]||null,worst:per.length>1?per[per.length-1]:null};
+    const sv=sec.sales(S),tv=sec.tgt(T),p=tv>0?lbPick(RC,sec.k):{vs:null,re:null};
+    const per=list.map(r=>({name:r.name,re:r.m[sec.k].re})).filter(x=>x.re!=null).sort((a,b)=>b.re-a.re);
+    return{sec,S:sv,T:tv,...p,need:tv>0&&daysLeft>0?Math.max(0,Math.ceil((tv-sv)/daysLeft)):null,best:per[0]||null,worst:per.length>1?per[per.length-1]:null};
   });
-  const cv=comb.filter(c=>c.vs!=null);
-  const combVs=cv.length?cv.reduce((a,c)=>a+c.vs,0)/cv.length:null;
-  const combProj=pace>0&&combVs!=null?combVs/pace:null;
-  const tracked=list.filter(r=>r.projAvg!=null),onTrack=tracked.filter(r=>r.projAvg>=1).length;
-  const ranked=list.filter(r=>r.score!=null),lowest=ranked.length>1?ranked[ranked.length-1]:null;
-  const sortLabel=LB_MODES[LB.sort]||(LB_SECTIONS.find(s=>s.k===LB.sort)?.label+' %');
+  const ranked=list.filter(r=>r.score!=null),hit=ranked.filter(r=>r.score>=1).length;
+  const top=ranked[0]||null,lowest=ranked.length>1?ranked[ranked.length-1]:null;
+  const sortLabel=LB_MODES[LB.sort]||((LB_SECTIONS.find(s=>s.k===LB.sort)?.label||'')+' RE');
 
   const summary=`<div class="summary-grid">
-    <div class="summary-card ${clsVs(combVs)}"><div class="sc-label">Achieved so far</div><div class="sc-value ${clsVs(combVs)}">${pf(combVs,1)}</div><div class="sc-sub">${pace>0&&pace<1?`Should be at ${pf(pace)} today`:`Across ${cv.length} target${cv.length===1?'':'s'}`}</div></div>
-    <div class="summary-card ${combProj!=null?gcls(combProj):''}"><div class="sc-label">Projected month-end</div><div class="sc-value ${combProj!=null?gcls(combProj):''}">${pf(combProj,1)}</div><div class="sc-sub">At the current daily pace</div></div>
-    <div class="summary-card ${tracked.length?(onTrack/tracked.length>=0.5?'good':'bad'):''}"><div class="sc-label">Stores on track</div><div class="sc-value" style="color:var(--text)">${onTrack}<span style="font-size:14px;color:var(--muted)"> / ${tracked.length}</span></div><div class="sc-sub">Projected 100% or more</div></div>
-    <div class="summary-card ${lowest?'bad':''}"><div class="sc-label">Needs attention</div><div class="sc-value ${lowest?scoreCls(lowest.score):''}" style="font-size:17px;line-height:1.2">${lowest?esc(lowest.name):'—'}</div><div class="sc-sub">${lowest?`${sortLabel}: ${pf(lowest.score,1)}`:'Select two or more stores'}</div></div>
+    <div class="summary-card ${RC?cls(RC.overall):''}"><div class="sc-label">Combined commission</div><div class="sc-value ${RC?cls(RC.overall):''}">${RC?pf(RC.overall,1):'—'}</div><div class="sc-sub">${RC?`Before adjustment ${pf(RC.raw,1)}`:'No targets set'}</div></div>
+    <div class="summary-card ${ranked.length?(hit/ranked.length>=0.5?'good':'bad'):''}"><div class="sc-label">Stores at 100%+</div><div class="sc-value" style="color:var(--text)">${hit}<span style="font-size:14px;color:var(--muted)"> / ${ranked.length}</span></div><div class="sc-sub">By ${esc(sortLabel)}</div></div>
+    <div class="summary-card ${top?cls(top.score):''}"><div class="sc-label">Top store</div><div class="sc-value ${top?cls(top.score):''}" style="font-size:17px;line-height:1.2">${top?esc(top.name):'—'}</div><div class="sc-sub">${top?pf(top.score,1):''}</div></div>
+    <div class="summary-card ${lowest?cls(lowest.score):''}"><div class="sc-label">Needs attention</div><div class="sc-value ${lowest?cls(lowest.score):''}" style="font-size:17px;line-height:1.2">${lowest?esc(lowest.name):'—'}</div><div class="sc-sub">${lowest?pf(lowest.score,1):'Select two or more stores'}</div></div>
   </div>`;
 
-  const secCards=`<div class="sec-grid">${comb.map(c=>{const k=clsVs(c.vs);if(c.vs==null)return`<div class="sec-card empty-sec"><div class="sec-top"><span class="sec-name">${c.sec.icon} ${c.sec.label}</span><span class="sec-pct">—</span></div><div class="meter"></div><div class="sec-none">No target set for this month${c.S?`, ${fmt(c.S)} sold`:''}.</div></div>`;return`<div class="sec-card">
-    <div class="sec-top"><span class="sec-name">${c.sec.icon} ${c.sec.label}</span><span class="sec-pct ${k?'c-'+k:''}">${c.vs!=null?pf(c.vs):'—'}</span></div>
-    ${c.vs!=null?meter(c.vs,k):'<div class="meter"></div>'}
+  const secCards=`<div class="sec-grid">${comb.map(c=>{
+    if(c.T<=0)return`<div class="sec-card empty-sec"><div class="sec-top"><span class="sec-name">${c.sec.icon} ${c.sec.label}</span><span class="sec-pct">—</span></div><div class="meter"></div><div class="sec-none">No target set for this month${c.S?`, ${fmt(c.S)} sold`:''}.</div></div>`;
+    const k=cls(c.re);
+    return`<div class="sec-card">
+    <div class="sec-top"><span class="sec-name">${c.sec.icon} ${c.sec.label}</span><span class="sec-pct ${k?'c-'+k:''}" title="RE">${pf(c.re)}</span></div>
+    ${meter(c.vs,k)}
     <div class="sec-lines">
       <div class="row"><span>Sold</span><span><b>${fmt(c.S)}</b> of ${fmt(c.T)}</span></div>
-      <div class="row"><span>Projected</span><span><b class="${c.proj!=null?'c-'+gcls(c.proj):''}">${pf(c.proj)}</b></span></div>
+      <div class="row"><span>VS</span><span><b>${pf(c.vs)}</b></span></div>
       <div class="row"><span>Needed per day</span><span><b>${c.need==null?'—':fmt(c.need)}</b></span></div>
-      <div class="row"><span>Best</span><span>${c.best?`<b>${esc(c.best.name)}</b> ${pf(c.best.vs)}`:'—'}</span></div>
-      <div class="row"><span>Lowest</span><span>${c.worst?`<b>${esc(c.worst.name)}</b> ${pf(c.worst.vs)}`:'—'}</span></div>
+      <div class="row"><span>Best</span><span>${c.best?`<b>${esc(c.best.name)}</b> ${pf(c.best.re)}`:'—'}</span></div>
+      <div class="row"><span>Lowest</span><span>${c.worst?`<b>${esc(c.worst.name)}</b> ${pf(c.worst.re)}`:'—'}</span></div>
     </div></div>`;}).join('')}</div>`;
 
   const medal=i=>['🥇','🥈','🥉'][i]||String(i+1);
   const isMode=k=>k in LB_MODES;
+  const headLbl=isMode(LB.sort)?LB_MODES[LB.sort]:'Final commission';
   const table=`<div class="card"><div class="card-label">🏆 Ranking by ${esc(sortLabel)}</div>
     <div class="table-wrap"><table class="lb-table"><thead><tr>
       <th class="rank">#</th><th class="lb-store">Store</th>
-      <th class="${isMode(LB.sort)?'sorted':''}">${esc(LB_MODES[LB.sort]||'Average achievement')}</th>
-      ${secs.map(s=>`<th class="sortable${LB.sort===s.k?' sorted':''}" onclick="lbSort('${s.k}')" title="Rank by ${s.label}">${s.icon} ${s.label}${LB.sort===s.k?' ↓':''}</th>`).join('')}
+      <th class="${isMode(LB.sort)?'sorted':''}">${esc(headLbl)}</th>
+      ${secs.map(s=>`<th class="sortable${LB.sort===s.k?' sorted':''}" onclick="lbSort('${s.k}')" title="Rank by ${s.label} RE">${s.icon} ${s.label}${LB.sort===s.k?' ↓':''}</th>`).join('')}
     </tr></thead><tbody>
-    ${list.map((r,i)=>{const headVal=isMode(LB.sort)?r.score:r.avg;const headCls=isMode(LB.sort)?scoreCls(r.score):clsVs(r.avg);return`<tr class="${i<3&&r.score!=null?'top':''}">
+    ${list.map((r,i)=>{const hv=isMode(LB.sort)?r.score:(r.R?r.R.overall:null);return`<tr class="${i<3&&r.score!=null?'top':''}">
       <td class="rank">${r.score!=null?medal(i):'–'}</td>
       <td class="lb-store">${esc(r.name)}</td>
-      <td class="score ${headCls?'c-'+headCls:''}">${r.hasTarget?pf(headVal,1):'<span style="font-size:11px;color:var(--muted);font-family:DM Sans,sans-serif;font-weight:500">No target</span>'}</td>
-      ${secs.map(s=>{const x=r.m[s.k];if(x.vs==null)return`<td class="lb-cell"><div class="st">${x.sv?fmt(x.sv)+' sold, no target':'No target'}</div></td>`;const k=clsVs(x.vs);return`<td class="lb-cell"><div class="v c-${k}">${pf(x.vs)}</div><div class="st">${fmt(x.sv)} / ${fmt(x.tv)}</div>${meter(x.vs,k)}</td>`;}).join('')}
+      <td class="score ${hv!=null?'c-'+cls(hv):''}">${hv!=null?pf(hv,1):'<span style="font-size:11px;color:var(--muted);font-family:DM Sans,sans-serif;font-weight:500">No target</span>'}</td>
+      ${secs.map(s=>{const x=r.m[s.k];if(x.re==null)return`<td class="lb-cell"><div class="st">${x.sv?fmt(x.sv)+' sold, no target':'No target'}</div></td>`;const k=cls(x.re);const cap=s.k==='acq'&&r.R?.voiceCapped?'<div class="st" style="color:var(--yellow)">Capped at 70%</div>':'';return`<td class="lb-cell"><div class="v c-${k}">${pf(x.re)}</div><div class="st">VS ${pf(x.vs)}, ${fmt(x.sv)} / ${fmt(x.tv)}</div>${meter(x.vs,k)}${cap}</td>`;}).join('')}
     </tr>`;}).join('')}
     </tbody></table></div>
-    <div class="lb-note">The bar shows what each store has sold so far against its target${pace>0&&pace<1?'; the <i></i> tick marks where it should be today':''}. Colors follow the projected month-end at the current daily pace: green 100%+, yellow 90–99%, red below 90%. Click a target heading to rank by it.</div>
+    <div class="lb-note">Big number is RE, the expected month-end achievement at the current daily pace, calculated the same way as the Calculator page. VS is what was sold so far against the target; the bar shows VS${pace>0&&pace<1?' and the <i></i> tick marks where a store should be on the selected date':''}. Green 100%+, yellow 90–99%, red below 90%. Click a target heading to rank by it.</div>
   </div>`;
 
   const chartRows=list.filter(r=>r.score!=null);
   const chartBox=chartRows.length?`<div class="analytics-chart"><div class="chart-title">${esc(sortLabel)} by store</div><div style="position:relative;height:${Math.max(160,chartRows.length*34+40)}px"><canvas id="lbChart"></canvas></div></div>`:'';
-
   box.innerHTML=summary+secCards+table+chartBox;
 
   if(LB.chart){LB.chart.destroy();LB.chart=null;}
-  const cv2=document.getElementById('lbChart');
-  if(cv2&&typeof Chart!=='undefined'){
+  const cv=document.getElementById('lbChart');
+  if(cv&&typeof Chart!=='undefined'){
     const col={good:'#3dd68c',mid:'#f7c34f',bad:'#FF4444'};
-    LB.chart=new Chart(cv2.getContext('2d'),{type:'bar',
-      data:{labels:chartRows.map(r=>r.name),datasets:[{data:chartRows.map(r=>+(r.score*100).toFixed(1)),backgroundColor:chartRows.map(r=>col[scoreCls(r.score)]||'#5a5a7a'),borderRadius:6,barThickness:18}]},
+    LB.chart=new Chart(cv.getContext('2d'),{type:'bar',
+      data:{labels:chartRows.map(r=>r.name),datasets:[{data:chartRows.map(r=>+(r.score*100).toFixed(1)),backgroundColor:chartRows.map(r=>col[cls(r.score)]||'#5a5a7a'),borderRadius:6,barThickness:18}]},
       options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.x+'%'}}},
         scales:{x:{min:0,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5a5a7a',callback:v=>v+'%'}},y:{grid:{display:false},ticks:{color:'#f0f0f5',font:{size:12}}}}}});
   }
@@ -824,7 +880,7 @@ function openProfileTab(){switchTab('profile',null);loadProfileTab();}
 /* ── Utilities ── */
 function updatePickerLabel(id){const el=document.getElementById(id),lbl=document.getElementById('label_'+id);if(!el||!lbl||!el.value)return;const[y,m]=el.value.split('-');lbl.textContent=new Date(parseInt(y),parseInt(m)-1,1).toLocaleString('en',{month:'long',year:'numeric'});}
 function changeMonth(id,delta){const el=document.getElementById(id);if(!el||!el.value)return;const[y,m]=el.value.split('-').map(Number);const d=new Date(y,m-1+delta,1);el.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;updatePickerLabel(id);el.dispatchEvent(new Event('change'));}
-function populateMonthSelectors(){const now=new Date(),val=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;['analyticsMonth','historyMonth','storeDataMonth','adjMonth','lbMonth'].forEach(id=>{const el=document.getElementById(id);if(el){el.value=val;updatePickerLabel(id);}});}
+function populateMonthSelectors(){const now=new Date(),val=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;['analyticsMonth','historyMonth','storeDataMonth','adjMonth'].forEach(id=>{const el=document.getElementById(id);if(el){el.value=val;updatePickerLabel(id);}});}
 function switchTab(name,btn){document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tab-nav-btn').forEach(t=>t.classList.remove('active'));const tn=document.getElementById('tabsNav');if(tn)tn.style.display=name==='profile'?'none':'';const te=document.getElementById('tab-'+name);if(te)te.classList.add('active');if(btn)btn.classList.add('active');if(name==='history')loadHistory();if(name==='analytics')loadAnalytics();if(name==='storedata')loadStoreData();if(name==='adjustment')loadAdjustment();if(name==='leaderboard')loadLeaderboard();if(name==='profile')loadProfileTab();}
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
 init();
