@@ -505,7 +505,7 @@ function lbOpenDD(id){
   document.querySelectorAll('.lb-dd').forEach(d=>{if(d.id!==id){d.classList.remove('open');d.querySelector('.lb-dd-btn').setAttribute('aria-expanded','false');}});
   const dd=document.getElementById(id),open=!dd.classList.contains('open');
   dd.classList.toggle('open',open);dd.querySelector('.lb-dd-btn').setAttribute('aria-expanded',String(open));
-  if(open){lbRenderMenus();if(typeof achRenderMenus==='function')achRenderMenus();const s=dd.querySelector('.lb-dd-search input');if(s){s.value='';lbRenderMenus();achRenderMenus();if(window.innerWidth>768)s.focus();}}
+  if(open){lbRenderMenus();achRenderMenus();drRenderMenus();anRenderMenus();const s=dd.querySelector('.lb-dd-search input');if(s){s.value='';lbRenderMenus();achRenderMenus();drRenderMenus();anRenderMenus();if(window.innerWidth>768)s.focus();}}
 }
 document.addEventListener('click',e=>{if(!e.target.closest('.lb-dd'))document.querySelectorAll('.lb-dd.open').forEach(d=>{d.classList.remove('open');d.querySelector('.lb-dd-btn').setAttribute('aria-expanded','false');});});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.lb-dd.open').forEach(d=>{d.classList.remove('open');const b=d.querySelector('.lb-dd-btn');b.setAttribute('aria-expanded','false');b.focus();});});
@@ -672,44 +672,107 @@ function renderLeaderboard(){
   }
 }
 
-/* ── DAILY REPORTS (Store Data) TAB ── */
+/* ── DAILY REPORTS TAB — تقارير Final Day يوم بيوم (أو مجمعة لكل فرع) ── */
+const DR_COLS=[
+  {k:'flex_hi',label:'Flex Hi',adj:'flex_hi_adj'},{k:'flex_low',label:'Flex Low',adj:'flex_low_adj'},{k:'cash',label:'Cash',adj:'cash_adj'},
+  {k:'terminal',label:'Terminal',adj:'terminal_adj'},{k:'connectivity',label:'Conn',adj:'connectivity_adj'},{k:'adsl',label:'ADSL',adj:'adsl_adj'},
+  {k:'red',label:'RED',adj:null},{k:'mnp',label:'MNP',adj:null}
+];
+const DR={stores:null,view:'day',allStores:[],reports:[],adjs:[],month:'',reqId:0};
+try{const p=JSON.parse(localStorage.getItem('dr_prefs')||'{}');DR.stores=Array.isArray(p.stores)?p.stores:null;DR.view=p.view==='store'?'store':'day';}catch(_){}
+function drSavePrefs(){try{localStorage.setItem('dr_prefs',JSON.stringify({stores:DR.stores,view:DR.view}));}catch(_){}}
+
 function buildStoreDataTab(){
-  const isAdmin=userProfile?.role==='admin';
-  const storeSel=isAdmin?`<select id="storeSelector" onchange="loadStoreData()" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:8px 14px;min-width:180px;appearance:none;cursor:pointer"><option value="__all__" selected>🏢 All Stores</option></select>`:'';
   return `<div class="tab-content" id="tab-storedata">
-  <div class="month-selector" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-    <div class="month-picker" id="picker_storeDataMonth"><button class="month-picker-btn" onclick="changeMonth('storeDataMonth',-1)">&#8249;</button><span class="month-picker-label" id="label_storeDataMonth"></span><button class="month-picker-btn" onclick="changeMonth('storeDataMonth',1)">&#8250;</button></div>
-    <input type="month" id="storeDataMonth" style="display:none!important" onchange="loadStoreData();updatePickerLabel('storeDataMonth')">
-    ${storeSel}</div>
+  <style>.dr-seg{display:inline-flex;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}.dr-seg button{background:none;border:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;padding:6px 12px;border-radius:7px;cursor:pointer}.dr-seg button.on{background:rgba(247,195,79,0.12);color:var(--accent)}.dr-seg button:focus-visible{outline:2px solid var(--accent)}.dr-table td,.dr-table th{white-space:nowrap;text-align:right}.dr-table td:first-child,.dr-table th:first-child{text-align:left}.dr-table tr.tot td{font-weight:800;border-top:2px solid rgba(247,195,79,0.35);background:#191924}.dr-table tr.adj td{color:var(--yellow);font-size:12px}.dr-table .adjv{display:block;font-size:10px;color:var(--yellow);font-weight:600}.dr-table tr.click{cursor:pointer}.dr-table tr.click:hover td{background:rgba(255,255,255,0.025)}.dr-table .dim{color:var(--muted);font-weight:500}.dr-table tr.missing td:first-child{color:var(--red)}</style>
+  <div class="lb-toolbar">
+    <div class="lb-field"><span class="lb-field-label">Month</span>
+      <div class="month-picker" id="picker_storeDataMonth"><button class="month-picker-btn" aria-label="Previous month" onclick="changeMonth('storeDataMonth',-1)">&#8249;</button><span class="month-picker-label" id="label_storeDataMonth"></span><button class="month-picker-btn" aria-label="Next month" onclick="changeMonth('storeDataMonth',1)">&#8250;</button></div>
+      <input type="month" id="storeDataMonth" style="display:none!important" onchange="loadStoreData();updatePickerLabel('storeDataMonth')"></div>
+    <div class="lb-field" id="drStoresField"><span class="lb-field-label">Stores</span>
+      <div class="lb-dd" id="drDdStores">
+        <button type="button" class="lb-dd-btn" aria-haspopup="true" aria-expanded="false" onclick="lbOpenDD('drDdStores')"><span id="drStoresLbl">All stores</span><span class="caret">▼</span></button>
+        <div class="lb-dd-panel">
+          <div class="lb-dd-actions"><button type="button" onclick="drSetAll(true)">Select all</button><button type="button" onclick="drSetAll(false)">Clear</button></div>
+          <div class="lb-dd-search"><input type="text" id="drStoresSearch" placeholder="Search stores" oninput="drRenderMenus()"></div>
+          <div class="lb-dd-list" id="drStoresList"></div>
+        </div>
+      </div></div>
+    <div class="lb-field"><span class="lb-field-label">Show</span>
+      <div class="dr-seg" role="group"><button type="button" id="drViewDay" onclick="drSetView('day')">Day by day</button><button type="button" id="drViewStore" onclick="drSetView('store')">Month total per store</button></div></div>
+  </div>
   <div id="storeDataContent"><div class="loading">Loading...</div></div>
 </div>`;}
 
+function drIsOn(id){return DR.stores===null||DR.stores.includes(id);}
+function drToggle(id){let arr=DR.stores===null?DR.allStores.map(s=>s.id):[...DR.stores];const i=arr.indexOf(id);if(i>=0)arr.splice(i,1);else arr.push(id);DR.stores=arr.length===DR.allStores.length?null:arr;drSavePrefs();drRenderMenus();renderStoreData();}
+function drSetAll(on){DR.stores=on?null:[];drSavePrefs();drRenderMenus();renderStoreData();}
+function drSetView(v){DR.view=v;drSavePrefs();renderStoreData();}
+function drOnlyStore(id){DR.stores=[id];DR.view='day';drSavePrefs();drRenderMenus();renderStoreData();}
+function drRenderMenus(){
+  const q=(document.getElementById('drStoresSearch')?.value||'').trim().toLowerCase(),sl=document.getElementById('drStoresList');
+  if(sl){const items=DR.allStores.filter(s=>!q||s.name.toLowerCase().includes(q));sl.innerHTML=items.length?items.map(s=>`<label class="lb-opt"><input type="checkbox" ${drIsOn(s.id)?'checked':''} onchange="drToggle('${s.id}')">${esc(s.name)}</label>`).join(''):'<div class="lb-opt-none">No store matches.</div>';}
+  const l=document.getElementById('drStoresLbl');if(!l)return;
+  const v=DR.stores;l.innerHTML=v===null?'All stores':!v.length?'No stores':v.length===1?esc(DR.allStores.find(s=>s.id===v[0])?.name||''):`Stores <span class="count">${v.length}</span>`;
+}
+
 async function loadStoreData(){
-  const sel=document.getElementById('storeDataMonth');if(!sel)return;
-  const month=sel.value,{start:startDate,end:endDate}=monthBounds(month);
-  const container=document.getElementById('storeDataContent');
-  const isAdmin=userProfile?.role==='admin';
-  let storeName='';
-  if(isAdmin){
-    const storeSel=document.getElementById('storeSelector');
-    if(storeSel&&storeSel.options.length===1){const{data:stores}=await sb.from('stores').select('id,name').order('name');(stores||[]).forEach(s=>{const o=document.createElement('option');o.value=s.name;o.textContent=s.name;storeSel.appendChild(o);});}
-    const selected=storeSel?.value||'';
-    if(!selected){container.innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>Select a store.</p></div>`;return;}
-    if(selected==='__all__'){
-      container.innerHTML='<div class="loading">Loading all stores...</div>';
-      const[storesRes,reportsRes]=await Promise.all([sb.from('stores').select('id,name').order('name').then(r=>r.data||[]),sb.from('daily_sales_reports').select('*').eq('shift','final_day').gte('date',startDate).lte('date',endDate).then(r=>r.data||[])]);
-      const rows=storesRes.map(store=>{const rpts=reportsRes.filter(r=>r.store_name===store.name);let t={flex_hi:0,flex_low:0,cash:0,ep_lines:0,ep_accounts:0,terminal:0,connectivity:0,adsl:0,red:0,mnp:0};rpts.forEach(r=>{Object.keys(t).forEach(k=>{t[k]+=r[k]||0;});});return`<tr><td style="font-weight:700">${esc(store.name)}</td><td>${t.flex_hi}</td><td>${t.flex_low}</td><td>${t.cash}</td><td>${t.ep_lines}</td><td>${t.ep_accounts}</td><td>${t.terminal}</td><td>${t.connectivity}</td><td>${t.adsl}</td><td>${t.red}</td><td>${t.mnp}</td></tr>`;}).join('');
-      container.innerHTML=`<div class="card"><div class="card-label" style="margin-bottom:14px">🏢 All Stores — ${month}</div><div class="table-wrap"><table><thead><tr><th>Store</th><th>Flex Hi</th><th>Flex Low</th><th>Cash</th><th>EP Lines</th><th>EP Acc</th><th>Terminal</th><th>Conn</th><th>ADSL</th><th>RED</th><th>MNP</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
-      return;
+  const sel=document.getElementById('storeDataMonth');if(!sel||!sel.value)return;
+  const month=sel.value,{start,end}=monthBounds(month),container=document.getElementById('storeDataContent');
+  container.innerHTML='<div class="loading">Loading...</div>';
+  const myReq=++DR.reqId,isAdmin=userProfile?.role==='admin';
+  let storesQ=sb.from('stores').select('id,name').order('name');
+  if(!isAdmin&&userProfile?.store_id)storesQ=storesQ.eq('id',userProfile.store_id);
+  const[st,rp,adj]=await Promise.all([storesQ,sb.from('daily_sales_reports').select('*').eq('shift','final_day').gte('date',start).lte('date',end),sb.from('store_adjustments').select('*').eq('month',month)]);
+  if(myReq!==DR.reqId)return;
+  if(st.error||rp.error){container.innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><p>Couldn’t load reports: ${esc((st.error||rp.error).message)}</p></div>`;return;}
+  if(!isAdmin&&!userProfile?.store_id){container.innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>No store assigned to your account.</p></div>`;return;}
+  DR.allStores=st.data||[];DR.reports=rp.data||[];DR.adjs=adj.error?[]:(adj.data||[]);DR.month=month;
+  if(DR.stores)DR.stores=DR.stores.filter(id=>DR.allStores.some(s=>s.id===id));
+  const f=document.getElementById('drStoresField');if(f)f.style.display=DR.allStores.length>1?'':'none';
+  drRenderMenus();renderStoreData();
+}
+
+function renderStoreData(){
+  const c=document.getElementById('storeDataContent');if(!c||!DR.month)return;
+  const d1=document.getElementById('drViewDay'),d2=document.getElementById('drViewStore');
+  if(d1)d1.classList.toggle('on',DR.view==='day');if(d2)d2.classList.toggle('on',DR.view==='store');
+  const stores=DR.allStores.filter(s=>drIsOn(s.id));
+  if(!stores.length){c.innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>Pick at least one store from the Stores menu.</p></div>`;return;}
+  const names=new Set(stores.map(s=>s.name)),ids=new Set(stores.map(s=>s.id));
+  const reps=DR.reports.filter(r=>names.has(r.store_name)),adjs=DR.adjs.filter(a=>ids.has(a.store_id));
+  const n=v=>Math.round(+v||0).toLocaleString('en');
+  const zero=()=>Object.fromEntries(DR_COLS.map(k=>[k.k,0]));
+  const add=(t,r)=>DR_COLS.forEach(k=>{t[k.k]+=+r[k.k]||0;});
+  const adjTot=zero();adjs.forEach(a=>DR_COLS.forEach(k=>{if(k.adj)adjTot[k.k]+=+a[k.adj]||0;}));
+  const hasAdj=DR_COLS.some(k=>adjTot[k.k]);
+  const tot=zero();reps.forEach(r=>add(tot,r));
+  const title=DR.stores===null?'All stores':stores.length===1?esc(stores[0].name):`${stores.length} stores`;
+  const head=`<th>${DR.view==='day'?'Date':'Store'}</th><th>${DR.view==='day'?'Stores reported':'Days reported'}</th>${DR_COLS.map(k=>`<th>${k.label}</th>`).join('')}`;
+  const adjRows=hasAdj?`<tr class="adj"><td>Manual adjustments</td><td></td>${DR_COLS.map(k=>`<td>${k.adj&&adjTot[k.k]?(adjTot[k.k]>0?'+':'')+n(adjTot[k.k]):''}</td>`).join('')}</tr><tr class="tot"><td>Total with adjustments</td><td></td>${DR_COLS.map(k=>`<td>${n(tot[k.k]+adjTot[k.k])}</td>`).join('')}</tr>`:'';
+  let body,label;
+  if(DR.view==='day'){
+    const{days}=monthBounds(DR.month),now=new Date(),todayStr=lbYmd(now);
+    const byDate={};reps.forEach(r=>{(byDate[r.date]=byDate[r.date]||{t:zero(),stores:new Set()});add(byDate[r.date].t,r);byDate[r.date].stores.add(r.store_name);});
+    const rowsHtml=[];
+    for(let d=1;d<=days;d++){
+      const ds=`${DR.month}-${lbPad(d)}`;if(ds>=todayStr&&!byDate[ds])continue;
+      const x=byDate[ds],dt=new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+      const cnt=x?x.stores.size:0,missing=cnt<stores.length;
+      rowsHtml.push(`<tr class="${missing?'missing':''}"><td>${dt}</td><td class="${missing?'':'dim'}" title="${missing?'Some stores haven’t submitted Final Day':''}">${cnt} / ${stores.length}</td>${DR_COLS.map(k=>`<td>${x?n(x.t[k.k]):'<span class="dim">—</span>'}</td>`).join('')}</tr>`);
     }
-    storeName=selected;
-  } else {
-    if(!userProfile?.store_id){container.innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>No store assigned.</p></div>`;return;}
-    const{data:sd}=await sb.from('stores').select('name').eq('id',userProfile.store_id).single();storeName=sd?.name||'—';
+    body=rowsHtml.join('')+`<tr class="tot"><td>Month to date</td><td>${Object.keys(byDate).length} days</td>${DR_COLS.map(k=>`<td>${n(tot[k.k])}</td>`).join('')}</tr>`+adjRows;
+    label=`📋 ${title}, day by day — ${DR.month}`;
+  }else{
+    body=stores.map(s=>{const rs=reps.filter(r=>r.store_name===s.name),t=zero();rs.forEach(r=>add(t,r));const a=zero();DR.adjs.filter(x=>x.store_id===s.id).forEach(x=>DR_COLS.forEach(k=>{if(k.adj)a[k.k]+=+x[k.adj]||0;}));const days=new Set(rs.map(r=>r.date)).size;
+      return`<tr class="click" onclick="drOnlyStore('${s.id}')" title="Show ${esc(s.name)} day by day"><td style="font-weight:700">${esc(s.name)}</td><td class="dim">${days}</td>${DR_COLS.map(k=>`<td>${n(t[k.k])}${a[k.k]?`<span class="adjv">${a[k.k]>0?'+':''}${n(a[k.k])} adj</span>`:''}</td>`).join('')}</tr>`;}).join('')
+      +`<tr class="tot"><td>Total</td><td></td>${DR_COLS.map(k=>`<td>${n(tot[k.k])}</td>`).join('')}</tr>`+adjRows;
+    label=`🏢 ${title}, month total per store — ${DR.month}`;
   }
-  const{data:reports}=await sb.from('daily_sales_reports').select('*').eq('store_name',storeName).eq('shift','final_day').gte('date',startDate).lte('date',endDate).order('date',{ascending:true});
-  if(!reports||!reports.length){container.innerHTML=`<div class="empty"><div class="empty-icon">📭</div><p>No Final Day reports for this month yet.</p></div>`;return;}
-  container.innerHTML=`<div class="card"><div class="card-label" style="margin-bottom:14px">📋 ${esc(storeName)} — ${reports.length} days</div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Flex Hi</th><th>Flex Low</th><th>Cash</th><th>EP Lines</th><th>EP Acc</th><th>Terminal</th><th>Conn</th><th>ADSL</th><th>RED</th><th>MNP</th></tr></thead><tbody>${reports.map(r=>`<tr><td style="font-weight:600">${r.date}</td><td>${r.flex_hi||0}</td><td>${r.flex_low||0}</td><td>${r.cash||0}</td><td>${r.ep_lines||0}</td><td>${r.ep_accounts||0}</td><td>${r.terminal||0}</td><td>${r.connectivity||0}</td><td>${r.adsl||0}</td><td>${r.red||0}</td><td>${r.mnp||0}</td></tr>`).join('')}</tbody></table></div></div>`;
+  c.innerHTML=`<div class="card"><div class="card-label" style="margin-bottom:14px">${label}</div>
+    ${reps.length?'':'<div class="target-info">No Final Day reports for this selection yet.</div>'}
+    <div class="table-wrap"><table class="dr-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="lb-note">${DR.view==='day'?'Each row is the Final Day report for that date, added up across the selected stores. Dates in red are missing a report from at least one store.':'Each row is the store’s Final Day reports added up from the 1st of the month. Click a store to see it day by day.'}${hasAdj?' Manual adjustments are shown separately in yellow; Leaderboard and Achievement include them.':''}</div></div>`;
 }
 
 /* ── ACHIEVEMENT TAB — نفس حسبة صفحة Calculator (من غير EP) + نفس فلاتر الليدر بورد ── */
@@ -873,46 +936,161 @@ function achDetail(r,D){
     </tfoot></table></div></div>`;
 }
 
-/* ── ANALYTICS TAB ── */
+/* ── ANALYTICS TAB — مبني على تقارير الفروع (أو تقارير الموظف نفسه) ── */
+const AN_KPIS=[
+  {k:'acq',     label:'Acquisition', icon:'📈', f:r=>r.flex_hi+r.flex_low+r.cash},
+  {k:'flex_hi', label:'Flex Hi',     icon:'⬆️', f:r=>r.flex_hi},
+  {k:'flex_low',label:'Flex Low',    icon:'⬇️', f:r=>r.flex_low},
+  {k:'cash',    label:'Cash',        icon:'💰', f:r=>r.cash},
+  {k:'term',    label:'Terminal',    icon:'📱', f:r=>r.term},
+  {k:'adsl',    label:'ADSL',        icon:'📡', f:r=>r.adsl},
+  {k:'conn',    label:'Connectivity',icon:'🌐', f:r=>r.conn}
+];
+const AN={stores:null,kpi:'acq',allStores:[],rows:[],targets:[],adjs:[],month:'',prevMonth:'',N:0,days:30,prevDays:30,agent:false,charts:[],reqId:0};
+try{const p=JSON.parse(localStorage.getItem('an_prefs')||'{}');AN.stores=Array.isArray(p.stores)?p.stores:null;if(AN_KPIS.some(x=>x.k===p.kpi))AN.kpi=p.kpi;}catch(_){}
+function anSavePrefs(){try{localStorage.setItem('an_prefs',JSON.stringify({stores:AN.stores,kpi:AN.kpi}));}catch(_){}}
+const anZero=()=>({flex_hi:0,flex_low:0,cash:0,term:0,adsl:0,conn:0});
+
 function buildAnalyticsTab(){return `<div class="tab-content" id="tab-analytics">
-  <div class="month-selector"><div class="month-picker" id="picker_analyticsMonth"><button class="month-picker-btn" onclick="changeMonth('analyticsMonth',-1)">&#8249;</button><span class="month-picker-label" id="label_analyticsMonth"></span><button class="month-picker-btn" onclick="changeMonth('analyticsMonth',1)">&#8250;</button></div>
-    <input type="month" id="analyticsMonth" style="display:none!important" onchange="loadAnalytics();updatePickerLabel('analyticsMonth')"></div>
+  <div class="lb-toolbar">
+    <div class="lb-field"><span class="lb-field-label">Month</span>
+      <div class="month-picker" id="picker_analyticsMonth"><button class="month-picker-btn" aria-label="Previous month" onclick="changeMonth('analyticsMonth',-1)">&#8249;</button><span class="month-picker-label" id="label_analyticsMonth"></span><button class="month-picker-btn" aria-label="Next month" onclick="changeMonth('analyticsMonth',1)">&#8250;</button></div>
+      <input type="month" id="analyticsMonth" style="display:none!important" onchange="loadAnalytics();updatePickerLabel('analyticsMonth')"></div>
+    <div class="lb-field" id="anStoresField"><span class="lb-field-label">Stores</span>
+      <div class="lb-dd" id="anDdStores">
+        <button type="button" class="lb-dd-btn" aria-haspopup="true" aria-expanded="false" onclick="lbOpenDD('anDdStores')"><span id="anStoresLbl">All stores</span><span class="caret">▼</span></button>
+        <div class="lb-dd-panel">
+          <div class="lb-dd-actions"><button type="button" onclick="anSetAll(true)">Select all</button><button type="button" onclick="anSetAll(false)">Clear</button></div>
+          <div class="lb-dd-search"><input type="text" id="anStoresSearch" placeholder="Search stores" oninput="anRenderMenus()"></div>
+          <div class="lb-dd-list" id="anStoresList"></div>
+        </div>
+      </div></div>
+    <div class="lb-field"><span class="lb-field-label">Charts for</span>
+      <select id="anKpi" class="lb-select" onchange="AN.kpi=this.value;anSavePrefs();renderAnalytics()">${AN_KPIS.map(x=>`<option value="${x.k}">${x.icon} ${x.label}</option>`).join('')}</select></div>
+  </div>
   <div id="analyticsContent"><div class="loading">Loading...</div></div>
 </div>`;}
 
+function anIsOn(id){return AN.stores===null||AN.stores.includes(id);}
+function anToggle(id){let arr=AN.stores===null?AN.allStores.map(s=>s.id):[...AN.stores];const i=arr.indexOf(id);if(i>=0)arr.splice(i,1);else arr.push(id);AN.stores=arr.length===AN.allStores.length?null:arr;anSavePrefs();anRenderMenus();renderAnalytics();}
+function anSetAll(on){AN.stores=on?null:[];anSavePrefs();anRenderMenus();renderAnalytics();}
+function anRenderMenus(){
+  const q=(document.getElementById('anStoresSearch')?.value||'').trim().toLowerCase(),sl=document.getElementById('anStoresList');
+  if(sl){const items=AN.allStores.filter(s=>!q||s.name.toLowerCase().includes(q));sl.innerHTML=items.length?items.map(s=>`<label class="lb-opt"><input type="checkbox" ${anIsOn(s.id)?'checked':''} onchange="anToggle('${s.id}')">${esc(s.name)}</label>`).join(''):'<div class="lb-opt-none">No store matches.</div>';}
+  const l=document.getElementById('anStoresLbl');if(!l)return;
+  const v=AN.stores;l.innerHTML=v===null?'All stores':!v.length?'No stores':v.length===1?esc(AN.allStores.find(s=>s.id===v[0])?.name||''):`Stores <span class="count">${v.length}</span>`;
+}
+
 async function loadAnalytics(){
-  const sel=document.getElementById('analyticsMonth');if(!sel)return;const month=sel.value,[year,mon]=month.split('-');
-  const{start,end}=monthBounds(month);
-  const container=document.getElementById('analyticsContent');
-  let query=sb.from('daily_entries').select('*').gte('date',start).lte('date',end).order('date',{ascending:true});
-  const isM=userProfile?.role==='admin'||userProfile?.role==='manager'||userProfile?.role==='leader';
-  if(!isM)query=query.eq('user_id',currentUser.id);
-  else if(userProfile?.store_id){const{data:su}=await sb.from('profiles').select('id').eq('store_id',userProfile.store_id);const uids=(su||[]).map(u=>u.id);if(uids.length)query=query.in('user_id',uids);}
-  const{data}=await query;
-  if(!data||!data.length){container.innerHTML=`<div class="empty"><div class="empty-icon">📊</div><p>No data for this month yet.</p></div>`;return;}
-  let totals={};KPI_FIELDS.forEach(k=>{totals[k+'_sales']=0;totals[k+'_target']=0;});
-  data.forEach(e=>{KPI_FIELDS.forEach(k=>{totals[k+'_sales']+=parseFloat(e[k+'_sales'])||0;totals[k+'_target']+=parseFloat(e[k+'_target'])||0;});});
-  const monthResult=calcCommission(totals);
-  const scores=data.map(e=>{const d={};KPI_FIELDS.forEach(k=>{d[k+'_sales']=e[k+'_sales']||0;d[k+'_target']=e[k+'_target']||0;});return calcCommission(d).overall*100;});
-  const bestScore=Math.max(...scores),bestDay=data[scores.indexOf(bestScore)].date;
-  const today=new Date(),monthDays=new Date(parseInt(year),parseInt(mon),0).getDate();
-  const isCM=today.getFullYear()==parseInt(year)&&today.getMonth()+1==parseInt(mon);
-  const daysLeft=isCM?monthDays-today.getDate():0;
-  const kpiDefs=[{k:'flex_hi',icon:'⬆️',name:'Flex Hi'},{k:'flex_low',icon:'⬇️',name:'Flex Low'},{k:'cash',icon:'💰',name:'Cash'},{k:'ep_lines',icon:'📋',name:'EP Lines'},{k:'ep_acc',icon:'👤',name:'EP Accounts'},{k:'term',icon:'📱',name:'Terminal'},{k:'adsl',icon:'📡',name:'ADSL'},{k:'conn',icon:'🌐',name:'Connectivity'}];
-  const kpis=kpiDefs.map(d=>{const s=totals[d.k+'_sales'],t=totals[d.k+'_target'];const ach=t>0?s/t:0,rem=Math.max(0,t-s);return{...d,s,t,ach,rem};});
-  const rows=[{name:'📈 Acquisition',w:W.acq,vs:monthResult.vs_acq,c:monthResult.c_acq},{name:'📋 EP Lines',w:W.ep_lines,vs:monthResult.vs_ep_lines,c:monthResult.c_ep_lines},{name:'👤 EP Accounts',w:W.ep_acc,vs:monthResult.vs_ep_acc,c:monthResult.c_ep_acc},{name:'📱 Terminal',w:W.term,vs:monthResult.vs_term,c:monthResult.c_term},{name:'📡 ADSL',w:W.adsl,vs:monthResult.vs_adsl,c:monthResult.c_adsl},{name:'🌐 Connectivity',w:W.conn,vs:monthResult.vs_conn,c:monthResult.c_conn}];
-  container.innerHTML=`
-    <div class="summary-grid">
-      <div class="summary-card ${gcls(monthResult.overall)}"><div class="sc-label">Month Commission</div><div class="sc-value ${gcls(monthResult.overall)}">${pct(monthResult.overall,1)}</div><div class="sc-sub">Overall</div></div>
-      <div class="summary-card"><div class="sc-label">Days Recorded</div><div class="sc-value" style="color:var(--text)">${data.length}</div><div class="sc-sub">${daysLeft>0?daysLeft+' days left':'Month ended'}</div></div>
-      <div class="summary-card good"><div class="sc-label">Best Day</div><div class="sc-value good">${bestScore.toFixed(1)}%</div><div class="sc-sub">${bestDay}</div></div>
-      <div class="summary-card ${gcls(monthResult.overall)}"><div class="sc-label">Gap to 100%</div><div class="sc-value ${monthResult.overall>=1?'good':'bad'}">${monthResult.overall>=1?'✓ Done':pct(1-monthResult.overall,1)}</div></div>
-    </div>
-    <div class="card"><div class="card-label" style="margin-bottom:14px">📊 Monthly KPI</div><div class="table-wrap"><table><thead><tr><th>KPI</th><th>Sales</th><th>Target</th><th>Achievement</th><th>Remaining</th></tr></thead><tbody>${kpis.map(k=>`<tr><td style="font-weight:600">${k.icon} ${k.name}</td><td style="font-family:'Syne',sans-serif;font-weight:700">${k.s.toFixed(0)}</td><td style="color:var(--muted)">${k.t?k.t.toFixed(0):'—'}</td><td><span class="badge ${gcls(k.ach)}">${pct(k.ach)}</span></td><td style="color:${k.rem>0?'var(--red)':'var(--green)'}; font-weight:600">${k.rem>0?k.rem.toFixed(0)+' left':'✓'}</td></tr>`).join('')}</tbody></table></div></div>
-    <div class="card"><div class="card-label" style="margin-bottom:14px">💰 Commission Breakdown</div><div class="table-wrap"><table><thead><tr><th>Product</th><th>Weight</th><th>Achievement</th><th>Contribution</th><th>Impact</th></tr></thead><tbody>${rows.map(r=>{const imp=r.c-r.w;return`<tr><td>${r.name}</td><td style="color:var(--muted)">${pct(r.w,0)}</td><td><span class="badge ${gcls(r.vs)}">${pct(r.vs)}</span></td><td style="font-weight:600">${pct(r.c)}</td><td><span class="badge ${imp>=0?'good':'bad'}">${imp>=0?'+':''}${pct(imp)}</span></td></tr>`;}).join('')}</tbody></table></div></div>
-    <div class="analytics-chart"><div class="chart-title">Daily Commission Score</div><canvas id="dailyChart" height="80"></canvas></div>`;
-  if(analyticsChart)analyticsChart.destroy();
-  analyticsChart=new Chart(document.getElementById('dailyChart').getContext('2d'),{type:'line',data:{labels:data.map(e=>e.date.slice(5)),datasets:[{data:scores,borderColor:'#f7c34f',backgroundColor:'rgba(247,195,79,0.08)',fill:true,tension:0.4,pointBackgroundColor:scores.map(s=>s>=100?'#3dd68c':s>=90?'#f7c34f':'#FF4444'),pointRadius:4,borderWidth:2}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5a5a7a',font:{size:11}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5a5a7a',font:{size:11},callback:v=>v+'%'},min:0}}}});
+  const sel=document.getElementById('analyticsMonth');if(!sel||!sel.value)return;
+  const container=document.getElementById('analyticsContent');container.innerHTML='<div class="loading">Loading...</div>';
+  const month=sel.value,[y,m]=month.split('-').map(Number),pd=new Date(y,m-2,1),prevMonth=`${pd.getFullYear()}-${lbPad(pd.getMonth()+1)}`;
+  const cur=monthBounds(month),prev=monthBounds(prevMonth);
+  const role=userProfile?.role||'',agent=role==='employee'||role==='agent',isAdmin=role==='admin';
+  const myReq=++AN.reqId;
+  const COLS='date,flex_hi,flex_low,cash,terminal,connectivity,adsl';
+  let res;
+  if(agent){
+    res=await Promise.all([
+      Promise.resolve({data:[],error:null}),
+      sb.from('agent_sales_reports').select(COLS).eq('agent_id',currentUser.id).gte('date',prev.start).lte('date',cur.end),
+      sb.from('agent_targets').select('*').eq('agent_id',currentUser.id).eq('month',month).limit(1),
+      Promise.resolve({data:[],error:null})]);
+  }else{
+    let storesQ=sb.from('stores').select('id,name').order('name');
+    if(!isAdmin&&userProfile?.store_id)storesQ=storesQ.eq('id',userProfile.store_id);
+    res=await Promise.all([storesQ,
+      sb.from('daily_sales_reports').select('store_name,'+COLS).eq('shift','final_day').gte('date',prev.start).lte('date',cur.end),
+      sb.from('monthly_targets').select('*').eq('month',month),
+      sb.from('store_adjustments').select('*').eq('month',month)]);
+  }
+  if(myReq!==AN.reqId)return;
+  const[st,rp,tg,adj]=res,err=st.error||rp.error||tg.error;
+  if(err){container.innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><p>Couldn’t load analytics: ${esc(err.message)}</p></div>`;return;}
+  AN.agent=agent;AN.month=month;AN.prevMonth=prevMonth;AN.days=cur.days;AN.prevDays=prev.days;
+  AN.allStores=st.data||[];AN.targets=tg.data||[];AN.adjs=adj.error?[]:(adj.data||[]);
+  AN.rows=(rp.data||[]).map(r=>({date:r.date,store:r.store_name,flex_hi:+r.flex_hi||0,flex_low:+r.flex_low||0,cash:+r.cash||0,term:+r.terminal||0,conn:+r.connectivity||0,adsl:+r.adsl||0}));
+  if(AN.stores)AN.stores=AN.stores.filter(id=>AN.allStores.some(s=>s.id===id));
+  // لحد أي يوم بنحسب: الشهر الحالي لحد امبارح (أو آخر يوم فيه تقرير)، الشهور اللي فاتت كاملة
+  const now=new Date(),cm=`${now.getFullYear()}-${lbPad(now.getMonth()+1)}`;
+  if(month<cm)AN.N=cur.days;
+  else if(month>cm)AN.N=0;
+  else{const last=AN.rows.filter(r=>r.date.startsWith(month)).reduce((a,r)=>Math.max(a,+r.date.slice(8)),0);AN.N=Math.min(cur.days,Math.max(now.getDate()-1,last));}
+  const f=document.getElementById('anStoresField');if(f)f.style.display=!agent&&AN.allStores.length>1?'':'none';
+  const ks=document.getElementById('anKpi');if(ks)ks.value=AN.kpi;
+  anRenderMenus();renderAnalytics();
+}
+
+function renderAnalytics(){
+  const c=document.getElementById('analyticsContent');if(!c||!AN.month)return;
+  AN.charts.forEach(ch=>ch.destroy());AN.charts=[];
+  const{N,days,prevDays,month,prevMonth,agent}=AN;
+  const stores=agent?[]:AN.allStores.filter(s=>anIsOn(s.id));
+  if(!agent&&!stores.length){c.innerHTML=`<div class="empty"><div class="empty-icon">🏪</div><p>Pick at least one store from the Stores menu.</p></div>`;return;}
+  if(N===0){c.innerHTML=`<div class="empty"><div class="empty-icon">📅</div><p>No days to show yet for this month.</p></div>`;return;}
+  const names=new Set(stores.map(s=>s.name)),ids=new Set(stores.map(s=>s.id));
+  const rows=agent?AN.rows:AN.rows.filter(r=>names.has(r.store));
+  // مجموع كل يوم للشهر الحالي واللي قبله
+  const curDay=Array.from({length:days+1},anZero),prevDay=Array.from({length:prevDays+1},anZero);
+  rows.forEach(r=>{const d=+r.date.slice(8),arr=r.date.startsWith(month)?curDay:r.date.startsWith(prevMonth)?prevDay:null;if(!arr||!arr[d])return;Object.keys(arr[d]).forEach(k=>arr[d][k]+=r[k]);});
+  // التارجت والتعديلات للفروع المختارة
+  const T=anZero(),A=anZero();
+  const tg=agent?AN.targets:AN.targets.filter(t=>ids.has(t.store_id));
+  const latest={};tg.forEach(t=>{const key=t.store_id||'me';if(!latest[key]||String(t.created_at)>String(latest[key].created_at))latest[key]=t;});
+  Object.values(latest).forEach(t=>{T.flex_hi+=+t.flex_hi_target||0;T.flex_low+=+t.flex_low_target||0;T.cash+=+t.cash_target||0;T.term+=+t.terminal_target||0;T.adsl+=+t.adsl_target||0;T.conn+=+t.conn_target||0;});
+  (agent?[]:AN.adjs.filter(a=>ids.has(a.store_id))).forEach(a=>{A.flex_hi+=+a.flex_hi_adj||0;A.flex_low+=+a.flex_low_adj||0;A.cash+=+a.cash_adj||0;A.term+=+a.terminal_adj||0;A.conn+=+a.connectivity_adj||0;A.adsl+=+a.adsl_adj||0;});
+  const sumDays=(arr,to)=>{const s=anZero();for(let d=1;d<=Math.min(to,arr.length-1);d++)Object.keys(s).forEach(k=>s[k]+=arr[d][k]);return s;};
+  const curRaw=sumDays(curDay,N),prevSame=sumDays(prevDay,Math.min(N,prevDays)),prevFull=sumDays(prevDay,prevDays);
+  const S=anZero();Object.keys(S).forEach(k=>S[k]=curRaw[k]+A[k]);
+  const hasT=Object.values(T).some(v=>v>0),R=hasT?achCalc(S,T,N,days):null;
+  const left=days-N;
+  const pf=(v,d=0)=>v==null||!isFinite(v)?'—':(v*100).toFixed(d)+'%';
+  const n=v=>v==null||!isFinite(v)?'—':v>=100000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(v):Math.round(v).toLocaleString('en');
+  const chg=v=>v==null?'—':`<span class="${v>=0?'c-good':'c-bad'}">${v>=0?'+':''}${(v*100).toFixed(0)}%</span>`;
+  const stat=K=>{const sold=K.f(S),tgt=K.f(T),raw=K.f(curRaw),ps=K.f(prevSame);
+    return{K,sold,tgt,vs:tgt>0?sold/tgt:null,re:tgt>0&&R?(K.k==='acq'?R.re_acq:R['re_'+K.k]):null,ps,pf:K.f(prevFull),change:ps>0?raw/ps-1:null,avg:raw/N,need:tgt>0&&left>0?Math.max(0,(tgt-sold)/left):null};};
+  const all=AN_KPIS.map(stat),K=AN_KPIS.find(x=>x.k===AN.kpi)||AN_KPIS[0],s0=stat(K);
+  let best=null;for(let d=1;d<=N;d++){const v=K.f(curDay[d]);if(!best||v>best.v)best={d,v};}
+  const dLabel=d=>new Date(`${month}-${lbPad(d)}T00:00:00`).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const pmName=new Date(prevMonth+'-01T00:00:00').toLocaleDateString('en-GB',{month:'long'});
+  const who=agent?'My sales':AN.stores===null?'All stores':stores.length===1?esc(stores[0].name):`${stores.length} stores`;
+
+  const cards=`<div class="summary-grid">
+    <div class="summary-card ${s0.vs!=null?gcls(s0.re??0):''}"><div class="sc-label">${K.icon} ${K.label} sold</div><div class="sc-value" style="color:var(--text)">${n(s0.sold)}</div><div class="sc-sub">${s0.tgt>0?`of ${n(s0.tgt)} target, VS ${pf(s0.vs)}`:'No target set'}</div></div>
+    <div class="summary-card ${s0.re!=null?gcls(s0.re):''}"><div class="sc-label">Expected month-end (RE)</div><div class="sc-value ${s0.re!=null?gcls(s0.re):''}">${pf(s0.re,1)}</div><div class="sc-sub">${left?`At the pace of the first ${N} days`:'Month closed'}</div></div>
+    <div class="summary-card ${s0.change==null?'':s0.change>=0?'good':'bad'}"><div class="sc-label">Vs ${pmName}, same days</div><div class="sc-value">${chg(s0.change)}</div><div class="sc-sub">Days 1–${Math.min(N,prevDays)}: ${n(K.f(curRaw))} vs ${n(s0.ps)}</div></div>
+    <div class="summary-card ${s0.need==null?'':s0.avg>=s0.need?'good':'bad'}"><div class="sc-label">Daily average</div><div class="sc-value" style="color:var(--text)">${n(s0.avg)}</div><div class="sc-sub">${s0.need!=null?`Needs ${n(Math.ceil(s0.need))} a day to close the target`:best?`Best day ${dLabel(best.d)}: ${n(best.v)}`:''}</div></div>
+  </div>`;
+
+  const table=`<div class="card"><div class="card-label">📊 ${who}, month to date — ${month}</div><div class="table-wrap"><table><thead><tr><th>Target</th><th style="text-align:right">Sold</th><th style="text-align:right">Target</th><th style="text-align:right">VS</th><th style="text-align:right">RE</th><th style="text-align:right">Daily avg</th><th style="text-align:right">Needed / day</th><th style="text-align:right">${esc(pmName)} same days</th><th style="text-align:right">Change</th><th style="text-align:right">${esc(pmName)} full</th></tr></thead><tbody>
+    ${all.map(x=>`<tr style="cursor:pointer${x.K.k===K.k?';background:rgba(247,195,79,0.05)':''}" onclick="AN.kpi='${x.K.k}';anSavePrefs();document.getElementById('anKpi').value='${x.K.k}';renderAnalytics()"><td style="font-weight:600">${x.K.icon} ${x.K.label}</td><td style="text-align:right;font-weight:700">${n(x.sold)}</td><td style="text-align:right;color:var(--muted)">${x.tgt>0?n(x.tgt):'—'}</td><td style="text-align:right">${x.vs!=null?`<span class="badge ${gcls(x.re??0)}">${pf(x.vs)}</span>`:'—'}</td><td style="text-align:right">${x.re!=null?`<span class="badge ${gcls(x.re)}">${pf(x.re)}</span>`:'—'}</td><td style="text-align:right">${n(x.avg)}</td><td style="text-align:right">${x.need!=null?n(Math.ceil(x.need)):'—'}</td><td style="text-align:right;color:var(--muted)">${n(x.ps)}</td><td style="text-align:right">${chg(x.change)}</td><td style="text-align:right;color:var(--muted)">${n(x.pf)}</td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="lb-note">Sold, VS and RE include manual adjustments, calculated the same way as the Calculator. The comparison with ${esc(pmName)} uses the daily reports only, for the same number of days. Click a row to switch the charts to it.</div></div>`;
+
+  c.innerHTML=cards+`<div class="analytics-chart"><div class="chart-title">${K.icon} ${K.label}: daily sales${best?`, best day ${dLabel(best.d)} (${n(best.v)})`:''}</div><div style="position:relative;height:300px"><canvas id="anDaily"></canvas></div></div>
+    <div class="analytics-chart"><div class="chart-title">${K.icon} ${K.label}: running total vs target</div><div style="position:relative;height:300px"><canvas id="anCum"></canvas></div></div>`+table;
+
+  if(typeof Chart==='undefined')return;
+  const labels=Array.from({length:days},(_,i)=>String(i+1));
+  const curVals=labels.map((_,i)=>i+1<=N?K.f(curDay[i+1]):null);
+  const prevVals=labels.map((_,i)=>i+1<=prevDays?K.f(prevDay[i+1]):null);
+  const tgt=K.f(T),perDay=tgt>0?tgt/days:null;
+  const grid={color:'rgba(255,255,255,0.04)'},tick={color:'#5a5a7a',font:{size:11}};
+  const legend={display:true,labels:{color:'#a0a0c0',boxWidth:12,boxHeight:12,font:{size:11}}};
+  const fmtTip=c=>`${c.dataset.label}: ${n(c.parsed.y)}`;
+  AN.charts.push(new Chart(document.getElementById('anDaily').getContext('2d'),{data:{labels,datasets:[
+      {type:'bar',label:new Date(month+'-01T00:00:00').toLocaleDateString('en-GB',{month:'long'}),data:curVals,backgroundColor:curVals.map(v=>perDay&&v!=null&&v>=perDay?'#3dd68c':'#f7c34f'),borderRadius:4,maxBarThickness:22,order:2},
+      {type:'line',label:pmName,data:prevVals,borderColor:'rgba(160,160,192,0.7)',backgroundColor:'transparent',borderWidth:2,pointRadius:0,tension:0.3,order:1},
+      ...(perDay?[{type:'line',label:'Target per day',data:labels.map(()=>perDay),borderColor:'rgba(240,240,245,0.45)',borderDash:[5,4],borderWidth:1,pointRadius:0,order:0}]:[])
+    ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend,tooltip:{callbacks:{label:fmtTip}}},scales:{x:{grid:{display:false},ticks:{...tick,maxRotation:0,autoSkipPadding:10}},y:{min:0,grid,ticks:{...tick,callback:v=>n(v)}}}}}));
+  let a=0,b=0;
+  const cumCur=labels.map((_,i)=>{if(i+1>N)return null;a+=K.f(curDay[i+1]);return a+(i+1===N?K.f(A):0);});
+  const cumPrev=labels.map((_,i)=>{if(i+1>prevDays)return null;b+=K.f(prevDay[i+1]);return b;});
+  AN.charts.push(new Chart(document.getElementById('anCum').getContext('2d'),{type:'line',data:{labels,datasets:[
+      {label:'This month',data:cumCur,borderColor:'#f7c34f',backgroundColor:'rgba(247,195,79,0.10)',fill:true,borderWidth:2.5,pointRadius:0,tension:0.25},
+      ...(tgt>0?[{label:'Target pace',data:labels.map((_,i)=>tgt*(i+1)/days),borderColor:'rgba(61,214,140,0.8)',borderDash:[6,4],borderWidth:1.5,pointRadius:0,fill:false}]:[]),
+      {label:pmName,data:cumPrev,borderColor:'rgba(160,160,192,0.6)',borderWidth:1.5,pointRadius:0,tension:0.25,fill:false}
+    ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend,tooltip:{callbacks:{label:fmtTip}}},scales:{x:{grid:{display:false},ticks:{...tick,maxRotation:0,autoSkipPadding:10}},y:{min:0,grid,ticks:{...tick,callback:v=>n(v)}}}}}));
 }
 
 /* ── HISTORY TAB ── */
