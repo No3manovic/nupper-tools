@@ -173,6 +173,9 @@
         <button class="btn-save" id="saveBtn" onclick="saveTargets()">💾 Save Targets</button>
         <button class="btn-clear" onclick="clearFields()">Clear</button>
       </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn-clear" id="copyBtn" onclick="copyLastMonth()" style="width:100%">📋 Copy last month to this month</button>
+      </div>
     </div>
 
   </div>
@@ -370,6 +373,68 @@
   function clearFields() {
     FIELD_IDS.forEach(id => document.getElementById(id).value = '');
   }
+  // Copies the previous month's targets into the selected month.
+  // Rows that already exist for the selected month are skipped.
+  async function copyLastMonth() {
+    if (isGuest) { showToast('👀 Guest mode — saving is disabled', 'error'); return; }
+    let [y, m] = selectedMonth.split('-').map(Number);
+    const prevY = m === 1 ? y - 1 : y, prevM = m === 1 ? 12 : m - 1;
+    const prev = `${prevY}-${String(prevM).padStart(2, '0')}`;
+    const note = isAgentRole
+      ? 'Your targets are copied only if you have none for this month.'
+      : 'Stores that already have targets for this month are skipped.';
+    if (!confirm(`Copy ${MONTHS[prevM]} ${prevY} targets to ${MONTHS[m]} ${y}?\n${note}`)) return;
+    const btn = document.getElementById('copyBtn');
+    btn.disabled = true;
+    try {
+      let added = 0, skipped = 0;
+      if (isAgentRole) {
+        const { data: src, error: e1 } = await sb.from('agent_targets').select('*').eq('agent_id', userId).eq('month', prev).order('created_at', { ascending: false }).limit(1);
+        if (e1) throw e1;
+        const { data: cur, error: e2 } = await sb.from('agent_targets').select('id').eq('agent_id', userId).eq('month', selectedMonth).limit(1);
+        if (e2) throw e2;
+        if (!src || !src.length) { showToast('No targets found for ' + prev, 'error'); return; }
+        if (cur && cur.length) { skipped = 1; }
+        else {
+          const row = { ...src[0] }; delete row.id; delete row.created_at; row.month = selectedMonth;
+          const { error } = await sb.from('agent_targets').insert(row);
+          if (error) throw error;
+          added = 1;
+        }
+      } else {
+        let q = sb.from('monthly_targets').select('*').eq('month', prev).not('store_id', 'is', null);
+        if (!isAdminRole) {
+          if (!userProfile?.store_id) { showToast('❌ No store assigned to your profile', 'error'); return; }
+          q = q.eq('store_id', userProfile.store_id);
+        }
+        const { data: src, error: e1 } = await q;
+        if (e1) throw e1;
+        const { data: cur, error: e2 } = await sb.from('monthly_targets').select('store_id').eq('month', selectedMonth).not('store_id', 'is', null);
+        if (e2) throw e2;
+        if (!src || !src.length) { showToast('No targets found for ' + prev, 'error'); return; }
+        const have = new Set((cur || []).map(r => r.store_id));
+        const rows = [];
+        src.forEach(r => {
+          if (have.has(r.store_id)) { skipped++; return; }
+          const n = { ...r }; delete n.id; delete n.created_at; n.month = selectedMonth;
+          rows.push(n);
+        });
+        if (rows.length) {
+          const { error } = await sb.from('monthly_targets').insert(rows);
+          if (error) throw error;
+        }
+        added = rows.length;
+      }
+      showToast(`✓ Copied ${added} from ${prev}, skipped ${skipped} that already exist`, 'success');
+      await loadTargets();
+    } catch (e) {
+      console.error(e);
+      showToast('❌ Copy failed: ' + (e.message || e), 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function showSpinner(show) {
     document.getElementById('spinner').style.display = show ? 'block' : 'none';
   }
