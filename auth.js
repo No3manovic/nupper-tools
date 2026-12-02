@@ -80,7 +80,7 @@ const RPMAuth = (() => {
     // TEST: app download banner, shown only to one account. Thin bar fixed at the bottom, can be closed.
     try {
       if ((_user.email || '').toLowerCase() === 'no3manovic@gmail.com' && !sessionStorage.getItem('nuAppBannerClosed') && !document.getElementById('nuAppBanner')) {
-        const APK_URL = 'https://mstjhqopavcsdjfwbqnk.supabase.co/storage/v1/object/public/app/1-nu-tools-b1.apk';
+        const APK_URL = 'https://mstjhqopavcsdjfwbqnk.supabase.co/storage/v1/object/public/app/1-nu-tools-b2.apk';
         const bar = document.createElement('div');
         bar.id = 'nuAppBanner';
         bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:150;display:flex;align-items:center;background:#f7c34f;color:#111;font:700 12px sans-serif;height:30px;line-height:30px';
