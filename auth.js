@@ -77,6 +77,17 @@ const RPMAuth = (() => {
       initPushNotifications(_user.id, sb);
     }
 
+    // TEST: app download banner, shown only to one account
+    try {
+      if ((_user.email || '').toLowerCase() === 'no3manovic@gmail.com' && !document.getElementById('nuAppBanner')) {
+        const b = document.createElement('a');
+        b.id = 'nuAppBanner';
+        b.href = 'https://mstjhqopavcsdjfwbqnk.supabase.co/storage/v1/object/public/app/1-nu-tools-b1.apk';
+        b.textContent = '\ud83d\udcf2 Download the NU Tools app: log your sales faster, right from your phone.';
+        b.style.cssText = 'display:block;position:relative;z-index:300;background:#f7c34f;color:#111;text-align:center;font:700 13px sans-serif;padding:10px 14px;text-decoration:none';
+        document.body.insertBefore(b, document.body.firstChild);
+      }
+    } catch (e) {}
     return { user: _user, profile: _profile, role: _role, perms: _perms, sb, isGuest: isGuest() };
   }
 
