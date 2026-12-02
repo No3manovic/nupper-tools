@@ -77,15 +77,25 @@ const RPMAuth = (() => {
       initPushNotifications(_user.id, sb);
     }
 
-    // TEST: app download banner, shown only to one account
+    // TEST: app download banner, shown only to one account. Thin bar fixed at the bottom, can be closed.
     try {
-      if ((_user.email || '').toLowerCase() === 'no3manovic@gmail.com' && !document.getElementById('nuAppBanner')) {
-        const b = document.createElement('a');
-        b.id = 'nuAppBanner';
-        b.href = 'https://mstjhqopavcsdjfwbqnk.supabase.co/storage/v1/object/public/app/1-nu-tools-b1.apk';
-        b.textContent = '\ud83d\udcf2 Download the NU Tools app: log your sales faster, right from your phone.';
-        b.style.cssText = 'display:block;position:relative;z-index:300;background:#f7c34f;color:#111;text-align:center;font:700 13px sans-serif;padding:10px 14px;text-decoration:none';
-        document.body.insertBefore(b, document.body.firstChild);
+      if ((_user.email || '').toLowerCase() === 'no3manovic@gmail.com' && !sessionStorage.getItem('nuAppBannerClosed') && !document.getElementById('nuAppBanner')) {
+        const APK_URL = 'https://mstjhqopavcsdjfwbqnk.supabase.co/storage/v1/object/public/app/1-nu-tools-b1.apk';
+        const bar = document.createElement('div');
+        bar.id = 'nuAppBanner';
+        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:150;display:flex;align-items:center;background:#f7c34f;color:#111;font:700 12px sans-serif;height:30px;line-height:30px';
+        const a = document.createElement('a');
+        a.href = APK_URL;
+        a.textContent = '\ud83d\udcf2 Download the NU Tools app: log your sales faster, right from your phone.';
+        a.style.cssText = 'flex:1;min-width:0;padding:0 10px;color:#111;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center';
+        const x = document.createElement('button');
+        x.textContent = '\u2715';
+        x.setAttribute('aria-label', 'Close');
+        x.style.cssText = 'border:none;background:none;color:#111;font:700 14px sans-serif;width:34px;height:30px;cursor:pointer';
+        x.onclick = () => { bar.remove(); document.body.style.paddingBottom = ''; try { sessionStorage.setItem('nuAppBannerClosed', '1'); } catch (e) {} };
+        bar.appendChild(a); bar.appendChild(x);
+        document.body.appendChild(bar);
+        document.body.style.paddingBottom = '30px';
       }
     } catch (e) {}
     return { user: _user, profile: _profile, role: _role, perms: _perms, sb, isGuest: isGuest() };
