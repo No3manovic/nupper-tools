@@ -488,6 +488,7 @@ function toggleMember(userId) {
 }
 
 async function createGroup() {
+  if (window.isGuestMode) { showToast('👀 Guest mode — groups are disabled'); return; }
   const name = document.getElementById('groupNameInput').value.trim();
   if (!name) { showToast('⚠️ Enter a group name'); return; }
   if (selectedMembers.size === 0) { showToast('⚠️ Select at least one member'); return; }
@@ -705,6 +706,7 @@ function subscribeChat() {
 }
 
 async function sendMessage() {
+  if (window.isGuestMode) { showToast('👀 Guest mode — messaging is disabled'); return; }
   const input = document.getElementById('chatInput');
   const content = input.value.trim();
   if (!content) return;

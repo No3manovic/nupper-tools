@@ -329,6 +329,7 @@
   }
 
   async function submitForm() {
+    if (RPMAuth.getIsGuest()) { alert('Guest mode: saving is disabled'); return; }
     const date = document.getElementById('flexDate').value;
     const store = document.getElementById('storeLockedName').textContent;
 
