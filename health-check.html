@@ -1494,9 +1494,10 @@ async function doExport() {
     if (shift === 'AM') sheets.forEach(s => s.pm_nids = Array(10).fill(0));
     if (shift === 'PM') sheets.forEach(s => s.am_nids = Array(10).fill(0));
 
+    const { data: { session: _s } } = await sb.auth.getSession();
     const res = await fetch('/api/export-health-check', {
       method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (_s?.access_token || '') },
       body:    JSON.stringify({ sheets, date, shift })
     });
 

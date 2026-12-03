@@ -29,6 +29,8 @@ const NUUpdater = (() => {
   }
 
   function showUpdateDialog(latest, apkUrl) {
+    // only allow plain https links, escape for HTML/JS contexts
+    if (!/^https:\/\/[^\s'"<>\\]+$/.test(String(apkUrl))) return;
     const old = document.getElementById('nuUpdateOverlay');
     if (old) old.remove();
 

@@ -143,12 +143,22 @@ async function addSheet(wb, sheetName, storeLabel, dateStr, amNids, pmNids) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') { res.status(200).end(); return; }
   if (req.method !== 'POST')   { res.status(405).json({ error: 'Method not allowed' }); return; }
+
+  // require a valid Supabase login token
+  try {
+    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!token) { res.status(401).json({ error: 'Login required' }); return; }
+    const chk = await fetch('https://sipudzdeouzqjigyoazg.supabase.co/auth/v1/user', {
+      headers: { apikey: 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7', Authorization: 'Bearer ' + token }
+    });
+    if (!chk.ok) { res.status(401).json({ error: 'Login required' }); return; }
+  } catch (e) { res.status(401).json({ error: 'Login required' }); return; }
 
   try {
     const { sheets, date, shift } = req.body;
