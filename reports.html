@@ -130,7 +130,7 @@
   let STORES = [];
 
   // Stores left out of the «Share Acq.» image. Change this list only.
-  const ACQ_SHARE_EXCLUDED = ['El-Menya', 'Abo Qurqas'];
+  const ACQ_SHARE_EXCLUDED = ['Demo Store', 'El-Menya', 'Abo Qurqas'];
 
   const today = new Date();
   const pad = n => String(n).padStart(2,'0');
@@ -446,44 +446,62 @@
     const acqRows = Array.from(source.querySelectorAll('tbody tr'))
       .map(tr => Array.from(tr.children))
       .filter(tds => tds.length >= 10)   // skip stores with no report for this date & shift
-      .map(tds => ({ store: tds[0].textContent.trim(), t: tds[7].textContent.trim(), s: tds[8].textContent.trim(), pct: tds[9].innerHTML }))
+      .map(tds => {
+        const badge = tds[9].querySelector('.pct-cell');
+        const cls   = badge ? badge.className : '';
+        return {
+          store: tds[0].textContent.trim(),
+          t:     tds[7].textContent.trim(),
+          s:     tds[8].textContent.trim(),
+          pct:   tds[9].textContent.trim(),
+          bg:    cls.indexOf('pct-green')  >= 0 ? '#2e7d32' : cls.indexOf('pct-yellow') >= 0 ? '#f7c34f' : cls.indexOf('pct-red') >= 0 ? '#c62828' : '',
+          fg:    cls.indexOf('pct-yellow') >= 0 ? '#1a1a00' : '#ffffff'
+        };
+      })
       .filter(r => ACQ_SHARE_EXCLUDED.indexOf(r.store) === -1);
 
+    // Narrow, phone-first layout: 720px wide, tall rows, big type, a single header row.
+    const W = 720;
+    const headCell = 'background:#1976D2;color:#fff;font:700 18px Arial,sans-serif;padding:11px 8px;border:2px solid #1565C0;';
     const wrap = document.createElement('div');
-    wrap.className = 'report-wrap';
-    wrap.style.cssText = 'position:absolute;left:-9999px;top:0;width:1200px;min-width:1200px;background:#fff;';
+    wrap.style.cssText = 'position:absolute;left:-9999px;top:0;width:'+W+'px;background:#fff;font-family:Arial,sans-serif;';
     wrap.innerHTML = `
-      <div class="table-title">North Upper Sales — ${shiftLabel}</div>
-      <div class="date-row">${displayDate} · Acquisition Total</div>
-      <table>
-        <colgroup><col class="col-store"><col class="col-data"><col class="col-data"><col class="col-pct"></colgroup>
+      <div style="background:#1565C0;color:#fff;text-align:center;font:700 24px Arial,sans-serif;padding:16px 10px;border:2px solid #1565C0">North Upper Sales — ${shiftLabel}</div>
+      <div style="background:#1976D2;color:#fff;text-align:center;font:700 17px Arial,sans-serif;padding:10px;border:2px solid #1565C0;border-top:none">${displayDate} · Acquisition Total</div>
+      <table style="width:100%;border-collapse:collapse;table-layout:fixed;background:#fff">
+        <colgroup><col style="width:296px"><col style="width:120px"><col style="width:120px"><col style="width:184px"></colgroup>
         <thead>
-          <tr><th rowspan="2">Store</th><th colspan="2">Total</th><th rowspan="2">%</th></tr>
-          <tr><th>T</th><th>S</th></tr>
+          <tr>
+            <th style="${headCell}text-align:left;padding-left:14px">Store</th>
+            <th style="${headCell}text-align:center">Total T</th>
+            <th style="${headCell}text-align:center">Total S</th>
+            <th style="${headCell}text-align:center">%</th>
+          </tr>
         </thead>
-        <tbody>${acqRows.map(r => `<tr><td>${r.store}</td><td class="num">${r.t}</td><td class="num">${r.s}</td><td>${r.pct}</td></tr>`).join('')}</tbody>
+        <tbody>
+          ${acqRows.map((r, i) => {
+            const rowBg = i % 2 ? '#eef5fd' : '#ffffff';
+            const cellStyle = 'border:1px solid #bbdefb;padding:15px 8px;font:400 23px Arial,sans-serif;color:#212121;text-align:center;background:' + rowBg + ';';
+            return `<tr>
+              <td style="${cellStyle}text-align:left;padding-left:14px;font-weight:700;font-size:21px">${r.store}</td>
+              <td style="${cellStyle}">${r.t}</td>
+              <td style="${cellStyle}">${r.s}</td>
+              <td style="${cellStyle}"><span style="display:inline-block;min-width:76px;padding:5px 8px;border-radius:6px;font:700 21px Arial,sans-serif;${r.bg ? 'background:' + r.bg + ';color:' + r.fg + ';' : ''}">${r.pct}</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
       </table>`;
     document.body.appendChild(wrap);
 
     const isNative = !!(window.Capacitor?.isNativePlatform?.());
-    const FIXED_WIDTH = 1200;
     try {
       const canvas = await html2canvas(wrap, {
         backgroundColor: '#ffffff', scale: 2, useCORS: true, logging: false,
-        width: FIXED_WIDTH, windowWidth: FIXED_WIDTH,
+        width: W, windowWidth: W,
         onclone: (doc, clone) => {
-          clone.style.cssText = `width:${FIXED_WIDTH}px;min-width:${FIXED_WIDTH}px;padding:0;background:#fff;overflow:visible;border-radius:0`;
-          const titleEl = clone.querySelector('.table-title');
-          if (titleEl) Object.assign(titleEl.style, {background:'#1565C0',color:'#fff',fontFamily:'Arial,sans-serif',fontSize:'16px',fontWeight:'700',padding:'12px',borderRadius:'0',border:'2px solid #1565C0'});
-          const dateEl = clone.querySelector('.date-row');
-          if (dateEl) Object.assign(dateEl.style, {background:'#1976D2',color:'#fff',fontFamily:'Arial,sans-serif',fontSize:'14px',fontWeight:'700',padding:'8px 12px',border:'2px solid #1565C0',borderTop:'none'});
-          clone.querySelectorAll('thead tr th').forEach(th => Object.assign(th.style,{background:'#1976D2',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'11px',fontWeight:'700',padding:'6px 4px',textAlign:'center'}));
-          clone.querySelectorAll('tbody tr td').forEach(td => Object.assign(td.style,{background:'#fff',color:'#212121',border:'1px solid #bbdefb',fontFamily:'Arial,sans-serif',fontSize:'16px',padding:'6px 4px',textAlign:'center'}));
-          clone.querySelectorAll('.pct-cell.pct-green').forEach(el => Object.assign(el.style,{background:'#2e7d32',color:'#fff',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'15px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
-          clone.querySelectorAll('.pct-cell.pct-yellow').forEach(el => Object.assign(el.style,{background:'#FFFF00',color:'#1a1a00',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'15px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
-          clone.querySelectorAll('.pct-cell.pct-red').forEach(el => Object.assign(el.style,{background:'#c62828',color:'#fff',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'15px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
+          clone.style.cssText = 'width:' + W + 'px;min-width:' + W + 'px;padding:0;background:#fff;overflow:visible;border-radius:0';
           const tbl = clone.querySelector('table');
-          if (tbl) Object.assign(tbl.style,{minWidth:'unset',width:'100%',borderCollapse:'collapse',tableLayout:'fixed'});
+          if (tbl) Object.assign(tbl.style, {width:'100%', minWidth:'unset', borderCollapse:'collapse', tableLayout:'fixed'});
         }
       });
       wrap.remove();
