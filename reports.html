@@ -107,6 +107,10 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
       Share
     </button>
+    <button class="btn btn-share" onclick="shareAcq()" id="shareAcqBtn" style="display:none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      Share Acq.
+    </button>
   </div>
 
   <div class="table-container">
@@ -124,6 +128,9 @@
 <script>
   let sb = null;
   let STORES = [];
+
+  // Stores left out of the «Share Acq.» image. Change this list only.
+  const ACQ_SHARE_EXCLUDED = ['El-Menya', 'Abo Qurqas'];
 
   const today = new Date();
   const pad = n => String(n).padStart(2,'0');
@@ -187,6 +194,7 @@
     if (reportsRes.error || !data || data.length === 0) {
       container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No reports found for this date & shift</div></div>`;
       document.getElementById('shareBtn').style.display = 'none';
+      document.getElementById('shareAcqBtn').style.display = 'none';
       return;
     }
 
@@ -356,6 +364,7 @@
       </div>`;
 
     document.getElementById('shareBtn').style.display = 'flex';
+    document.getElementById('shareAcqBtn').style.display = 'flex';
   }
 
   async function shareReport() {
@@ -416,6 +425,99 @@
         }
       }, 'image/png');
     } catch(e) {
+      console.error(e);
+      showToast('❌ Could not capture');
+    }
+  }
+
+  // «Share Acq.» — shares only the Acquisition «Total» columns of the table above:
+  // store name, Total T, Total S and the %, for every store except ACQ_SHARE_EXCLUDED.
+  async function shareAcq() {
+    const source = document.getElementById('reportTable');
+    if (!source) return;
+    showToast('📸 Capturing...');
+
+    const date  = document.getElementById('ctrlDate').value;
+    const shift = document.getElementById('ctrlShift').value;
+    const shiftLabel = shift === 'am_shift' ? 'AM Shift' : 'Final Day';
+    const displayDate = new Date(date+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});
+
+    // Read the figures straight out of the table on screen, so the shared numbers always match it.
+    const acqRows = Array.from(source.querySelectorAll('tbody tr'))
+      .map(tr => Array.from(tr.children))
+      .filter(tds => tds.length >= 10)   // skip stores with no report for this date & shift
+      .map(tds => ({ store: tds[0].textContent.trim(), t: tds[7].textContent.trim(), s: tds[8].textContent.trim(), pct: tds[9].innerHTML }))
+      .filter(r => ACQ_SHARE_EXCLUDED.indexOf(r.store) === -1);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'report-wrap';
+    wrap.style.cssText = 'position:absolute;left:-9999px;top:0;width:1200px;min-width:1200px;background:#fff;';
+    wrap.innerHTML = `
+      <div class="table-title">North Upper Sales — ${shiftLabel}</div>
+      <div class="date-row">${displayDate} · Acquisition Total</div>
+      <table>
+        <colgroup><col class="col-store"><col class="col-data"><col class="col-data"><col class="col-pct"></colgroup>
+        <thead>
+          <tr><th rowspan="2">Store</th><th colspan="2">Total</th><th rowspan="2">%</th></tr>
+          <tr><th>T</th><th>S</th></tr>
+        </thead>
+        <tbody>${acqRows.map(r => `<tr><td>${r.store}</td><td class="num">${r.t}</td><td class="num">${r.s}</td><td>${r.pct}</td></tr>`).join('')}</tbody>
+      </table>`;
+    document.body.appendChild(wrap);
+
+    const isNative = !!(window.Capacitor?.isNativePlatform?.());
+    const FIXED_WIDTH = 1200;
+    try {
+      const canvas = await html2canvas(wrap, {
+        backgroundColor: '#ffffff', scale: 2, useCORS: true, logging: false,
+        width: FIXED_WIDTH, windowWidth: FIXED_WIDTH,
+        onclone: (doc, clone) => {
+          clone.style.cssText = `width:${FIXED_WIDTH}px;min-width:${FIXED_WIDTH}px;padding:0;background:#fff;overflow:visible;border-radius:0`;
+          const titleEl = clone.querySelector('.table-title');
+          if (titleEl) Object.assign(titleEl.style, {background:'#1565C0',color:'#fff',fontFamily:'Arial,sans-serif',fontSize:'16px',fontWeight:'700',padding:'12px',borderRadius:'0',border:'2px solid #1565C0'});
+          const dateEl = clone.querySelector('.date-row');
+          if (dateEl) Object.assign(dateEl.style, {background:'#1976D2',color:'#fff',fontFamily:'Arial,sans-serif',fontSize:'14px',fontWeight:'700',padding:'8px 12px',border:'2px solid #1565C0',borderTop:'none'});
+          clone.querySelectorAll('thead tr th').forEach(th => Object.assign(th.style,{background:'#1976D2',color:'#fff',border:'2px solid #1565C0',fontFamily:'Arial,sans-serif',fontSize:'11px',fontWeight:'700',padding:'6px 4px',textAlign:'center'}));
+          clone.querySelectorAll('tbody tr td').forEach(td => Object.assign(td.style,{background:'#fff',color:'#212121',border:'1px solid #bbdefb',fontFamily:'Arial,sans-serif',fontSize:'16px',padding:'6px 4px',textAlign:'center'}));
+          clone.querySelectorAll('.pct-cell.pct-green').forEach(el => Object.assign(el.style,{background:'#2e7d32',color:'#fff',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'15px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
+          clone.querySelectorAll('.pct-cell.pct-yellow').forEach(el => Object.assign(el.style,{background:'#FFFF00',color:'#1a1a00',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'15px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
+          clone.querySelectorAll('.pct-cell.pct-red').forEach(el => Object.assign(el.style,{background:'#c62828',color:'#fff',borderRadius:'4px',padding:'2px 6px',fontWeight:'700',fontSize:'15px',display:'inline-block',minWidth:'36px',textAlign:'center'}));
+          const tbl = clone.querySelector('table');
+          if (tbl) Object.assign(tbl.style,{minWidth:'unset',width:'100%',borderCollapse:'collapse',tableLayout:'fixed'});
+        }
+      });
+      wrap.remove();
+
+      canvas.toBlob(async blob => {
+        const file = new File([blob], 'north-upper-acquisition.png', { type: 'image/png' });
+
+        if (isNative && window.Capacitor?.Plugins?.Filesystem && window.Capacitor?.Plugins?.Share) {
+          const { Filesystem, Share } = window.Capacitor.Plugins;
+          const reader = new FileReader();
+          reader.onloadend = async () => {
+            const base64 = reader.result.split(',')[1];
+            try {
+              await Filesystem.writeFile({ path: 'north-upper-acquisition.png', data: base64, directory: 'CACHE', recursive: true });
+              const uriResult = await Filesystem.getUri({ path: 'north-upper-acquisition.png', directory: 'CACHE' });
+              await Share.share({ title: 'North Upper Sales — Acquisition', url: uriResult.uri, dialogTitle: 'Share Acquisition' });
+              showToast('✅ Done!');
+            } catch(e) { console.error(e); showToast('❌ Share failed'); }
+          };
+          reader.readAsDataURL(blob);
+        } else {
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            try { await navigator.share({ title: 'North Upper Sales — Acquisition', files: [file] }); return; }
+            catch(e) { if (e.name === 'AbortError') return; }
+          }
+          const a = document.createElement('a');
+          a.download = 'north-upper-acquisition.png';
+          a.href = canvas.toDataURL('image/png');
+          a.click();
+          showToast('✓ Image saved');
+        }
+      }, 'image/png');
+    } catch(e) {
+      wrap.remove();
       console.error(e);
       showToast('❌ Could not capture');
     }
