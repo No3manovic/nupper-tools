@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>الاستبيان | NU Tools</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
       --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
       --text: #f0f0f5; --muted: #5a5a7a; --accent: #f7c34f;
-      --green: #3dd68c; --radius: 16px;
+      --green: #3dd68c; --red: #FF4444; --radius: 16px;
     }
     html, body { background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; min-height: 100vh; }
     body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
@@ -27,6 +28,22 @@
     .empty-icon { font-size: 44px; margin-bottom: 14px; }
     .empty h2 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
     .empty p { font-size: 14px; color: var(--muted); line-height: 1.8; }
+    .q-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-top: 14px; }
+    .q-head { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
+    .q-num { background: rgba(247,195,79,0.12); color: var(--accent); font-weight: 800; font-size: 13px; border-radius: 8px; padding: 4px 10px; flex-shrink: 0; }
+    .q-text { font-size: 16px; font-weight: 700; line-height: 1.7; }
+    .q-req { color: var(--red); }
+    .q-type { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    textarea { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Cairo', sans-serif; font-size: 15px; padding: 11px 14px; width: 100%; resize: vertical; min-height: 70px; }
+    textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    .opt { display: flex; align-items: center; gap: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; margin-top: 8px; cursor: pointer; font-size: 15px; font-weight: 600; }
+    .opt:hover { border-color: var(--border-hover); }
+    .opt input { accent-color: var(--accent); width: 18px; height: 18px; flex-shrink: 0; }
+    .btn-submit { width: 100%; padding: 15px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Cairo', sans-serif; font-size: 17px; font-weight: 800; cursor: pointer; margin-top: 20px; }
+    .btn-submit:hover { opacity: 0.92; } .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+    .msg { border-radius: 10px; padding: 12px 16px; font-size: 13px; line-height: 1.7; margin-top: 14px; display: none; text-align: center; }
+    .msg.show { display: block; }
+    .msg.err { background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.2); color: var(--red); }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -41,24 +58,39 @@
     <button id="btnExit" type="button">خروج</button>
   </div>
 
-  <!-- الأسئلة هتتضاف هنا — القايمة فاضية مؤقتًا -->
-  <div id="questions"></div>
+  <div id="loadingState" class="card empty">
+    <p>جارٍ تحميل الأسئلة...</p>
+  </div>
 
-  <div class="card empty" id="emptyState">
+  <div id="closedState" class="card empty hidden">
+    <div class="empty-icon">🔒</div>
+    <h2>الاستبيان مقفول حاليًا</h2>
+    <p>هيتفتح قريب. تابع مع مدير الفرع.</p>
+  </div>
+
+  <div id="emptyState" class="card empty hidden">
     <div class="empty-icon">📝</div>
     <h2>الاستبيان لسه بيتجهز</h2>
     <p>الأسئلة هتظهر هنا أول ما مدير الفرع يضيفها ويفتح الاستبيان.</p>
   </div>
+
+  <form id="formWrap" class="hidden">
+    <div id="questions"></div>
+    <div class="msg err" id="submitErr"></div>
+    <button class="btn-submit" id="btnSubmit" type="submit">إرسال الإجابات</button>
+  </form>
+
+  <div id="doneState" class="card empty hidden">
+    <div class="empty-icon">✅</div>
+    <h2>وصلت إجابتك، شكرًا</h2>
+    <p>إجابتك سرية ومش هتظهر لحد غير مدير الفرع.</p>
+  </div>
 </div>
 
 <script>
-// ═══════════ الأسئلة — فاضية مؤقتًا، هتتضاف هنا ═══════════
-// مثال على شكل السؤال لما يتضاف:
-// const QUESTIONS = [
-//   { section: 'التواصل والوضوح', type: 'scale', text: 'الليدر يشرح المطلوب مني بوضوح قبل بدء أي مهمة.' },
-// ];
-const QUESTIONS = [];
-// ═══════════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const user = sessionStorage.getItem('survey_user');
 if (!user) { window.location.href = 'index.html'; }
@@ -68,11 +100,98 @@ document.getElementById('btnExit').onclick = () => {
   window.location.href = 'index.html';
 };
 
-// لو الأسئلة اتضافت بعدين، دي النقطة اللي هتتعرض فيها
-// (حاليًا القايمة فاضية فبتظهر رسالة "لسه بيتجهز")
-if (QUESTIONS.length > 0) {
-  document.getElementById('emptyState').classList.add('hidden');
+const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد' };
+let QUESTIONS = [];
+
+function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+async function init() {
+  // لو الاستبيان مقفول، اعرض رسالة القفل
+  const { data: st } = await sb.from('survey_settings').select('is_open').eq('id', 1).maybeSingle();
+  if (st?.is_open !== true) {
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('closedState').classList.remove('hidden');
+    return;
+  }
+  // حمّل الأسئلة بالترتيب اللي في الداشبورد
+  const { data, error } = await sb.from('survey_questions')
+    .select('id, question_text, qtype, options, required, sort_order')
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true });
+  document.getElementById('loadingState').classList.add('hidden');
+  if (error || !data || !data.length) {
+    document.getElementById('emptyState').classList.remove('hidden');
+    return;
+  }
+  QUESTIONS = data;
+  renderQuestions();
+  document.getElementById('formWrap').classList.remove('hidden');
 }
+
+function renderQuestions() {
+  const wrap = document.getElementById('questions');
+  wrap.innerHTML = '';
+  QUESTIONS.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    let inputHtml = '';
+    if (q.qtype === 'text') {
+      inputHtml = `<textarea name="q_${q.id}" rows="2" placeholder="اكتب إجابتك هنا..."></textarea>`;
+    } else if (q.qtype === 'boolean') {
+      inputHtml = ['صح', 'غلط'].map(v =>
+        `<label class="opt"><input type="radio" name="q_${q.id}" value="${v}" /> ${v}</label>`).join('');
+    } else {
+      const opts = Array.isArray(q.options) ? q.options : [];
+      inputHtml = opts.map(v =>
+        `<label class="opt"><input type="radio" name="q_${q.id}" value="${esc(v)}" /> ${esc(v)}</label>`).join('');
+    }
+    card.innerHTML = `
+      <div class="q-head">
+        <span class="q-num">${i + 1}</span>
+        <div>
+          <div class="q-text">${esc(q.question_text)}${q.required ? ' <span class="q-req">*</span>' : ''}</div>
+          <div class="q-type">${TYPE_LABELS[q.qtype] || ''}${q.required ? '' : ' • اختياري'}</div>
+        </div>
+      </div>
+      ${inputHtml}`;
+    wrap.appendChild(card);
+  });
+}
+
+document.getElementById('formWrap').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const answers = {};
+  const missing = [];
+  QUESTIONS.forEach((q, i) => {
+    let val = '';
+    if (q.qtype === 'text') {
+      const ta = document.querySelector(`textarea[name="q_${q.id}"]`);
+      val = ta ? ta.value.trim() : '';
+    } else {
+      const r = document.querySelector(`input[name="q_${q.id}"]:checked`);
+      val = r ? r.value : '';
+    }
+    if (val) answers[q.id] = val;
+    else if (q.required) missing.push(i + 1);
+  });
+  const err = document.getElementById('submitErr');
+  if (missing.length) {
+    err.textContent = 'في أسئلة إجبارية لسه متجاوبتش: ' + missing.join('، ');
+    err.classList.add('show');
+    return;
+  }
+  err.classList.remove('show');
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true; btn.textContent = 'جارٍ الإرسال...';
+  const { error } = await sb.from('leader_survey_responses').insert([{ username: user, answers }]);
+  btn.disabled = false; btn.textContent = 'إرسال الإجابات';
+  if (error) { err.textContent = 'مقدرتش أبعت الإجابات، جرّب تاني.'; err.classList.add('show'); return; }
+  document.getElementById('formWrap').classList.add('hidden');
+  document.getElementById('doneState').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+init();
 </script>
 </body>
 </html>
