@@ -78,6 +78,20 @@
     .q-actions { display: flex; gap: 6px; margin-top: 10px; }
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; font-size: 13px; color: var(--muted); }
     .topbar button { background: none; border: none; color: var(--muted); font-family: 'Cairo', sans-serif; font-size: 12px; cursor: pointer; text-decoration: underline; }
+    .tabs { display: flex; gap: 8px; margin-top: 18px; }
+    .tab-btn { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 800; padding: 12px; border-radius: 12px; cursor: pointer; }
+    .tab-btn.active { background: rgba(247,195,79,0.12); border-color: rgba(247,195,79,0.4); color: var(--accent); }
+    .resp { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .resp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .resp-who { font-size: 14px; font-weight: 800; }
+    .resp-who span { color: var(--accent); }
+    .resp-date { font-size: 11px; color: var(--muted); }
+    .resp-qa { margin-top: 10px; display: grid; gap: 6px; }
+    .qa-row { font-size: 13px; line-height: 1.7; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+    .qa-row b { color: var(--accent); }
+    .leader-group { margin-top: 12px; }
+    .leader-group-title { font-size: 13px; font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+    .leader-row { display: flex; align-items: center; justify-content: space-between; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; margin-top: 6px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -85,7 +99,7 @@
 <div class="page">
   <div class="brand">NU TOOLS</div>
   <h1>داشبورد الاستبيان</h1>
-  <p class="sub">فرع أبو قرقاص &bull; إدارة اليوزرات والأسئلة وتشغيل الاستبيان</p>
+  <p class="sub">فرع أبو قرقاص &bull; إدارة اليوزرات والأسئلة والليدرز والإجابات</p>
 
   <!-- ═══ الدخول بحساب أدمن NU Tools ═══ -->
   <div id="screen-login">
@@ -113,6 +127,12 @@
       <div class="stat"><div class="stat-v" id="statAnswers">0</div><div class="stat-l">إجابة وصلت</div></div>
     </div>
 
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBtnSettings" type="button">الإعداد</button>
+      <button class="tab-btn" id="tabBtnAnswers" type="button">الإجابات <span id="tabAnswersCount"></span></button>
+    </div>
+
+    <div id="panel-settings">
     <div class="card">
       <div class="card-title">تشغيل / إيقاف الاستبيان</div>
       <div class="toggle-row">
@@ -158,6 +178,42 @@
       <div class="msg err" id="qErr"></div>
       <div class="msg ok" id="qOk"></div>
       <div class="q-list" id="qList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">ليدرز الفروع</div>
+      <div style="display:grid;gap:12px">
+        <div><label>الفرع</label>
+          <select id="leaderBranch">
+            <option>El Fayoum</option>
+            <option>Bany Sweif</option>
+            <option>Senores</option>
+            <option>ElShawashna</option>
+            <option>Bany Sweef Nasser</option>
+            <option>Bany Sweef Sharq</option>
+            <option>Beny Sweif Kornesh</option>
+            <option>El Fayoum Atsa</option>
+            <option>El-Menya</option>
+            <option>Abo Qurqas</option>
+          </select>
+        </div>
+        <div><label>اسم الليدر</label><input type="text" id="leaderName" placeholder="اكتب اسم الليدر..." autocomplete="off" /></div>
+      </div>
+      <button class="btn" id="btnAddLeader" type="button">إضافة الليدر</button>
+      <div class="msg err" id="leaderErr"></div>
+      <div class="msg ok" id="leaderOk"></div>
+      <div class="q-list" id="leaderList"></div>
+    </div>
+    </div>
+
+    <div id="panel-answers" class="hidden">
+      <div class="card">
+        <div class="card-title">الإجابات <span id="respCount"></span></div>
+        <button class="btn btn-ghost" id="btnRefreshResp" type="button">تحديث القايمة</button>
+        <div class="msg err" id="respErr"></div>
+        <div class="msg ok" id="respOk"></div>
+        <div class="q-list" id="respList"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -392,13 +448,151 @@ document.getElementById('btnAddQ').onclick = async () => {
   await loadQuestions();
 };
 
-// ── عدد الإجابات ──
-async function loadAnswersCount() {
-  const { count } = await sb.from('leader_survey_responses').select('*', { count: 'exact', head: true });
-  document.getElementById('statAnswers').textContent = count || 0;
+// ── التبويبات ──
+const panelSettings = document.getElementById('panel-settings');
+const panelAnswers = document.getElementById('panel-answers');
+const tabBtnSettings = document.getElementById('tabBtnSettings');
+const tabBtnAnswers = document.getElementById('tabBtnAnswers');
+function showTab(which) {
+  const settings = which === 'settings';
+  panelSettings.classList.toggle('hidden', !settings);
+  panelAnswers.classList.toggle('hidden', settings);
+  tabBtnSettings.classList.toggle('active', settings);
+  tabBtnAnswers.classList.toggle('active', !settings);
+  if (!settings) loadResponses();
+}
+tabBtnSettings.onclick = () => showTab('settings');
+tabBtnAnswers.onclick = () => showTab('answers');
+
+// ── ليدرز الفروع ──
+const BRANCHES = ['El Fayoum', 'Bany Sweif', 'Senores', 'ElShawashna', 'Bany Sweef Nasser', 'Bany Sweef Sharq', 'Beny Sweif Kornesh', 'El Fayoum Atsa', 'El-Menya', 'Abo Qurqas'];
+const leaderList = document.getElementById('leaderList');
+const leaderErr = document.getElementById('leaderErr');
+const leaderOk = document.getElementById('leaderOk');
+
+async function loadLeaders() {
+  const { data, error } = await sb.from('survey_leaders').select('id, branch, leader_name, sort_order, created_at').order('branch').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  if (error || !data || !data.length) {
+    leaderList.innerHTML = '<div class="empty-list">لسه مفيش ليدرز متسجلين — ضيف أول ليدر من فوق.</div>';
+    return;
+  }
+  leaderList.innerHTML = '';
+  BRANCHES.forEach(b => {
+    const group = data.filter(l => l.branch === b);
+    if (!group.length) return;
+    const g = document.createElement('div');
+    g.className = 'leader-group';
+    const title = document.createElement('div');
+    title.className = 'leader-group-title';
+    title.textContent = b + ' (' + group.length + ')';
+    g.appendChild(title);
+    group.forEach(l => {
+      const row = document.createElement('div');
+      row.className = 'leader-row';
+      const name = document.createElement('span');
+      name.textContent = l.leader_name;
+      const del = document.createElement('button');
+      del.className = 'btn-danger'; del.type = 'button'; del.textContent = 'مسح';
+      del.onclick = async () => {
+        if (!confirm('تمسح الليدر "' + l.leader_name + '" من فرع ' + l.branch + '؟')) return;
+        const { error } = await sb.from('survey_leaders').delete().eq('id', l.id);
+        if (error) { flash(leaderErr, 'مقدرتش أمسح، جرّب تاني.'); return; }
+        flash(leaderOk, 'اتمسح الليدر "' + l.leader_name + '".');
+        await loadLeaders();
+      };
+      row.append(name, del);
+      g.appendChild(row);
+    });
+    leaderList.appendChild(g);
+  });
 }
 
-async function refreshAll() { await Promise.all([loadStatus(), loadUsers(), loadAnswersCount(), loadQuestions()]); }
+document.getElementById('btnAddLeader').onclick = async () => {
+  const branch = document.getElementById('leaderBranch').value;
+  const name = document.getElementById('leaderName').value.trim();
+  if (!name) { flash(leaderErr, 'اكتب اسم الليدر الأول.'); return; }
+  const { data: maxRow } = await sb.from('survey_leaders').select('sort_order').eq('branch', branch).order('sort_order', { ascending: false }).limit(1);
+  const next = (maxRow && maxRow[0] ? maxRow[0].sort_order : 0) + 1;
+  const { error } = await sb.from('survey_leaders').insert([{ branch, leader_name: name, sort_order: next }]);
+  if (error) { flash(leaderErr, 'مقدرتش أضيف الليدر، جرّب تاني.'); return; }
+  document.getElementById('leaderName').value = '';
+  flash(leaderOk, 'اتضاف الليدر "' + name + '" لفرع ' + branch + '.');
+  await loadLeaders();
+};
+document.getElementById('leaderName').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btnAddLeader').click(); });
+
+// ── الإجابات ──
+const respList = document.getElementById('respList');
+const respErr = document.getElementById('respErr');
+const respOk = document.getElementById('respOk');
+
+async function loadResponses() {
+  const { data, error } = await sb.from('leader_survey_responses').select('id, username, answers, created_at').order('created_at', { ascending: false });
+  const list = data || [];
+  document.getElementById('statAnswers').textContent = list.length;
+  document.getElementById('respCount').textContent = list.length ? '(' + list.length + ')' : '';
+  document.getElementById('tabAnswersCount').textContent = list.length ? '(' + list.length + ')' : '';
+  if (error || !list.length) {
+    respList.innerHTML = '<div class="empty-list">لسه مفيش إجابات وصلت.</div>';
+    return;
+  }
+  const branchQ = QUESTIONS.find(q => q.qtype === 'dropdown');
+  respList.innerHTML = '';
+  list.forEach(r => {
+    const box = document.createElement('div');
+    box.className = 'resp';
+    const head = document.createElement('div');
+    head.className = 'resp-head';
+    const who = document.createElement('div');
+    who.className = 'resp-who';
+    const branch = branchQ && r.answers ? r.answers[branchQ.id] : null;
+    who.innerHTML = `<span>${esc(r.username || '—')}</span>` + (branch ? ' • ' + esc(branch) : '');
+    const date = document.createElement('div');
+    date.className = 'resp-date';
+    date.textContent = r.created_at ? new Date(r.created_at).toLocaleString('ar-EG') : '';
+    const del = document.createElement('button');
+    del.className = 'btn-danger'; del.type = 'button'; del.textContent = 'مسح';
+    del.onclick = async () => {
+      if (!confirm('تمسح إجابة "' + (r.username || '') + '"؟')) return;
+      const { error } = await sb.from('leader_survey_responses').delete().eq('id', r.id);
+      if (error) { flash(respErr, 'مقدرتش أمسح، جرّب تاني.'); return; }
+      flash(respOk, 'اتمسحت الإجابة.');
+      await loadResponses();
+    };
+    head.append(who, date, del);
+    box.appendChild(head);
+    const qa = document.createElement('div');
+    qa.className = 'resp-qa';
+    const seen = new Set();
+    QUESTIONS.forEach(q => {
+      const v = r.answers ? r.answers[q.id] : undefined;
+      if (v === undefined || v === null || v === '') return;
+      seen.add(q.id);
+      const row = document.createElement('div');
+      row.className = 'qa-row';
+      const b = document.createElement('b');
+      b.textContent = q.question_text;
+      row.appendChild(b);
+      row.appendChild(document.createTextNode(' — ' + v));
+      qa.appendChild(row);
+    });
+    if (r.answers) {
+      Object.keys(r.answers).forEach(k => {
+        if (seen.has(k)) return;
+        const row = document.createElement('div');
+        row.className = 'qa-row';
+        row.textContent = 'سؤال محذوف — ' + r.answers[k];
+        qa.appendChild(row);
+      });
+    }
+    box.appendChild(qa);
+    respList.appendChild(box);
+  });
+}
+
+document.getElementById('btnRefreshResp').onclick = loadResponses;
+
+async function refreshAll() { await Promise.all([loadStatus(), loadUsers(), loadQuestions(), loadLeaders(), loadResponses()]); }
 </script>
 </body>
 </html>

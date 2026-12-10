@@ -102,7 +102,7 @@ document.getElementById('btnExit').onclick = () => {
   window.location.href = 'index.html';
 };
 
-const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة' };
+const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة', leader: 'اختيار الليدر' };
 let QUESTIONS = [];
 
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -127,6 +127,8 @@ async function init() {
   }
   QUESTIONS = data;
   renderQuestions();
+  wireBranchSelect();
+  await refreshLeaderSelects();
   document.getElementById('formWrap').classList.remove('hidden');
 }
 
@@ -146,6 +148,8 @@ function renderQuestions() {
       const opts = Array.isArray(q.options) ? q.options : [];
       inputHtml = `<select name="q_${q.id}"><option value="">اختار...</option>` +
         opts.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('') + `</select>`;
+    } else if (q.qtype === 'leader') {
+      inputHtml = `<select name="q_${q.id}" data-leader-select disabled><option value="">اختار الفرع الأول...</option></select><div class="q-type leader-hint">اختار الفرع الأول عشان يظهر ليدرز الفرع.</div>`;
     } else {
       const opts = Array.isArray(q.options) ? q.options : [];
       inputHtml = opts.map(v =>
@@ -164,24 +168,65 @@ function renderQuestions() {
   });
 }
 
+function getBranchValue() {
+  const bq = QUESTIONS.find(q => q.qtype === 'dropdown');
+  if (!bq) return '';
+  const sel = document.querySelector(`select[name="q_${bq.id}"]`);
+  return sel ? sel.value : '';
+}
+
+function wireBranchSelect() {
+  const bq = QUESTIONS.find(q => q.qtype === 'dropdown');
+  if (!bq) return;
+  const sel = document.querySelector(`select[name="q_${bq.id}"]`);
+  if (sel) sel.onchange = refreshLeaderSelects;
+}
+
+async function refreshLeaderSelects() {
+  const branch = getBranchValue();
+  const selects = document.querySelectorAll('select[data-leader-select]');
+  for (const sel of selects) {
+    const hint = sel.parentElement.querySelector('.leader-hint');
+    if (!branch) {
+      sel.innerHTML = '<option value="">اختار الفرع الأول...</option>';
+      sel.disabled = true;
+      if (hint) hint.textContent = 'اختار الفرع الأول عشان يظهر ليدرز الفرع.';
+      continue;
+    }
+    const { data } = await sb.from('survey_leaders').select('leader_name').eq('branch', branch).order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+    const leaders = (data || []).map(r => r.leader_name);
+    if (!leaders.length) {
+      sel.innerHTML = '<option value="">مفيش ليدرز متسجلين للفرع ده</option>';
+      sel.disabled = true;
+      if (hint) hint.textContent = 'لسه مفيش ليدرز متسجلين للفرع ده — ضيفهم من الداشبورد.';
+    } else {
+      sel.disabled = false;
+      sel.innerHTML = '<option value="">اختار الليدر...</option>' + leaders.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+      if (hint) hint.textContent = 'ليدرز فرع ' + branch + ' بس.';
+    }
+  }
+}
+
 document.getElementById('formWrap').addEventListener('submit', async (e) => {
   e.preventDefault();
   const answers = {};
   const missing = [];
   QUESTIONS.forEach((q, i) => {
     let val = '';
+    let answerable = true;
     if (q.qtype === 'text') {
       const ta = document.querySelector(`textarea[name="q_${q.id}"]`);
       val = ta ? ta.value.trim() : '';
-    } else if (q.qtype === 'dropdown') {
+    } else if (q.qtype === 'dropdown' || q.qtype === 'leader') {
       const sel = document.querySelector(`select[name="q_${q.id}"]`);
-      val = sel ? sel.value : '';
+      if (sel && sel.disabled) answerable = false;
+      else val = sel ? sel.value : '';
     } else {
       const r = document.querySelector(`input[name="q_${q.id}"]:checked`);
       val = r ? r.value : '';
     }
     if (val) answers[q.id] = val;
-    else if (q.required) missing.push(i + 1);
+    else if (q.required && answerable) missing.push(i + 1);
   });
   const err = document.getElementById('submitErr');
   if (missing.length) {
