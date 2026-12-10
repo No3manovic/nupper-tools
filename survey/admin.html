@@ -144,6 +144,7 @@
             <option value="text">نص قصير — إجابة بجملة أو كلمة</option>
             <option value="boolean">صح أو غلط</option>
             <option value="choice">اختيار من متعدد</option>
+            <option value="dropdown">قائمة منسدلة — اختار من قائمة</option>
           </select>
         </div>
         <div id="qOptionsBox" class="hidden">
@@ -286,7 +287,7 @@ const qOk = document.getElementById('qOk');
 const qType = document.getElementById('qType');
 const qOptionsBox = document.getElementById('qOptionsBox');
 const qOptionsList = document.getElementById('qOptionsList');
-const TYPE_LABELS = { text: 'نص قصير', boolean: 'صح أو غلط', choice: 'اختيار من متعدد' };
+const TYPE_LABELS = { text: 'نص قصير', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة' };
 let QUESTIONS = [];
 
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -303,7 +304,7 @@ function addOptInput(value) {
   qOptionsList.appendChild(row);
 }
 function syncOptBox() {
-  if (qType.value === 'choice') {
+  if (qType.value === 'choice' || qType.value === 'dropdown') {
     qOptionsBox.classList.remove('hidden');
     if (!qOptionsList.children.length) { addOptInput(); addOptInput(); }
   } else {
@@ -329,7 +330,7 @@ async function loadQuestions() {
     const row = document.createElement('div');
     row.className = 'q-row';
     let meta = TYPE_LABELS[q.qtype] || q.qtype;
-    if (q.qtype === 'choice' && Array.isArray(q.options)) meta += ' • ' + q.options.map(esc).join('، ');
+    if ((q.qtype === 'choice' || q.qtype === 'dropdown') && Array.isArray(q.options)) meta += ' • ' + q.options.map(esc).join('، ');
     if (q.qtype === 'boolean') meta += ' • صح / غلط';
     meta += q.required ? ' • إجباري' : ' • اختياري';
     row.innerHTML = `<div class="q-top"><span class="q-num">${i + 1}</span><div class="q-body"><div class="q-text"></div><div class="q-meta">${meta}</div></div></div>`;
@@ -375,9 +376,9 @@ document.getElementById('btnAddQ').onclick = async () => {
   const type = qType.value;
   const required = document.getElementById('qRequired').checked;
   let options = [];
-  if (type === 'choice') {
+  if (type === 'choice' || type === 'dropdown') {
     options = [...qOptionsList.querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean);
-    if (options.length < 2) { flash(qErr, 'سؤال الاختيار لازم يكون له اختيارين على الأقل.'); return; }
+    if (options.length < 2) { flash(qErr, 'سؤال الاختيار / القائمة لازم يكون له اختيارين على الأقل.'); return; }
   }
   if (!text) { flash(qErr, 'اكتب نص السؤال الأول.'); return; }
   const { data: maxRow } = await sb.from('survey_questions').select('sort_order').order('sort_order', { ascending: false }).limit(1);

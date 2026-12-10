@@ -36,6 +36,8 @@
     .q-type { font-size: 11px; color: var(--muted); margin-top: 2px; }
     textarea { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Cairo', sans-serif; font-size: 15px; padding: 11px 14px; width: 100%; resize: vertical; min-height: 70px; }
     textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Cairo', sans-serif; font-size: 15px; padding: 11px 14px; width: 100%; }
+    select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
     .opt { display: flex; align-items: center; gap: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; margin-top: 8px; cursor: pointer; font-size: 15px; font-weight: 600; }
     .opt:hover { border-color: var(--border-hover); }
     .opt input { accent-color: var(--accent); width: 18px; height: 18px; flex-shrink: 0; }
@@ -100,7 +102,7 @@ document.getElementById('btnExit').onclick = () => {
   window.location.href = 'index.html';
 };
 
-const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد' };
+const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة' };
 let QUESTIONS = [];
 
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -140,6 +142,10 @@ function renderQuestions() {
     } else if (q.qtype === 'boolean') {
       inputHtml = ['صح', 'غلط'].map(v =>
         `<label class="opt"><input type="radio" name="q_${q.id}" value="${v}" /> ${v}</label>`).join('');
+    } else if (q.qtype === 'dropdown') {
+      const opts = Array.isArray(q.options) ? q.options : [];
+      inputHtml = `<select name="q_${q.id}"><option value="">اختار...</option>` +
+        opts.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('') + `</select>`;
     } else {
       const opts = Array.isArray(q.options) ? q.options : [];
       inputHtml = opts.map(v =>
@@ -167,6 +173,9 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
     if (q.qtype === 'text') {
       const ta = document.querySelector(`textarea[name="q_${q.id}"]`);
       val = ta ? ta.value.trim() : '';
+    } else if (q.qtype === 'dropdown') {
+      const sel = document.querySelector(`select[name="q_${q.id}"]`);
+      val = sel ? sel.value : '';
     } else {
       const r = document.querySelector(`input[name="q_${q.id}"]:checked`);
       val = r ? r.value : '';
