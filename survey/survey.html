@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الاستبيان | NU Tools</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
+      --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
+      --text: #f0f0f5; --muted: #5a5a7a; --accent: #f7c34f;
+      --green: #3dd68c; --radius: 16px;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; min-height: 100vh; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+    .page { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; padding: 20px 16px 80px; }
+    .brand { text-align: center; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.25em; color: var(--accent); margin-bottom: 6px; }
+    h1 { font-size: 26px; font-weight: 800; text-align: center; line-height: 1.3; }
+    .sub { text-align: center; font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-top: 18px; }
+    .who { display: flex; justify-content: space-between; align-items: center; background: rgba(247,195,79,0.06); border: 1px solid rgba(247,195,79,0.15); border-radius: 10px; padding: 10px 14px; margin-top: 18px; font-size: 13px; }
+    .who b { color: var(--accent); }
+    .who button { background: none; border: none; color: var(--muted); font-family: 'Cairo', sans-serif; font-size: 12px; cursor: pointer; text-decoration: underline; }
+    .empty { text-align: center; padding: 50px 16px; }
+    .empty-icon { font-size: 44px; margin-bottom: 14px; }
+    .empty h2 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+    .empty p { font-size: 14px; color: var(--muted); line-height: 1.8; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="brand">NU TOOLS</div>
+  <h1>استبيان رأي الفريق في الليدرز</h1>
+  <p class="sub">فرع أبو قرقاص &bull; ديسمبر 2026</p>
+
+  <div class="who">
+    <span>بتقيّم بصفتك: <b id="whoName">—</b></span>
+    <button id="btnExit" type="button">خروج</button>
+  </div>
+
+  <!-- الأسئلة هتتضاف هنا — القايمة فاضية مؤقتًا -->
+  <div id="questions"></div>
+
+  <div class="card empty" id="emptyState">
+    <div class="empty-icon">📝</div>
+    <h2>الاستبيان لسه بيتجهز</h2>
+    <p>الأسئلة هتظهر هنا أول ما مدير الفرع يضيفها ويفتح الاستبيان.</p>
+  </div>
+</div>
+
+<script>
+// ═══════════ الأسئلة — فاضية مؤقتًا، هتتضاف هنا ═══════════
+// مثال على شكل السؤال لما يتضاف:
+// const QUESTIONS = [
+//   { section: 'التواصل والوضوح', type: 'scale', text: 'الليدر يشرح المطلوب مني بوضوح قبل بدء أي مهمة.' },
+// ];
+const QUESTIONS = [];
+// ═══════════════════════════════════════════════════════════
+
+const user = sessionStorage.getItem('survey_user');
+if (!user) { window.location.href = 'index.html'; }
+document.getElementById('whoName').textContent = user;
+document.getElementById('btnExit').onclick = () => {
+  sessionStorage.removeItem('survey_user');
+  window.location.href = 'index.html';
+};
+
+// لو الأسئلة اتضافت بعدين، دي النقطة اللي هتتعرض فيها
+// (حاليًا القايمة فاضية فبتظهر رسالة "لسه بيتجهز")
+if (QUESTIONS.length > 0) {
+  document.getElementById('emptyState').classList.add('hidden');
+}
+</script>
+</body>
+</html>
