@@ -65,7 +65,7 @@
 <script>
 'use strict';
 // ── build + diagnostics (hidden when everything is fine) ──────────────
-var BUILD = 'v1640';
+var BUILD = 'v1650';
 var diagLines = [];
 function diag(msg) {
   diagLines.push(String(msg));
@@ -108,11 +108,11 @@ async function q(run) {
   return res;
 }
 async function loadSurveys() {
-  var r = await q(function () { return sb.from('surveys').select('id,title,is_open,sort_order').order('sort_order', { ascending: true }); });
+  var r = await q(function () { return sb.from('surveys').select('id,title,is_open,sort_order,preview_token').order('sort_order', { ascending: true }); });
   if (r.error) { app.innerHTML = '<div class="card"><h2>مقدرتش أجيب الاستبيانات</h2><div class="muted">' + esc(r.error.message) + '</div></div>'; diagShow(true); return; }
   SURVEYS = r.data || [];
   var u = await q(function () { return sb.from('survey_users').select('survey_id'); });
-  var s = await q(function () { return sb.from('leader_survey_responses').select('survey_id').eq('is_current', true); });
+  var s = await q(function () { return sb.from('leader_survey_responses').select('survey_id').eq('is_current', true).eq('is_test', false); });
   SURVEYS.forEach(function (sv) {
     sv.links = (u.data || []).filter(function (x) { return x.survey_id === sv.id; }).length;
     sv.answers = (s.data || []).filter(function (x) { return x.survey_id === sv.id; }).length;
@@ -160,7 +160,7 @@ async function refreshSurvey() {
   LEADS = ll.data || [];
   var uu = await q(function () { return sb.from('survey_users').select('id,username,token,started_at,branch').eq('survey_id', SURVEY.id).order('username', { ascending: true }); });
   USERS = uu.data || [];
-  var rr = await q(function () { return sb.from('leader_survey_responses').select('id,username,answers,created_at,ip,is_current').eq('survey_id', SURVEY.id).order('created_at', { ascending: false }); });
+  var rr = await q(function () { return sb.from('leader_survey_responses').select('id,username,answers,created_at,ip,is_current').eq('survey_id', SURVEY.id).eq('is_test', false).order('created_at', { ascending: false }); });
   RESP = rr.data || [];
   var bb = await q(function () { return sb.from('survey_branches').select('name').order('sort_order', { ascending: true }); });
   BRANCHES = (bb.data || []).map(function (b) { return b.name; });
@@ -385,11 +385,20 @@ async function renderBlocks() {
 }
 
 function viewSettings() {
+  var pl = 'https://nu-tools.no3man.xyz/survey/?preview=' + (SURVEY.preview_token || '');
   return '<div class="card"><h2>الإعدادات</h2>'
     + '<div class="row"><span>حالة الاستبيان</span><span class="pill ' + (SURVEY.is_open ? 'open' : 'closed') + '">' + (SURVEY.is_open ? 'مفتوح' : 'مقفول') + '</span></div>'
     + '<button class="primary" data-act="toggle">' + (SURVEY.is_open ? 'اقفل الاستبيان' : 'افتح الاستبيان') + '</button>'
     + '<div class="muted" style="margin-top:12px">اللينكات: ' + LINK_BASE + '…<br>الإجابات بتوصل للأدمن بس، والليدرز بيوصلهم ملخص من غير أسماء.</div>'
-    + '<div class="msg" id="msg"></div></div>';
+    + '<div class="msg" id="msg"></div></div>'
+    + '<div class="card"><h2>لينك المعاينة</h2>'
+    + '<div class="muted">يفتح الاستبيان زي ما اليوزر بيشوفه، من غير يوزر ومن غير فرع ثابت، وتقدر تبعت منه كذا مرة. الإجابات دي بتتسجل كتجربة ومش بتتحسب.</div>'
+    + '<div class="linkbox"><input readonly value="' + esc(pl) + '"></div>'
+    + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'
+    + '<button class="small" data-act="copypreview" data-link="' + esc(pl) + '">نسخ اللينك</button>'
+    + '<a class="small" href="' + esc(pl) + '" target="_blank" style="text-decoration:none;display:inline-block;padding:6px 10px;border:1px solid var(--border);border-radius:10px">افتح المعاينة</a>'
+    + '<button class="small danger" data-act="cleartests">امسح إجابات المعاينة</button>'
+    + '</div><div class="msg" id="msg2"></div></div>';
 }
 
 // ── one delegated handler for everything ─────────────────────────────
@@ -418,6 +427,17 @@ document.addEventListener('click', async function (ev) {
       if (rr.error || !rr.data || rr.data.ok !== true) { msg('مقدرتش أحفظ: ' + (rr.error ? rr.error.message : (rr.data && rr.data.error))); diagShow(true); return; }
       SURVEY.is_open = want;
       renderSurvey();
+      return;
+    }
+    if (act === 'copypreview') {
+      try { await navigator.clipboard.writeText(el.getAttribute('data-link')); } catch (e) {}
+      return;
+    }
+    if (act === 'cleartests') {
+      if (!confirm('تمسح كل إجابات المعاينة للاستبيان ده؟')) return;
+      var cd = await sb.from('leader_survey_responses').delete().eq('survey_id', SURVEY.id).eq('is_test', true);
+      var m2 = document.getElementById('msg2');
+      if (m2) m2.textContent = cd.error ? ('مقدرتش أمسح: ' + cd.error.message) : 'اتمسحت إجابات المعاينة.';
       return;
     }
     if (act === 'ansbranch') { ANS_BRANCH = el.getAttribute('data-branch'); ANS_USER = null; renderSurvey(); return; }
