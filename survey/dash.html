@@ -133,6 +133,8 @@
       <div class="msg err" id="svErr"></div>
       <div class="msg ok" id="svOk"></div>
       <div class="q-list" id="surveyList"></div>
+      <div id="svDiag" style="display:none;margin-top:10px;font-size:11px;color:#ff8080;line-height:1.8"></div>
+      <button class="btn-mini" type="button" onclick="loadSurveys()" style="margin-top:10px">↻ تحديث</button>
     </div>
   </div>
 
@@ -349,12 +351,16 @@ const loginErr = document.getElementById('loginErr');
 const surveysScreen = document.getElementById('screen-surveys');
 function show(el) { [loginScreen, dashScreen, surveysScreen].forEach(s => { if (s) s.classList.add('hidden'); }); el.classList.remove('hidden'); }
 
+let currentEmail = '';
 async function enterDash(user) {
+  currentEmail = (user && user.email) || '';
   const bv = document.getElementById('buildVer');
   if (bv) bv.textContent = 'v1455 · ' + ((user && user.email) || '—');
-  if ((user.email || '').toLowerCase() !== MANAGER_EMAIL) {
-    const who = document.getElementById('loginWho');
-    if (who) who.textContent = 'أنت داخل بحساب ' + (user.email || '—') + '، والداشبورد دي لحساب ' + MANAGER_EMAIL + '. ادخل من الأدمن الرئيسي بالحساب الصح وهتلاقي تاب الاستبيانات.';
+  let who = null;
+  try { const r = await sb.rpc('survey_whoami'); who = r.data; } catch (e) {}
+  if (!who || who.can_manage !== true) {
+    const box = document.getElementById('loginWho');
+    if (box) box.textContent = 'الحساب اللي داخل بيه: ' + ((who && who.email) || (user && user.email) || '—') + ' — مش مسموح له يدير الاستبيانات. ادخل بحساب أدمن من الأدمن الرئيسي.';
     show(loginScreen);
     return;
   }
@@ -1154,10 +1160,30 @@ document.getElementById('btnCopyAllLinks').onclick = async () => {
 
 
 // ── قايمة الاستبيانات ──
+async function svQuery(run) {
+  let res = await run();
+  if (res && res.error) {
+    try { await sb.auth.refreshSession(); } catch (e) {}
+    res = await run();
+  }
+  return res;
+}
+function svDiag(err) {
+  const box = document.getElementById('svDiag');
+  if (!box) return;
+  const em = (currentEmail || '—');
+  box.style.display = '';
+  box.textContent = 'خطأ في القراءة: ' + (err && (err.message || err.code || String(err))) + ' | الحساب: ' + em;
+}
+
 async function loadSurveys() {
-  const { data: surveys, error } = await sb.from('surveys').select('id, title, is_open, created_at').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  const { data: surveys, error } = await svQuery(() => sb.from('surveys').select('id, title, is_open, created_at').order('sort_order', { ascending: true }).order('created_at', { ascending: true }));
   const list = document.getElementById('surveyList');
-  if (error) { list.innerHTML = '<div class="empty-list">مقدرتش أجيب الاستبيانات.</div>'; return; }
+  if (error) {
+    list.innerHTML = '<div class="empty-list">مقدرتش أجيب الاستبيانات.</div>';
+    svDiag(error);
+    return;
+  }
   const [{ data: users }, { data: resps }] = await Promise.all([
     sb.from('survey_users').select('survey_id'),
     sb.from('leader_survey_responses').select('survey_id').eq('is_current', true)
