@@ -100,6 +100,20 @@
   </style>
 </head>
 <body>
+<div id="diagBar" style="position:sticky;top:0;z-index:999;background:#0b0b12;border-bottom:1px solid #26263a;color:#9fe8c8;font:11px/1.7 ui-monospace,monospace;padding:6px 10px;white-space:pre-wrap;direction:ltr;text-align:left;max-height:35vh;overflow:auto"></div>
+<script>
+window.__diagLines = [];
+function diag(msg) {
+  try {
+    window.__diagLines.push(String(msg));
+    var el = document.getElementById('diagBar');
+    if (el) el.textContent = 'build v1500\n' + window.__diagLines.join('\n');
+  } catch (e) {}
+}
+window.addEventListener('error', function (e) { diag('JS ERROR: ' + (e.message || '') + ' @' + (e.lineno || '')); });
+window.addEventListener('unhandledrejection', function (e) { diag('PROMISE REJECT: ' + ((e.reason && (e.reason.message || e.reason)) || '')); });
+diag('page loaded');
+</script>
 <div class="page">
   <div class="brand">NU TOOLS · <span id="buildVer" style="font-size:10px;opacity:.6">v1451</span></div>
   <h1>أدمن سيرفي</h1>
@@ -354,16 +368,10 @@ function show(el) { [loginScreen, dashScreen, surveysScreen].forEach(s => { if (
 let currentEmail = '';
 async function enterDash(user) {
   currentEmail = (user && user.email) || '';
+  diag('enterDash: ' + currentEmail);
   const bv = document.getElementById('buildVer');
   if (bv) bv.textContent = 'v1455 · ' + ((user && user.email) || '—');
-  let who = null;
-  try { const r = await sb.rpc('survey_whoami'); who = r.data; } catch (e) {}
-  if (!who || who.can_manage !== true) {
-    const box = document.getElementById('loginWho');
-    if (box) box.textContent = 'الحساب اللي داخل بيه: ' + ((who && who.email) || (user && user.email) || '—') + ' — مش مسموح له يدير الاستبيانات. ادخل بحساب أدمن من الأدمن الرئيسي.';
-    show(loginScreen);
-    return;
-  }
+
   document.getElementById('homeWho').textContent = user.email;
   await loadSurveys();
   show(surveysScreen);
@@ -385,10 +393,34 @@ document.getElementById('btnLogout').onclick = async () => {
 
 // نفس جلسة الأدمن الرئيسي — مفيش تسجيل دخول تاني هنا
 (async () => {
-  let session = null;
-  try { const r = await sb.auth.getSession(); session = r.data && r.data.session; } catch (e) {}
-  if (!session || !session.user) { location.replace('../admin.html'); return; }
-  await enterDash(session.user);
+  try {
+    diag('asking for the stored session...');
+    let session = null;
+    try {
+      const r = await sb.auth.getSession();
+      session = r.data && r.data.session;
+    } catch (e) { diag('getSession threw: ' + (e && e.message)); }
+    diag('session: ' + (session && session.user ? (session.user.email || session.user.id) : 'none'));
+    if (!session || !session.user) {
+      diag('no session -> going to the main admin panel');
+      location.replace('../admin.html');
+      return;
+    }
+    const who = await sb.rpc('survey_whoami');
+    diag('survey_whoami: ' + JSON.stringify(who.data || null) + (who.error ? ' error: ' + who.error.message : ''));
+    if (who.error || !who.data || who.data.can_manage !== true) {
+      diag('refused: can_manage is not true');
+      const box = document.getElementById('loginWho');
+      if (box) box.textContent = 'الحساب اللي داخل بيه: ' + ((who.data && who.data.email) || session.user.email || '—') + ' — مش مسموح له يدير الاستبيانات.';
+      show(loginScreen);
+      return;
+    }
+    diag('allowed, loading the surveys list...');
+    await enterDash(session.user);
+    diag('done');
+  } catch (e) {
+    diag('BOOT FAILED: ' + (e && (e.stack || e.message) || e));
+  }
 })();
 
 // ── حالة الاستبيان (فتح/قفل) ──
@@ -1184,8 +1216,10 @@ async function loadSurveys() {
   if (error) {
     list.innerHTML = '<div class="empty-list">مقدرتش أجيب الاستبيانات.</div>';
     svDiag(error);
+    diag('surveys query failed: ' + (error.message || error.code) + ' details=' + (error.details || '') + ' hint=' + (error.hint || ''));
     return;
   }
+  diag('surveys rows: ' + ((surveys || []).length));
   const [{ data: users }, { data: resps }] = await Promise.all([
     sb.from('survey_users').select('survey_id'),
     sb.from('leader_survey_responses').select('survey_id').eq('is_current', true)
