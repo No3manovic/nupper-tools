@@ -295,14 +295,6 @@ async function init() {
   if (PREVIEW) {
     const banner = document.getElementById('previewBanner');
     if (banner) banner.classList.remove('hidden');
-    const sel = document.getElementById('previewBranch');
-    if (sel) {
-      sel.innerHTML = BRANCHES.map(function (b) { return '<option value="' + esc(b) + '">' + esc(b) + '</option>'; }).join('');
-      USER_BRANCH = sel.value || '';
-      sel.onchange = function () { USER_BRANCH = sel.value; refreshLeaderSelects(); loadBranchLeaders(); };
-    }
-    const bl = document.getElementById('branchLine');
-    if (bl) bl.classList.add('hidden');
   } else {
     sessionStorage.setItem('survey_user', user);
   }
@@ -333,22 +325,16 @@ async function init() {
     if (sel) {
       sel.innerHTML = BRANCHES.map(function (b) { return '<option value="' + esc(b) + '">' + esc(b) + '</option>'; }).join('');
       USER_BRANCH = sel.value || '';
-      sel.onchange = function () { USER_BRANCH = sel.value; refreshLeaderSelects(); loadBranchLeaders(); };
+      sel.onchange = function () { applyBranch(sel.value); };
     }
   }
-  await loadBranchLeaders();
-  renderQuestions();
-  wireBranchSelect();
   if (!PREVIEW && !USER_BRANCH) {
     const box = document.getElementById('noBranchState');
     if (box) box.classList.remove('hidden');
     document.getElementById('loadingState').classList.add('hidden');
     return;
   }
-  const bl = document.getElementById('branchLine');
-  if (bl) { bl.textContent = 'الفرع: ' + USER_BRANCH; bl.classList.remove('hidden'); }
-  await refreshLeaderSelects();
-  await loadBranchLeaders();
+  await applyBranch(USER_BRANCH);
   await restoreDraft();
   document.getElementById('formWrap').classList.remove('hidden');
 }
@@ -439,6 +425,24 @@ function wireBranchSelect() {
 // أسماء الليدرز المسجلين للفرع المختار — بتظهر كأعمدة تحت كل جملة
 let BRANCH_LEADERS = [];
 
+async function applyBranch(branch) {
+  USER_BRANCH = (branch || '').trim();
+  const bl = document.getElementById('branchLine');
+  const sub = document.getElementById('svSub');
+  if (sub) sub.style.display = PREVIEW ? 'none' : '';
+  if (bl) {
+    if (!USER_BRANCH) { bl.classList.add('hidden'); }
+    else { bl.textContent = 'الفرع: ' + USER_BRANCH; bl.classList.remove('hidden'); }
+  }
+  const qbox = document.getElementById('questions');
+  if (qbox && !qbox.children.length) qbox.innerHTML = '<div class="q-type" style="text-align:center;color:var(--muted)">جارٍ تحميل ليدرز الفرع...</div>';
+  await loadBranchLeaders();
+  renderQuestions();
+  fillStatementSubjects();
+  wireBranchSelect();
+  await refreshLeaderSelects();
+}
+
 async function loadBranchLeaders() {
   const branch = getBranchValue();
   BRANCH_LEADERS = [];
@@ -449,13 +453,6 @@ async function loadBranchLeaders() {
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: true });
     BRANCH_LEADERS = (data || []).map(r => r.leader_name);
-  }
-  fillStatementSubjects();
-  // the {{الليدرز}} options follow the same list: rebuild them whenever the branch's leaders change
-  const qbox = document.getElementById('questions');
-  if (QUESTIONS.length && qbox && qbox.children.length) {
-    renderQuestions();
-    restoreDraft();
   }
 }
 
