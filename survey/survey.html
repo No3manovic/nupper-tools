@@ -154,6 +154,52 @@ const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أ�
 let QUESTIONS = [];
 let BRANCHES = [];
 
+
+// ── حفظ مسودة الإجابات في المتصفح ──
+const DRAFT_KEY = 'survey_draft_' + (user || '');
+
+function saveDraft() {
+  try {
+    const data = {};
+    document.querySelectorAll('#questions input, #questions select, #questions textarea').forEach(el => {
+      if (!el.name) return;
+      if (el.type === 'radio') { if (el.checked) data[el.name] = el.value; }
+      else if (el.value) data[el.name] = el.value;
+    });
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+
+function clearDraft() {
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+}
+
+async function restoreDraft() {
+  let data = null;
+  try { const raw = localStorage.getItem(DRAFT_KEY); if (raw) data = JSON.parse(raw); } catch (e) {}
+  if (!data) return;
+  const bq = QUESTIONS.find(q => q.is_branch || q.qtype === 'dropdown');
+  if (bq) {
+    const sel = document.querySelector(`select[name="q_${bq.id}"]`);
+    const v = data[`q_${bq.id}`];
+    if (sel && v) {
+      sel.value = v;
+      await loadBranchLeaders();
+    }
+  }
+  Object.keys(data).forEach(name => {
+    document.querySelectorAll(`[name="${name}"]`).forEach(el => {
+      if (el.type === 'radio') { if (el.value === data[name]) el.checked = true; }
+      else if (el.tagName === 'SELECT') { el.value = data[name]; }
+      else el.value = data[name];
+    });
+  });
+}
+
+const questionsBox = document.getElementById('questions');
+questionsBox.addEventListener('input', saveDraft);
+questionsBox.addEventListener('change', saveDraft);
+
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
 async function init() {
@@ -182,6 +228,7 @@ async function init() {
   wireBranchSelect();
   await refreshLeaderSelects();
   await loadBranchLeaders();
+  await restoreDraft();
   document.getElementById('formWrap').classList.remove('hidden');
 }
 
@@ -374,6 +421,7 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
     else err.textContent = TEXTS.err_generic;
     err.classList.add('show'); return;
   }
+  clearDraft();
   document.getElementById('formWrap').classList.add('hidden');
   document.getElementById('doneState').classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
