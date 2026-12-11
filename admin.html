@@ -350,6 +350,7 @@
           <button class="admin-tab-btn" onclick="switchRpmTab('roles',this)">🎭 Roles</button>
           <button class="admin-tab-btn" onclick="switchRpmTab('permissions',this)">🔐 Permissions</button>
           <button class="admin-tab-btn" onclick="switchRpmTab('notifications',this)">🔔 Notifications</button>
+          <button class="admin-tab-btn" onclick="switchRpmTab('surveys',this)">📋 الاستبيانات</button>
         </div>
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value accent" id="statTotal">—</div></div>
@@ -428,6 +429,63 @@
             <div class="card-header"><div class="card-title">🔐 Role Permissions</div></div>
             <div class="perm-roles" id="permRolesBtns"><div class="loading">Loading roles...</div></div>
             <div id="permContent"><div class="loading">Select a role to view permissions</div></div>
+          </div>
+        </div>
+        <div class="tab-content" id="tab-surveys">
+          <div class="stats-grid">
+            <div class="stat-card"><div class="stat-label">الاستبيانات</div><div class="stat-value accent" id="svStatSurveys">—</div></div>
+            <div class="stat-card"><div class="stat-label">لينكات</div><div class="stat-value blue" id="svStatLinks">—</div></div>
+            <div class="stat-card"><div class="stat-label">إجابات</div><div class="stat-value green" id="svStatAnswers">—</div></div>
+            <div class="stat-card"><div class="stat-label">مفتوح</div><div class="stat-value muted" id="svStatOpen">—</div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
+              <div class="card-title">📋 الاستبيانات</div>
+              <span style="font-size:11px;color:var(--muted)">كل استبيان له أسئلته وليدرزه ولينكاته وإجاباته</span>
+            </div>
+            <div class="search-bar">
+              <input class="search-input" id="svNewTitle" placeholder="اسم الاستبيان الجديد..." autocomplete="off">
+              <button class="btn-edit" onclick="svCreate()" style="background:var(--accent);color:#000;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer">+ استبيان جديد</button>
+            </div>
+            <div style="overflow-x:auto">
+              <table>
+                <thead><tr><th>الاستبيان</th><th>الحالة</th><th>لينكات</th><th>إجابات</th><th>Actions</th></tr></thead>
+                <tbody id="svTable"><tr><td colspan="5" class="loading">Loading...</td></tr></tbody>
+              </table>
+            </div>
+            <div id="svStatus" style="font-size:12px;color:var(--muted);margin-top:10px;display:none"></div>
+          </div>
+
+          <div class="card" id="svLinksCard" style="display:none">
+            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+              <div class="card-title" id="svLinksTitle">🔗 اللينكات</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn-edit" onclick="svCopyAll()">📋 Copy All</button>
+                <button class="btn-edit" onclick="svClosePanels()">✕ قفل</button>
+              </div>
+            </div>
+            <div class="search-bar">
+              <input class="search-input" id="svNewUser" placeholder="يوزر جديد..." autocomplete="off">
+              <button class="btn-edit" onclick="svAddUser()" style="background:var(--accent);color:#000;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer">+ إضافة يوزر</button>
+            </div>
+            <div style="overflow-x:auto">
+              <table>
+                <thead><tr><th>اليوزر</th><th>الحالة</th><th>اللينك</th><th></th></tr></thead>
+                <tbody id="svLinksTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" id="svAnswersCard" style="display:none">
+            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+              <div class="card-title" id="svAnswersTitle">📊 الإجابات</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <select class="filter-select" id="svBranch" onchange="svRenderAnswers()"><option value="">كل الفروع</option></select>
+                <button class="btn-edit" onclick="svClosePanels()">✕ قفل</button>
+              </div>
+            </div>
+            <div id="svAnswersList"><div class="empty-list">لسه مفيش إجابات.</div></div>
           </div>
         </div>
       </div>
@@ -897,6 +955,200 @@ function renderStoresGrid() {
   }).join('');
 }
 
+// ══════════════════════════════════════════════════════════════
+// SURVEYS (الاستبيانات) — same tables survey/admin.html uses
+// ══════════════════════════════════════════════════════════════
+const SV_BASE = 'https://nu-tools.no3man.xyz/survey/?t=';
+let SV_LIST = [], SV_CUR = null, SV_QS = [], SV_ROWS = [], SV_USERS = [], SV_BRANCH = '';
+
+function svMsg(t) { const el = document.getElementById('svStatus'); if (!el) return; el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; }
+function svEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function svLoad() {
+  const { data: surveys, error } = await sb.from('surveys').select('id, title, is_open, sort_order').order('sort_order', { ascending: true });
+  if (error) { document.getElementById('svTable').innerHTML = '<tr><td colspan="5" class="empty">Error</td></tr>'; return; }
+  SV_LIST = surveys || [];
+  const [{ data: users }, { data: resps }] = await Promise.all([
+    sb.from('survey_users').select('survey_id'),
+    sb.from('leader_survey_responses').select('survey_id').eq('is_current', true)
+  ]);
+  const cu = users || [], cr = resps || [];
+  const nLinks = id => cu.filter(r => r.survey_id === id).length;
+  const nAns = id => cr.filter(r => r.survey_id === id).length;
+  document.getElementById('svStatSurveys').textContent = SV_LIST.length;
+  document.getElementById('svStatLinks').textContent = cu.length;
+  document.getElementById('svStatAnswers').textContent = cr.length;
+  document.getElementById('svStatOpen').textContent = SV_LIST.filter(s => s.is_open).length;
+  document.getElementById('svTable').innerHTML = SV_LIST.length ? SV_LIST.map(s => `
+    <tr>
+      <td style="font-weight:600">${svEsc(s.title)}</td>
+      <td><span class="role-badge ${s.is_open ? 'manager' : 'store'}">${s.is_open ? 'مفتوح' : 'مقفول'}</span></td>
+      <td style="color:var(--muted)">${nLinks(s.id)}</td>
+      <td style="color:var(--muted)">${nAns(s.id)}</td>
+      <td><div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn-edit" onclick="svToggle('${s.id}', ${s.is_open ? 'false' : 'true'})">${s.is_open ? '🔒 اقفل' : '🔓 افتح'}</button>
+        <button class="btn-edit" onclick="svLinks('${s.id}')">🔗 اللينكات</button>
+        <button class="btn-edit" onclick="svAnswers('${s.id}')">📊 الإجابات</button>
+        <a class="btn-edit" href="survey/admin.html" target="_blank" style="text-decoration:none">⚙️ تعديل كامل</a>
+      </div></td>
+    </tr>`).join('') : '<tr><td colspan="5" class="empty">لسه مفيش استبيانات</td></tr>';
+}
+
+async function svCreate() {
+  const inp = document.getElementById('svNewTitle');
+  const title = (inp.value || '').trim();
+  if (!title) { svMsg('اكتب اسم الاستبيان الأول.'); return; }
+  const max = SV_LIST.reduce((m, s) => Math.max(m, s.sort_order || 0), 0);
+  const { data, error } = await sb.from('surveys').insert([{ title, is_open: false, sort_order: max + 1 }]).select('id');
+  if (error) { svMsg('مقدرتش أضيف الاستبيان، جرّب تاني.'); return; }
+  await sb.from('survey_settings').insert([{ survey_id: data[0].id, is_open: false, texts: {} }]);
+  inp.value = '';
+  svMsg('اتضاف "' + title + '". كمّل أسئلته وليدرزه من ⚙️ تعديل كامل.');
+  await svLoad();
+}
+
+async function svToggle(id, open) {
+  const s = SV_LIST.find(x => x.id === id);
+  if (!s) return;
+  if (open && !confirm('تفتح "' + s.title + '"؟ اللينكات هتشتغل على طول.')) return;
+  await sb.from('surveys').update({ is_open: open }).eq('id', id);
+  await sb.from('survey_settings').update({ is_open: open }).eq('survey_id', id);
+  svMsg(open ? 'الاستبيان مفتوح.' : 'الاستبيان مقفول.');
+  await svLoad();
+}
+
+function svClosePanels() {
+  document.getElementById('svLinksCard').style.display = 'none';
+  document.getElementById('svAnswersCard').style.display = 'none';
+  SV_CUR = null;
+}
+
+async function svLinks(id) {
+  const s = SV_LIST.find(x => x.id === id); if (!s) return;
+  SV_CUR = s;
+  document.getElementById('svAnswersCard').style.display = 'none';
+  document.getElementById('svLinksCard').style.display = '';
+  document.getElementById('svLinksTitle').textContent = '🔗 لينكات: ' + s.title;
+  const [{ data: users }, { data: resps }] = await Promise.all([
+    sb.from('survey_users').select('id, username, token, created_at').eq('survey_id', id).order('created_at', { ascending: true }),
+    sb.from('leader_survey_responses').select('username, is_current').eq('survey_id', id).eq('is_current', true)
+  ]);
+  SV_USERS = users || [];
+  const sent = new Set((resps || []).map(r => (r.username || '').toLowerCase()));
+  document.getElementById('svLinksTable').innerHTML = SV_USERS.length ? SV_USERS.map(u => {
+    const link = SV_BASE + u.token;
+    const done = sent.has((u.username || '').toLowerCase());
+    return `<tr>
+      <td style="font-weight:600">${svEsc(u.username)}</td>
+      <td><span class="role-badge ${done ? 'manager' : 'store'}">${done ? 'أرسل' : 'لم يبدأ'}</span></td>
+      <td><input class="search-input" readonly value="${svEsc(link)}" onclick="this.select()" style="min-width:320px;font-size:11px"></td>
+      <td><button class="btn-edit" onclick="svCopy('${svEsc(link)}')">📋</button></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="4" class="empty">مفيش يوزرز في الاستبيان ده</td></tr>';
+}
+
+async function svAddUser() {
+  if (!SV_CUR) return;
+  const inp = document.getElementById('svNewUser');
+  const name = (inp.value || '').trim();
+  if (!name) { svMsg('اكتب اسم اليوزر.'); return; }
+  const { error } = await sb.from('survey_users').insert([{ username: name, survey_id: SV_CUR.id }]);
+  if (error) { svMsg('مقدرتش أضيف اليوزر (يمكن موجود قبل كده).'); return; }
+  inp.value = '';
+  svMsg('اتضاف "' + name + '".');
+  await svLinks(SV_CUR.id);
+  await svLoad();
+}
+
+function svCopy(text) {
+  navigator.clipboard.writeText(text).then(() => svMsg('اتنسخ اللينك.'), () => svMsg('مقدرتش أنسخ، اختار اللينك بإيدك.'));
+}
+
+function svCopyAll() {
+  if (!SV_USERS.length) return;
+  const txt = SV_USERS.map(u => u.username + '\t' + SV_BASE + u.token).join('\n');
+  navigator.clipboard.writeText(txt).then(() => svMsg('اتنسخ ' + SV_USERS.length + ' لينك.'), () => svMsg('مقدرتش أنسخ.'));
+}
+
+async function svAnswers(id) {
+  const s = SV_LIST.find(x => x.id === id); if (!s) return;
+  SV_CUR = s;
+  document.getElementById('svLinksCard').style.display = 'none';
+  document.getElementById('svAnswersCard').style.display = '';
+  document.getElementById('svAnswersTitle').textContent = '📊 إجابات: ' + s.title;
+  const [{ data: qs }, { data: rs }] = await Promise.all([
+    sb.from('survey_questions').select('id, question_text, qtype, options, is_branch, sort_order').eq('survey_id', id).order('sort_order', { ascending: true }),
+    sb.from('leader_survey_responses').select('id, username, answers, created_at, ip, is_current').eq('survey_id', id).order('created_at', { ascending: false })
+  ]);
+  SV_QS = qs || [];
+  SV_ROWS = rs || [];
+  SV_BRANCH = '';
+  svRenderAnswers();
+}
+
+function svRenderAnswers() {
+  const list = SV_ROWS;
+  const branchQ = SV_QS.find(q => q.is_branch || q.qtype === 'dropdown');
+  const branchOf = r => (branchQ && r.answers ? r.answers[branchQ.id] : '') || '';
+  const sel = document.getElementById('svBranch');
+  const branches = Array.from(new Set(list.map(branchOf).filter(Boolean))).sort();
+  const keep = SV_BRANCH;
+  sel.innerHTML = '<option value="">كل الفروع</option>' + branches.map(b => '<option value="' + svEsc(b) + '">' + svEsc(b) + '</option>').join('');
+  sel.value = branches.indexOf(keep) >= 0 ? keep : '';
+  SV_BRANCH = sel.value;
+  const shown = list.filter(r => !SV_BRANCH || branchOf(r) === SV_BRANCH);
+  const box = document.getElementById('svAnswersList');
+  if (!shown.length) { box.innerHTML = '<div class="empty-list">' + (list.length ? 'مفيش إجابات للفرع ده.' : 'لسه مفيش إجابات وصلت.') + '</div>'; return; }
+  box.innerHTML = '';
+  shown.forEach(r => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:8px;background:var(--surface2)';
+    const head = document.createElement('div');
+    head.style.cssText = 'display:flex;justify-content:space-between;gap:10px;cursor:pointer;flex-wrap:wrap';
+    const who = document.createElement('div');
+    who.style.fontWeight = '600';
+    who.textContent = (r.username || '—') + (branchOf(r) ? ' • ' + branchOf(r) : '') + (r.is_current === false ? ' • نسخة سابقة' : '');
+    const date = document.createElement('div');
+    date.style.cssText = 'font-size:11px;color:var(--muted)';
+    date.textContent = (r.created_at ? new Date(r.created_at).toLocaleString('ar-EG') : '') + (r.ip ? ' • IP ' + r.ip : '');
+    head.append(who, date);
+    const body = document.createElement('div');
+    body.style.cssText = 'display:none;margin-top:10px;font-size:13px;line-height:1.9';
+    SV_QS.forEach(q => {
+      const v = r.answers ? r.answers[q.id] : undefined;
+      if (v === undefined || v === null || v === '') return;
+      const row = document.createElement('div');
+      row.style.marginBottom = '8px';
+      const b = document.createElement('b');
+      b.textContent = q.question_text;
+      row.appendChild(b);
+      if (v && typeof v === 'object') {
+        const stmts = Array.isArray(q.options) ? q.options : [];
+        const keys = Object.keys(v);
+        const flat = keys.length && typeof v[keys[0]] === 'string';
+        if (flat) {
+          row.appendChild(document.createTextNode(' — ' + keys.map(nm => nm + ': ' + v[nm]).join(' • ')));
+        } else {
+          stmts.forEach((st, si) => {
+            const per = v[String(si)];
+            if (!per || typeof per !== 'object') return;
+            const line = document.createElement('div');
+            line.style.color = 'var(--muted)';
+            line.textContent = (si + 1) + '. ' + st + ' — ' + Object.keys(per).map(nm => nm + ': ' + per[nm]).join(' • ');
+            row.appendChild(line);
+          });
+        }
+      } else {
+        row.appendChild(document.createTextNode(' — ' + v));
+      }
+      body.appendChild(row);
+    });
+    head.onclick = () => { body.style.display = body.style.display === 'none' ? '' : 'none'; };
+    wrap.append(head, body);
+    box.appendChild(wrap);
+  });
+}
+
 function switchRpmTab(name,btn) {
   document.querySelectorAll('#section-rpm .tab-content').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.admin-tab-btn').forEach(b=>b.classList.remove('active'));
@@ -905,6 +1157,7 @@ function switchRpmTab(name,btn) {
   if (name==='stores') renderStoresGrid();
   if (name==='roles') renderRolesGrid();
   if (name==='permissions') loadRolesForPermissions();
+  if (name==='surveys') svLoad();
 }
 
 
