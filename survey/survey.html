@@ -66,11 +66,6 @@
   <h1 id="svTitle">استبيان رأي الفريق في الليدرز</h1>
   <p class="sub" id="svSub">فرع أبو قرقاص &bull; ديسمبر 2026</p>
 
-  <div class="who">
-    <span><span id="svWhoLabel">بتقيّم بصفتك:</span> <b id="whoName">—</b></span>
-    <button id="btnExit" type="button">خروج</button>
-  </div>
-
   <div id="loadingState" class="card empty">
     <p id="svLoading">جارٍ تحميل الأسئلة...</p>
   </div>
@@ -107,8 +102,10 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const user = sessionStorage.getItem('survey_user');
 if (!user) { window.location.href = 'index.html'; }
-document.getElementById('whoName').textContent = user;
-document.getElementById('btnExit').onclick = () => {
+const whoEl = document.getElementById('whoName');
+if (whoEl) whoEl.textContent = user;
+const exitEl = document.getElementById('btnExit');
+if (exitEl) exitEl.onclick = () => {
   sessionStorage.removeItem('survey_user');
   window.location.href = 'index.html';
 };
