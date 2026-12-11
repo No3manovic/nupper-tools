@@ -112,6 +112,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const TOKEN = new URLSearchParams(location.search).get('t') || sessionStorage.getItem('survey_token');
 if (new URLSearchParams(location.search).get('t')) sessionStorage.setItem('survey_token', new URLSearchParams(location.search).get('t'));
 let user = sessionStorage.getItem('survey_user');
+let SURVEY_ID = sessionStorage.getItem('survey_id');
 if (!TOKEN) { window.location.href = 'index.html'; }
 const whoEl = document.getElementById('whoName');
 if (whoEl) whoEl.textContent = user;
@@ -196,7 +197,7 @@ function renderBlocks(host, blocks) {
 
 async function loadBlocks() {
   const { data } = await sb.from('survey_blocks').select('id, text, size, color, align, bold, visible, sort_order')
-    .eq('page', 'survey').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+    .eq('page', 'survey').eq('survey_id', SURVEY_ID).order('sort_order', { ascending: true }).order('created_at', { ascending: true });
   const host = document.getElementById('blocksHost');
   const def = document.getElementById('defaultHead');
   const has = renderBlocks(host, data);
@@ -257,7 +258,8 @@ function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&
 
 async function init() {
   const { data: sess } = await sb.rpc('survey_session', { p_token: TOKEN });
-  const { data: st } = await sb.from('survey_settings').select('is_open, texts').eq('id', 1).maybeSingle();
+  if (sess && sess.survey_id) { SURVEY_ID = sess.survey_id; sessionStorage.setItem('survey_id', SURVEY_ID); }
+  const { data: st } = await sb.from('survey_settings').select('is_open, texts').eq('survey_id', SURVEY_ID).limit(1).maybeSingle();
   applyTexts(st ? st.texts : null);
   await loadBlocks();
   document.getElementById('loadingState').classList.add('hidden');
@@ -280,6 +282,7 @@ async function init() {
   // حمّل الأسئلة بالترتيب اللي في الداشبورد
   const { data, error } = await sb.from('survey_questions')
     .select('id, question_text, qtype, options, required, sort_order, is_branch')
+    .eq('survey_id', SURVEY_ID)
     .order('sort_order', { ascending: true })
     .order('created_at', { ascending: true });
   document.getElementById('loadingState').classList.add('hidden');
@@ -367,6 +370,7 @@ async function loadBranchLeaders() {
   BRANCH_LEADERS = [];
   if (branch) {
     const { data } = await sb.from('survey_leaders').select('leader_name')
+      .eq('survey_id', SURVEY_ID)
       .eq('branch', branch)
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: true });
@@ -403,7 +407,7 @@ async function refreshLeaderSelects() {
       if (hint) hint.textContent = 'اختار الفرع الأول عشان يظهر ليدرز الفرع.';
       continue;
     }
-    const { data } = await sb.from('survey_leaders').select('leader_name').eq('branch', branch).order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+    const { data } = await sb.from('survey_leaders').select('leader_name').eq('survey_id', SURVEY_ID).eq('branch', branch).order('sort_order', { ascending: true }).order('created_at', { ascending: true });
     const leaders = (data || []).map(r => r.leader_name);
     if (!leaders.length) {
       sel.innerHTML = '<option value="">مفيش ليدرز متسجلين للفرع ده</option>';
