@@ -503,8 +503,8 @@
         <tfoot>
           <tr>
             <td style="${acqTotCell}text-align:left;padding-left:14px;font-size:21px">Total (${acqRows.length} stores)</td>
-            <td style="${acqTotCell}">${acqSumT}</td>
-            <td style="${acqTotCell}">${acqSumS}</td>
+            <td style="${acqTotCell}">${acqSumT.toLocaleString('en-US')}</td>
+            <td style="${acqTotCell}">${acqSumS.toLocaleString('en-US')}</td>
             <td style="${acqTotCell}"><span style="display:inline-block;min-width:76px;padding:5px 8px;border-radius:6px;font:700 21px Arial,sans-serif;${acqPctBg ? 'background:' + acqPctBg + ';color:' + acqPctFg + ';' : ''}">${acqSumPct === null ? '—' : acqSumPct.toFixed(0) + '%'}</span></td>
           </tr>
         </tfoot>
