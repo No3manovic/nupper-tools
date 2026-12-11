@@ -1029,7 +1029,7 @@ function svOwner() { return !!(currentUser && currentUser.email && currentUser.e
 function svGate() {
   var btns = document.querySelectorAll('.admin-tab-btn'), mine = null;
   for (var i = 0; i < btns.length; i++) { var oc = btns[i].getAttribute('onclick') || ''; if (oc.indexOf("'surveys'") > -1) mine = btns[i]; }
-  if (mine && !svOwner()) mine.style.display = 'none';
+  if (mine) mine.style.display = '';
 }
 function svMsg(t) {
   ['svStatus', 'svStatusList'].forEach(id => {
@@ -1428,7 +1428,7 @@ function switchRpmTab(name,btn) {
   if (name==='stores') renderStoresGrid();
   if (name==='roles') renderRolesGrid();
   if (name==='permissions') loadRolesForPermissions();
-  if (name==='surveys') { if (!svOwner()) { svMsg('الاستبيانات متاحة لحساب المالك بس.'); return; } location.href = 'survey/dash.html'; return; }
+  if (name==='surveys') { location.href = 'survey/dash.html'; return; }
 }
 
 
