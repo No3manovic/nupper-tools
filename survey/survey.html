@@ -91,6 +91,12 @@
     <button class="btn-submit" id="btnSubmit" type="submit">إرسال الإجابات</button>
   </form>
 
+  <div id="alreadyState" class="card empty hidden">
+    <div class="empty-icon">✅</div>
+    <h2 id="svAlreadyTitle">انت بعتت إجابتك خلاص</h2>
+    <p id="svAlreadyBody">الاستبيان بيتسلّم مرة واحدة بس لكل يوزر. لو محتاج تعدّل، كلّم مدير الفرع.</p>
+  </div>
+
   <div id="doneState" class="card empty hidden">
     <div class="empty-icon">✅</div>
     <h2 id="svDoneTitle">وصلت إجابتك، شكرًا</h2>
@@ -103,8 +109,10 @@ const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const user = sessionStorage.getItem('survey_user');
-if (!user) { window.location.href = 'index.html'; }
+const TOKEN = new URLSearchParams(location.search).get('t') || sessionStorage.getItem('survey_token');
+if (new URLSearchParams(location.search).get('t')) sessionStorage.setItem('survey_token', new URLSearchParams(location.search).get('t'));
+let user = sessionStorage.getItem('survey_user');
+if (!TOKEN) { window.location.href = 'index.html'; }
 const whoEl = document.getElementById('whoName');
 if (whoEl) whoEl.textContent = user;
 const exitEl = document.getElementById('btnExit');
@@ -114,6 +122,10 @@ if (exitEl) exitEl.onclick = () => {
 };
 
 const DEFAULT_TEXTS = {
+  already_title: 'انت بعتت إجابتك خلاص',
+  already_body: 'الاستبيان بيتسلّم مرة واحدة بس لكل يوزر. لو محتاج تعدّل، كلّم مدير الفرع.',
+  err_bad_token: 'اللينك ده مش صحيح. افتح اللينك اللي اتبعتلك أو كلّم مدير الفرع.',
+  err_already: 'انت بعتت إجابتك خلاص باللينك ده.',
   title: 'استبيان رأي الفريق في الليدرز',
   subtitle: 'فرع أبو قرقاص • ديسمبر 2026',
   who_label: 'بتقيّم بصفتك:',
@@ -150,6 +162,8 @@ function applyTexts(raw) {
   set('svEmptyBody', t.empty_body);
   set('svDoneTitle', t.done_title);
   set('svDoneBody', t.done_body);
+  set('svAlreadyTitle', t.already_title);
+  set('svAlreadyBody', t.already_body);
   if (t.title) document.title = t.title + ' | NU Tools';
 }
 
@@ -242,12 +256,24 @@ questionsBox.addEventListener('change', saveDraft);
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
 async function init() {
-  // لو الاستبيان مقفول، اعرض رسالة القفل
+  const { data: sess } = await sb.rpc('survey_session', { p_token: TOKEN });
   const { data: st } = await sb.from('survey_settings').select('is_open, texts').eq('id', 1).maybeSingle();
   applyTexts(st ? st.texts : null);
   await loadBlocks();
-  if (st?.is_open !== true) {
-    document.getElementById('loadingState').classList.add('hidden');
+  document.getElementById('loadingState').classList.add('hidden');
+  if (!sess || sess.ok !== true) {
+    const err = document.getElementById('submitErr');
+    document.getElementById('closedState').querySelector('h2').textContent = TEXTS.already_title;
+    document.getElementById('closedState').classList.remove('hidden');
+    return;
+  }
+  user = sess.username;
+  sessionStorage.setItem('survey_user', user);
+  if (sess.submitted) {
+    document.getElementById('alreadyState').classList.remove('hidden');
+    return;
+  }
+  if (sess.is_open !== true) {
     document.getElementById('closedState').classList.remove('hidden');
     return;
   }
@@ -450,12 +476,14 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
   err.classList.remove('show');
   const btn = document.getElementById('btnSubmit');
   btn.disabled = true; btn.textContent = 'جارٍ الإرسال...';
-  const { data: res, error } = await sb.rpc('submit_survey', { p_username: user, p_answers: answers });
+  const { data: res, error } = await sb.rpc('submit_survey', { p_token: TOKEN, p_answers: answers });
   btn.disabled = false; btn.textContent = 'إرسال الإجابات';
   if (error) { err.textContent = TEXTS.err_generic; err.classList.add('show'); return; }
   if (res && res.ok === false) {
     if (res.error === 'missing') err.textContent = TEXTS.err_missing_prefix + (res.questions || []).join('، ');
     else if (res.error === 'closed') err.textContent = TEXTS.err_closed;
+    else if (res.error === 'already_submitted') err.textContent = TEXTS.err_already;
+    else if (res.error === 'bad_token') err.textContent = TEXTS.err_bad_token;
     else if (res.error === 'unknown_user') err.textContent = TEXTS.err_unknown_user;
     else if (res.error === 'no_user') err.textContent = 'اكتب الاليوزر الأول.';
     else err.textContent = TEXTS.err_generic;
