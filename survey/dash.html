@@ -6,6 +6,7 @@
   <title>أدمن سيرفي | NU Tools</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../auth.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -105,14 +106,14 @@
   <p class="sub">فرع أبو قرقاص &bull; إدارة اليوزرات والأسئلة والليدرز والإجابات</p>
 
   <!-- ═══ الدخول بحساب أدمن NU Tools ═══ -->
-  <div id="screen-login">
+  <div id="screen-login" class="hidden">
     <div class="card">
-      <div class="card-title">دخول الأدمن — بنفس حساب NU Tools</div>
-      <div style="display:grid;gap:12px">
-        <div><label>الإيميل</label><input type="email" id="adminEmail" placeholder="no3manovic@gmail.com" autocomplete="username" /></div>
-        <div><label>الباسوورد</label><input type="password" id="adminPass" placeholder="باسوورد حساب الأدمن" autocomplete="current-password" /></div>
+      <div class="card-title">محتاج تدخل من الأدمن الرئيسي</div>
+      <div id="loginWho" style="font-size:13px;color:var(--muted);line-height:1.9"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <a class="btn" href="../admin.html" style="text-decoration:none;display:inline-block">افتح الأدمن الرئيسي</a>
+        <button class="btn" id="btnSwitch" type="button">تسجيل خروج وحساب تاني</button>
       </div>
-      <button class="btn" id="btnLogin">دخول</button>
       <div class="msg err" id="loginErr"></div>
     </div>
   </div>
@@ -352,9 +353,9 @@ async function enterDash(user) {
   const bv = document.getElementById('buildVer');
   if (bv) bv.textContent = 'v1455 · ' + ((user && user.email) || '—');
   if ((user.email || '').toLowerCase() !== MANAGER_EMAIL) {
-    await sb.auth.signOut();
-    loginErr.textContent = 'الصفحة دي لمدير الفرع بس.';
-    loginErr.classList.add('show');
+    const who = document.getElementById('loginWho');
+    if (who) who.textContent = 'أنت داخل بحساب ' + (user.email || '—') + '، والداشبورد دي لحساب ' + MANAGER_EMAIL + '. ادخل من الأدمن الرئيسي بالحساب الصح وهتلاقي تاب الاستبيانات.';
+    show(loginScreen);
     return;
   }
   document.getElementById('homeWho').textContent = user.email;
@@ -362,18 +363,9 @@ async function enterDash(user) {
   show(surveysScreen);
 }
 
-// دخول
-document.getElementById('btnLogin').onclick = async () => {
-  const email = document.getElementById('adminEmail').value.trim();
-  const pass = document.getElementById('adminPass').value;
-  const btn = document.getElementById('btnLogin');
-  if (!email || !pass) { loginErr.textContent = 'اكتب الإيميل والباسوورد.'; loginErr.classList.add('show'); return; }
-  btn.disabled = true; btn.textContent = 'جارٍ الدخول...';
-  loginErr.classList.remove('show');
-  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
-  btn.disabled = false; btn.textContent = 'دخول';
-  if (error || !data.user) { loginErr.textContent = 'الإيميل أو الباسوورد غلط.'; loginErr.classList.add('show'); return; }
-  await enterDash(data.user);
+document.getElementById('btnSwitch').onclick = async () => {
+  await sb.auth.signOut();
+  location.replace('../admin.html');
 };
 
 document.getElementById('btnLogout2').onclick = async () => {
@@ -382,15 +374,15 @@ document.getElementById('btnLogout2').onclick = async () => {
 };
 document.getElementById('btnLogout').onclick = async () => {
   await sb.auth.signOut();
-  document.getElementById('adminEmail').value = '';
-  document.getElementById('adminPass').value = '';
-  show(loginScreen);
+  location.replace('../admin.html');
 };
 
-// لو مسجل دخول أصلًا
+// نفس جلسة الأدمن الرئيسي — مفيش تسجيل دخول تاني هنا
 (async () => {
-  const { data: { session } } = await sb.auth.getSession();
-  if (session?.user) await enterDash(session.user);
+  let session = null;
+  try { const r = await sb.auth.getSession(); session = r.data && r.data.session; } catch (e) {}
+  if (!session || !session.user) { location.replace('../admin.html'); return; }
+  await enterDash(session.user);
 })();
 
 // ── حالة الاستبيان (فتح/قفل) ──
