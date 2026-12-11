@@ -336,6 +336,7 @@ async function init() {
       sel.onchange = function () { USER_BRANCH = sel.value; refreshLeaderSelects(); loadBranchLeaders(); };
     }
   }
+  await loadBranchLeaders();
   renderQuestions();
   wireBranchSelect();
   if (!PREVIEW && !USER_BRANCH) {
@@ -352,9 +353,26 @@ async function init() {
   document.getElementById('formWrap').classList.remove('hidden');
 }
 
+const LEADER_TOKEN = /\{\{\s*(الليدرز|leaders)\s*\}\}/i;
+let SKIP_REQUIRED = {};
+
+function expandOptions(q) {
+  const raw = Array.isArray(q.options) ? q.options : [];
+  const out = [];
+  let usedToken = false;
+  raw.forEach(function (o) {
+    if (LEADER_TOKEN.test(String(o))) {
+      usedToken = true;
+      BRANCH_LEADERS.forEach(function (n) { out.push(n); });
+    } else if (String(o).trim()) { out.push(o); }
+  });
+  return { opts: out, usedToken: usedToken };
+}
+
 function renderQuestions() {
   const wrap = document.getElementById('questions');
   wrap.innerHTML = '';
+  SKIP_REQUIRED = {};
   QUESTIONS.forEach((q, i) => {
     if (q.is_branch) return;
     const card = document.createElement('div');
@@ -365,10 +383,17 @@ function renderQuestions() {
     } else if (q.qtype === 'boolean') {
       inputHtml = ['صح', 'غلط'].map(v =>
         `<label class="opt"><input type="radio" name="q_${q.id}" value="${v}" /> ${v}</label>`).join('');
-    } else if (q.qtype === 'dropdown') {
-      const opts = q.is_branch ? BRANCHES : (Array.isArray(q.options) ? q.options : []);
-      inputHtml = `<select name="q_${q.id}"><option value="">اختار...</option>` +
-        opts.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('') + `</select>`;
+    } else if (q.qtype === 'dropdown' || q.qtype === 'choice') {
+      const ex = q.is_branch ? { opts: BRANCHES, usedToken: false } : expandOptions(q);
+      if (ex.usedToken && !ex.opts.length) {
+        SKIP_REQUIRED[q.id] = true;
+        inputHtml = `<div class="q-type" style="color:var(--muted)">مفيش ليدرز متسجلين لفرعك دلوقتي، فالسؤال ده مش هيظهر. كمّل عادي.</div>`;
+      } else if (q.qtype === 'choice') {
+        inputHtml = ex.opts.map((v, vi) => `<label class="opt"><input type="radio" name="q_${q.id}" value="${esc(v)}" /> ${esc(v)}</label>`).join('');
+      } else {
+        inputHtml = `<select name="q_${q.id}"><option value="">اختار...</option>` +
+          ex.opts.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('') + `</select>`;
+      }
     } else if (q.qtype === 'statement') {
       const stmts = Array.isArray(q.options) ? q.options : [];
       if (stmts.length) {
@@ -482,8 +507,11 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
     if (q.qtype === 'text') {
       const ta = document.querySelector(`textarea[name="q_${q.id}"]`);
       val = ta ? ta.value.trim() : '';
-    } else if (q.qtype === 'dropdown' || q.qtype === 'leader' || q.qtype === 'leader_choice') {
+    } else if (q.qtype === 'dropdown' || q.qtype === 'choice' || q.qtype === 'leader' || q.qtype === 'leader_choice') {
+      if (SKIP_REQUIRED[q.id]) return;
       const sel = document.querySelector(`select[name="q_${q.id}"]`);
+      const radios = document.querySelectorAll(`input[name="q_${q.id}"]:checked`);
+      if (!sel && radios.length) { val = radios[0].value; }
       val = (sel && !sel.disabled) ? sel.value : '';
       if ((q.qtype === 'leader' || q.qtype === 'leader_choice') && sel && sel.disabled && sel.dataset.noleader === '1') noLeaders = true;
     } else if (q.qtype === 'statement') {
