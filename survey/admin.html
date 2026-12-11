@@ -191,6 +191,11 @@
         <div><label>رسالة الخطأ العامة</label><input type="text" id="tx_err_generic" /></div>
       </div>
 
+      <div class="card-title" style="margin-top:18px">رابط اللينكات</div>
+      <div style="display:grid;gap:10px">
+        <div><label>أساس لينك كل يوزر (بيتضاف بعده التوكن)</label><input type="text" id="tx_link_base" dir="ltr" style="text-align:left" /></div>
+      </div>
+
       <div class="card-title" style="margin-top:18px">نصوص صفحة الدخول</div>
       <div style="display:grid;gap:10px">
         <div><label>اسم البراند فوق العنوان</label><input type="text" id="tx_login_brand" /></div>
@@ -788,7 +793,8 @@ const TX_DEFAULTS = {
   login_err_empty: 'اكتب اليوزر الأول',
   login_err_conn: 'حصلت مشكلة في الاتصال، جرّب تاني.',
   login_err_unknown: 'اليوزر ده مش مسجل في الاستبيان، تواصل مع مدير الفرع.',
-  login_closed: 'الاستبيان مقفول حاليًا، وهيتفتح قريب. تابع مع مدير الفرع.'
+  login_closed: 'الاستبيان مقفول حاليًا، وهيتفتح قريب. تابع مع مدير الفرع.',
+  link_base: 'https://nu-tools.no3man.xyz/survey/?t='
 };
 const TX_KEYS = Object.keys(TX_DEFAULTS);
 const txErr = document.getElementById('txErr');
@@ -965,7 +971,12 @@ document.getElementById('btnAddBlock').onclick = async () => {
 
 
 // ── لينكات اليوزرات ──
-const LINK_BASE = 'https://nupper-tools.vercel.app/survey/?t=';
+const LINK_BASE_DEFAULT = 'https://nu-tools.no3man.xyz/survey/?t=';
+function linkBase() {
+  const el = document.getElementById('tx_link_base');
+  const v = el && el.value ? el.value.trim() : '';
+  return v || LINK_BASE_DEFAULT;
+}
 const linkList = document.getElementById('linkList');
 const linkErr = document.getElementById('linkErr');
 const linkOk = document.getElementById('linkOk');
@@ -1020,7 +1031,7 @@ function renderLinks() {
     head.append(who, when);
     box.appendChild(head);
 
-    const link = LINK_BASE + (row.token || '');
+    const link = linkBase() + (row.token || '');
     const inp = document.createElement('input');
     inp.type = 'text';
     inp.readOnly = true;
@@ -1066,7 +1077,7 @@ function renderLinks() {
 
 document.getElementById('btnRefreshLinks').onclick = loadLinks;
 document.getElementById('btnCopyAllLinks').onclick = async () => {
-  const text = LINK_ROWS.map(r => r.username + ': ' + LINK_BASE + (r.token || '')).join('\n');
+  const text = LINK_ROWS.map(r => r.username + ': ' + linkBase() + (r.token || '')).join('\n');
   try { await navigator.clipboard.writeText(text); flash(linkOk, 'اتنسخوا كل اللينكات (' + LINK_ROWS.length + ').'); }
   catch (e) { flash(linkErr, 'المتصفح منع النسخ — افتح اللينك وانسخه يدوي.'); }
 };
