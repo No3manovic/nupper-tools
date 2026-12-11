@@ -62,6 +62,10 @@
 </head>
 <body>
 <div class="page">
+  <div id="confNotice" style="border:1px solid rgba(247,195,79,0.35);background:rgba(247,195,79,0.07);border-radius:14px;padding:14px 16px;margin-bottom:16px;line-height:1.9;font-size:13px;color:#f0f0f5">
+    <b id="cnTitle" style="color:#f7c34f;display:block;margin-bottom:6px">سري، مش مجهول</b>
+    <span id="cnBody">إجابتك مربوطة باللينك الشخصي بتاعك، فمش مجهولة. اللي يشوفها مدير الفرع بس. الليدرز هيوصلهم ملخص عام بالنقاط المشتركة من غير أسماء. النظام بيسجّل وقت الإرسال وIP الجهاز. ومفيش أي إجراء ضد حد بسبب رأيه.</span>
+  </div>
   <div id="blocksHost"></div>
   <div id="defaultHead">
     <div class="brand">NU TOOLS</div>
@@ -123,6 +127,8 @@ if (exitEl) exitEl.onclick = () => {
 };
 
 const DEFAULT_TEXTS = {
+  notice_title: 'سري، مش مجهول',
+  notice_body: 'إجابتك مربوطة باللينك الشخصي بتاعك، فمش مجهولة. اللي يشوفها مدير الفرع بس. الليدرز هيوصلهم ملخص عام بالنقاط المشتركة من غير أسماء. النظام بيسجّل وقت الإرسال وIP الجهاز. ومفيش أي إجراء ضد حد بسبب رأيه.',
   already_title: 'انت بعتت إجابتك خلاص',
   already_body: 'الاستبيان بيتسلّم مرة واحدة بس لكل يوزر. لو محتاج تعدّل، كلّم مدير الفرع.',
   err_bad_token: 'اللينك ده مش صحيح. افتح اللينك اللي اتبعتلك أو كلّم مدير الفرع.',
@@ -151,6 +157,8 @@ function applyTexts(raw) {
   const t = Object.assign({}, DEFAULT_TEXTS, raw || {});
   TEXTS = t;
   const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
+  set('cnTitle', t.notice_title);
+  set('cnBody', t.notice_body);
   set('svTitle', t.title);
   set('svSub', t.subtitle);
   set('svWhoLabel', t.who_label);
