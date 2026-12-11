@@ -1015,11 +1015,13 @@ async function svCreate() {
 
 async function svToggle(id, open) {
   const s = SV_LIST.find(x => x.id === id);
-  if (!s) return;
+  if (!s) { svMsg('الاستبيان مش موجود، حدّث الصفحة.'); return; }
   if (open && !confirm('تفتح "' + s.title + '"؟ اللينكات هتشتغل على طول.')) return;
-  await sb.from('surveys').update({ is_open: open }).eq('id', id);
-  await sb.from('survey_settings').update({ is_open: open }).eq('survey_id', id);
-  svMsg(open ? 'الاستبيان مفتوح.' : 'الاستبيان مقفول.');
+  svMsg('جارٍ الحفظ...');
+  const { data, error } = await sb.rpc('survey_set_open', { p_survey_id: id, p_open: open });
+  if (error) { svMsg('مقدرتش أحفظ: ' + (error.message || 'خطأ')); return; }
+  if (!data || data.ok !== true) { svMsg('مقدرتش أحفظ: ' + ((data && data.error) || 'خطأ')); return; }
+  svMsg(open ? 'الاستبيان مفتوح واللينكات شغالة.' : 'الاستبيان مقفول.');
   await svLoad();
 }
 
