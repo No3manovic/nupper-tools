@@ -181,21 +181,21 @@
     </div>
 
     <div class="card">
+      <div class="card-title">الفروع</div>
+      <div class="add-row">
+        <input type="text" id="newBranch" placeholder="اكتب اسم فرع جديد" autocomplete="off" />
+        <button class="btn" id="btnAddBranch" type="button">إضافة</button>
+      </div>
+      <div class="msg err" id="branchErr"></div>
+      <div class="msg ok" id="branchOk"></div>
+      <div class="user-list" id="branchList"></div>
+    </div>
+
+    <div class="card">
       <div class="card-title">ليدرز الفروع</div>
       <div style="display:grid;gap:12px">
         <div><label>الفرع</label>
-          <select id="leaderBranch">
-            <option>El Fayoum</option>
-            <option>Bany Sweif</option>
-            <option>Senores</option>
-            <option>ElShawashna</option>
-            <option>Bany Sweef Nasser</option>
-            <option>Bany Sweef Sharq</option>
-            <option>Beny Sweif Kornesh</option>
-            <option>El Fayoum Atsa</option>
-            <option>El-Menya</option>
-            <option>Abo Qurqas</option>
-          </select>
+          <select id="leaderBranch"></select>
         </div>
         <div><label>اسم الليدر</label><input type="text" id="leaderName" placeholder="اكتب اسم الليدر..." autocomplete="off" /></div>
       </div>
@@ -309,7 +309,7 @@ async function loadUsers() {
     const row = document.createElement('div');
     row.className = 'user-row';
     const d = u.created_at ? new Date(u.created_at).toLocaleDateString('ar-EG') : '';
-    row.innerHTML = `<span>${u.username}</span><span class="date">${d}</span>`;
+    row.innerHTML = `<span>${esc(u.username)}</span><span class="date">${d}</span>`;
     const del = document.createElement('button');
     del.className = 'btn-danger'; del.type = 'button'; del.textContent = 'مسح';
     del.onclick = async () => {
@@ -465,7 +465,54 @@ tabBtnSettings.onclick = () => showTab('settings');
 tabBtnAnswers.onclick = () => showTab('answers');
 
 // ── ليدرز الفروع ──
-const BRANCHES = ['El Fayoum', 'Bany Sweif', 'Senores', 'ElShawashna', 'Bany Sweef Nasser', 'Bany Sweef Sharq', 'Beny Sweif Kornesh', 'El Fayoum Atsa', 'El-Menya', 'Abo Qurqas'];
+let BRANCHES = [];
+const branchList = document.getElementById('branchList');
+const branchErr = document.getElementById('branchErr');
+const branchOk = document.getElementById('branchOk');
+
+async function loadBranches() {
+  const { data, error } = await sb.from('survey_branches').select('id, name, sort_order, created_at').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  BRANCHES = (data || []).map(b => b.name);
+  const sel = document.getElementById('leaderBranch');
+  const cur = sel.value;
+  sel.innerHTML = BRANCHES.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  if (cur && BRANCHES.indexOf(cur) >= 0) sel.value = cur;
+  if (error || !data || !data.length) {
+    branchList.innerHTML = '<div class="empty-list">لسه مفيش فروع — ضيف أول فرع من فوق.</div>';
+    return;
+  }
+  branchList.innerHTML = '';
+  data.forEach(b => {
+    const row = document.createElement('div');
+    row.className = 'user-row';
+    row.innerHTML = `<span>${esc(b.name)}</span><span class="date"></span>`;
+    const del = document.createElement('button');
+    del.className = 'btn-danger'; del.type = 'button'; del.textContent = 'مسح';
+    del.onclick = async () => {
+      if (!confirm('تمسح فرع "' + b.name + '"؟ ليدرز الفرع مش هيتحذفوا.')) return;
+      const { error } = await sb.from('survey_branches').delete().eq('id', b.id);
+      if (error) { flash(branchErr, 'مقدرتش أمسح، جرّب تاني.'); return; }
+      flash(branchOk, 'اتمسح فرع "' + b.name + '".');
+      await loadBranches(); await loadLeaders();
+    };
+    row.appendChild(del);
+    branchList.appendChild(row);
+  });
+}
+
+document.getElementById('btnAddBranch').onclick = async () => {
+  const inp = document.getElementById('newBranch');
+  const name = inp.value.trim();
+  if (!name) { flash(branchErr, 'اكتب اسم الفرع الأول.'); return; }
+  const next = BRANCHES.length + 1;
+  const { error } = await sb.from('survey_branches').insert([{ name: name, sort_order: next }]);
+  if (error) { flash(branchErr, error.code === '23505' ? 'الفرع ده موجود أصلًا.' : 'مقدرتش أضيف، جرّب تاني.'); return; }
+  inp.value = '';
+  flash(branchOk, 'اتضاف فرع "' + name + '".');
+  await loadBranches(); await loadLeaders();
+};
+document.getElementById('newBranch').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btnAddBranch').click(); });
+
 const leaderList = document.getElementById('leaderList');
 const leaderErr = document.getElementById('leaderErr');
 const leaderOk = document.getElementById('leaderOk');
@@ -592,7 +639,7 @@ async function loadResponses() {
 
 document.getElementById('btnRefreshResp').onclick = loadResponses;
 
-async function refreshAll() { await Promise.all([loadStatus(), loadUsers(), loadQuestions(), loadLeaders(), loadResponses()]); }
+async function refreshAll() { await Promise.all([loadStatus(), loadUsers(), loadQuestions(), loadBranches(), loadResponses()]); await loadLeaders(); }
 </script>
 </body>
 </html>
