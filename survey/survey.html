@@ -113,7 +113,7 @@ document.getElementById('btnExit').onclick = () => {
   window.location.href = 'index.html';
 };
 
-const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة', leader: 'اختيار الليدر', statement: 'جملة — نعم / لا لكل ليدر' };
+const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة', leader: 'اختيار الليدر', leader_choice: 'اختيار ليدر', statement: 'تقييم بالليدرز — نعم / لا لكل ليدر' };
 let QUESTIONS = [];
 let BRANCHES = [];
 
@@ -170,7 +170,7 @@ function renderQuestions() {
           <div class="stmt-text">${si + 1}. ${esc(st)}</div>
           <div class="stmt-subjects" data-q="${q.id}" data-si="${si}"></div>
         </div>`).join('');
-    } else if (q.qtype === 'leader') {
+    } else if (q.qtype === 'leader' || q.qtype === 'leader_choice') {
       inputHtml = `<select name="q_${q.id}" data-leader-select disabled><option value="">اختار الفرع الأول...</option></select><div class="q-type leader-hint">اختار الفرع الأول عشان يظهر ليدرز الفرع.</div>`;
     } else {
       const opts = Array.isArray(q.options) ? q.options : [];
@@ -274,10 +274,10 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
     if (q.qtype === 'text') {
       const ta = document.querySelector(`textarea[name="q_${q.id}"]`);
       val = ta ? ta.value.trim() : '';
-    } else if (q.qtype === 'dropdown' || q.qtype === 'leader') {
+    } else if (q.qtype === 'dropdown' || q.qtype === 'leader' || q.qtype === 'leader_choice') {
       const sel = document.querySelector(`select[name="q_${q.id}"]`);
       val = (sel && !sel.disabled) ? sel.value : '';
-      if (q.qtype === 'leader' && sel && sel.disabled && sel.dataset.noleader === '1') noLeaders = true;
+      if ((q.qtype === 'leader' || q.qtype === 'leader_choice') && sel && sel.disabled && sel.dataset.noleader === '1') noLeaders = true;
     } else if (q.qtype === 'statement') {
       const stmts = Array.isArray(q.options) ? q.options : [];
       const obj = {};
