@@ -83,6 +83,14 @@
     <p id="svClosedBody">هيتفتح قريب. تابع مع مدير الفرع.</p>
   </div>
 
+  <div id="previewBanner" class="hidden" style="border:1px solid rgba(99,102,241,0.5);background:rgba(99,102,241,0.12);border-radius:14px;padding:12px 14px;margin-bottom:14px">
+    <b style="color:#a5b4fc;display:block;margin-bottom:6px">وضع المعاينة</b>
+    <span style="font-size:12px;color:#c7cbe8">دي معاينة للاستبيان. أي إجابة بتتبعت من هنا بتتسجل كتجربة ومش بتتحسب مع إجابات الفريق، ومش بتظهر في الإجابات.</span>
+    <div style="margin-top:10px"><label style="font-size:11px;color:#c7cbe8;display:block;margin-bottom:4px">الفرع اللي بتعاين بيه (عشان تظهر ليدرز الفرع)</label>
+      <select id="previewBranch" style="width:100%;padding:10px;border-radius:10px;background:#14141f;color:#f0f0f5;border:1px solid rgba(255,255,255,0.1)"></select></div>
+    <div id="previewOk" class="hidden" style="margin-top:10px;font-size:12px;color:#3dd68c"></div>
+  </div>
+
   <div id="branchLine" class="hidden" style="text-align:center;font-size:13px;color:var(--accent);font-weight:700;margin:0 0 14px"></div>
 
   <div id="noBranchState" class="card empty hidden">
@@ -121,11 +129,13 @@ const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const PREVIEW_TOKEN = new URLSearchParams(location.search).get('preview') || '';
 const TOKEN = new URLSearchParams(location.search).get('t') || sessionStorage.getItem('survey_token');
+let PREVIEW = !!PREVIEW_TOKEN;
 if (new URLSearchParams(location.search).get('t')) sessionStorage.setItem('survey_token', new URLSearchParams(location.search).get('t'));
 let user = sessionStorage.getItem('survey_user');
 let SURVEY_ID = sessionStorage.getItem('survey_id');
-if (!TOKEN) { window.location.href = 'index.html'; }
+if (!TOKEN && !PREVIEW) { window.location.href = 'index.html'; }
 const whoEl = document.getElementById('whoName');
 if (whoEl) whoEl.textContent = user;
 const exitEl = document.getElementById('btnExit');
@@ -266,7 +276,9 @@ questionsBox.addEventListener('change', saveDraft);
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
 async function init() {
-  const { data: sess } = await sb.rpc('survey_session', { p_token: TOKEN });
+  const { data: sess } = PREVIEW
+    ? await sb.rpc('survey_preview_session', { p_token: PREVIEW_TOKEN })
+    : await sb.rpc('survey_session', { p_token: TOKEN });
   if (sess && sess.survey_id) { SURVEY_ID = sess.survey_id; sessionStorage.setItem('survey_id', SURVEY_ID); }
   const { data: st } = await sb.from('survey_settings').select('is_open, texts').eq('survey_id', SURVEY_ID).limit(1).maybeSingle();
   applyTexts(st ? st.texts : null);
@@ -280,8 +292,21 @@ async function init() {
   }
   user = sess.username;
   USER_BRANCH = (sess.branch || '').trim();
-  sessionStorage.setItem('survey_user', user);
-  if (sess.submitted) {
+  if (PREVIEW) {
+    const banner = document.getElementById('previewBanner');
+    if (banner) banner.classList.remove('hidden');
+    const sel = document.getElementById('previewBranch');
+    if (sel) {
+      sel.innerHTML = BRANCHES.map(function (b) { return '<option value="' + esc(b) + '">' + esc(b) + '</option>'; }).join('');
+      USER_BRANCH = sel.value || '';
+      sel.onchange = function () { USER_BRANCH = sel.value; refreshLeaderSelects(); loadBranchLeaders(); };
+    }
+    const bl = document.getElementById('branchLine');
+    if (bl) bl.classList.add('hidden');
+  } else {
+    sessionStorage.setItem('survey_user', user);
+  }
+  if (!PREVIEW && sess.submitted) {
     document.getElementById('alreadyState').classList.remove('hidden');
     return;
   }
@@ -305,7 +330,7 @@ async function init() {
   BRANCHES = (br || []).map(r => r.name);
   renderQuestions();
   wireBranchSelect();
-  if (!USER_BRANCH) {
+  if (!PREVIEW && !USER_BRANCH) {
     const box = document.getElementById('noBranchState');
     if (box) box.classList.remove('hidden');
     document.getElementById('loadingState').classList.add('hidden');
@@ -496,7 +521,9 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
   err.classList.remove('show');
   const btn = document.getElementById('btnSubmit');
   btn.disabled = true; btn.textContent = 'جارٍ الإرسال...';
-  const { data: res, error } = await sb.rpc('submit_survey', { p_token: TOKEN, p_answers: answers });
+  const { data: res, error } = PREVIEW
+    ? await sb.rpc('submit_survey_preview', { p_token: PREVIEW_TOKEN, p_answers: answers, p_branch: USER_BRANCH })
+    : await sb.rpc('submit_survey', { p_token: TOKEN, p_answers: answers });
   btn.disabled = false; btn.textContent = 'إرسال الإجابات';
   if (error) { err.textContent = TEXTS.err_generic; err.classList.add('show'); return; }
   if (res && res.ok === false) {
@@ -510,6 +537,12 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
     err.classList.add('show'); return;
   }
   clearDraft();
+  if (PREVIEW) {
+    const ok = document.getElementById('previewOk');
+    if (ok) { ok.classList.remove('hidden'); ok.textContent = 'اتسجلت إجابة معاينة (مش بتتحسب). تقدر تبعت تاني زي ما تحب.'; }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
   document.getElementById('formWrap').classList.add('hidden');
   document.getElementById('doneState').classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
