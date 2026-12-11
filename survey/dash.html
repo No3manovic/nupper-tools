@@ -130,7 +130,7 @@ function renderList() {
   html += '<div class="card"><h2>الاستبيانات</h2>';
   if (!SURVEYS.length) html += '<div class="empty">مفيش استبيانات لسه.</div>';
   SURVEYS.forEach(function (sv) {
-    html += '<div class="row"><div><div class="t">' + esc(sv.title) + '</div>'
+    html += '<div class="row" data-act="open" data-id="' + sv.id + '" style="cursor:pointer"><div><div class="t">' + esc(sv.title) + '</div>'
       + '<div class="m">' + sv.links + ' لينك • ' + sv.answers + ' إجابة</div></div>'
       + '<div style="display:flex;gap:6px;align-items:center">'
       + '<span class="pill ' + (sv.is_open ? 'open' : 'closed') + '">' + (sv.is_open ? 'مفتوح' : 'مقفول') + '</span>'
@@ -330,6 +330,14 @@ function viewSettings() {
 
 // ── one delegated handler for everything ─────────────────────────────
 document.addEventListener('click', async function (ev) {
+  if (ev.target.closest('button, input, select, textarea, a, [data-stop]')) {
+    var own = ev.target.closest('button[data-act], [data-act][data-stop]');
+    if (!own) return;
+    ev.stopPropagation();
+    var ownAct = own.getAttribute('data-act');
+    if (ownAct === 'open') { await openSurvey(own.getAttribute('data-id')); return; }
+    ev.target = own;
+  }
   var el = ev.target.closest('[data-act]');
   if (!el) return;
   var act = el.getAttribute('data-act');
