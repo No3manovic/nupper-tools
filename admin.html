@@ -883,7 +883,7 @@ function switchSection(name, btn) {
 // ══════════════════════════════════════════════════════════════
 // RPM ADMIN
 // ══════════════════════════════════════════════════════════════
-async function loadRpmData() { await loadRoles(); await loadStores(); await loadUsers(); renderStoresGrid(); }
+async function loadRpmData() { await loadRoles(); await loadStores(); await loadUsers(); renderStoresGrid(); svGate(); }
 
 async function loadStores() {
   const {data} = await sb.from('stores').select('*').order('name');
@@ -961,6 +961,12 @@ function renderStoresGrid() {
 const SV_BASE = 'https://nu-tools.no3man.xyz/survey/?t=';
 let SV_LIST = [], SV_CUR = null, SV_QS = [], SV_ROWS = [], SV_USERS = [], SV_BRANCH = '';
 
+function svOwner() { return !!(currentUser && currentUser.email && currentUser.email.toLowerCase() === 'no3manovic@gmail.com'); }
+function svGate() {
+  var btns = document.querySelectorAll('.admin-tab-btn'), mine = null;
+  for (var i = 0; i < btns.length; i++) { var oc = btns[i].getAttribute('onclick') || ''; if (oc.indexOf("'surveys'") > -1) mine = btns[i]; }
+  if (mine && !svOwner()) mine.style.display = 'none';
+}
 function svMsg(t) { const el = document.getElementById('svStatus'); if (!el) return; el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; }
 function svEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -1157,7 +1163,7 @@ function switchRpmTab(name,btn) {
   if (name==='stores') renderStoresGrid();
   if (name==='roles') renderRolesGrid();
   if (name==='permissions') loadRolesForPermissions();
-  if (name==='surveys') svLoad();
+  if (name==='surveys') { if (!svOwner()) { svMsg('الاستبيانات متاحة لحساب المالك بس.'); return; } svLoad(); }
 }
 
 
