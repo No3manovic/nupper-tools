@@ -65,7 +65,7 @@
 <script>
 'use strict';
 // ── build + diagnostics (hidden when everything is fine) ──────────────
-var BUILD = 'v1650';
+var BUILD = 'v1700';
 var diagLines = [];
 function diag(msg) {
   diagLines.push(String(msg));
@@ -273,11 +273,13 @@ function viewQuestions() {
   var types = [['statement', 'تقييم بالليدرز'], ['choice', 'اختيار من متعدد'], ['dropdown', 'قائمة منسدلة'], ['text', 'نص حر']];
   html += '<label>' + (ed ? 'تعديل السؤال' : 'سؤال جديد') + '</label><input id="qText" placeholder="نص السؤال" value="' + (ed ? esc(ed.question_text) : '') + '">'
     + '<label>النوع</label><select id="qType">' + types.map(function (t) { return '<option value="' + t[0] + '"' + (ed && ed.qtype === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>'
-    + '<label>العبارات / الاختيارات (كل واحد في سطر)</label><textarea id="qOpts">' + (ed && Array.isArray(ed.options) ? esc(ed.options.join('\n')) : '') + '</textarea>'
+    + '<label>العبارات / الاختيارات (كل واحد في سطر)</label>'
+    + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><button class="small" data-act="insToken" type="button">+ إدراج {{الليدرز}}</button></div>'
+    + '<textarea id="qOpts">' + (ed && Array.isArray(ed.options) ? esc(ed.options.join('\n')) : '') + '</textarea>'
     + '<div class="muted" style="margin-top:6px;line-height:1.8">لو كتبت سطر فيه <b>{{الليدرز}}</b> (أو {{leaders}}) هيتحوّل وقت العرض لأسماء ليدرز فرع اللي بيجاوب، كل واحد اختيار لوحده. ينفع في الاختيار من متعدد والقائمة المنسدلة.</div>'
     + '<div class="grid2" style="margin-top:10px"><label style="margin:0"><input type="checkbox" id="qReq"' + (!ed || ed.required ? ' checked' : '') + ' style="width:auto"> إجباري</label>'
     + '<label style="margin:0"><input type="checkbox" id="qBranch"' + (ed && ed.is_branch ? ' checked' : '') + ' style="width:auto"> سؤال الفرع</label></div>'
-    + '<div style="margin-top:12px;display:flex;gap:8px"><button class="primary" data-act="addq">' + (ed ? 'حفظ التعديل' : '+ إضافة السؤال') + '</button>'
+    + '<div style="margin-top:12px;display:flex;gap:8px"><button class="primary" data-act="' + (ed ? 'saveq" data-id="' + ed.id : 'addq') + '">' + (ed ? 'حفظ التعديل' : '+ إضافة السؤال') + '</button>'
     + (ed ? '<button data-act="cancelq">إلغاء</button>' : '') + '</div><div class="msg" id="msg"></div></div>';
   return html;
 }
@@ -299,7 +301,7 @@ function viewLeaders() {
   html += '<label>' + (edl ? 'تعديل الليدر' : 'ليدر جديد') + '</label>'
     + '<select id="lBranch">' + BRANCHES.map(function (b) { return '<option value="' + esc(b) + '"' + (edl && edl.branch === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>'
     + '<label>اسم الليدر</label><input id="lName" placeholder="اسم الليدر" value="' + (edl ? esc(edl.leader_name) : '') + '">'
-    + '<div style="margin-top:12px;display:flex;gap:8px"><button class="primary" data-act="addl">' + (edl ? 'حفظ التعديل' : '+ إضافة') + '</button>'
+    + '<div style="margin-top:12px;display:flex;gap:8px"><button class="primary" data-act="' + (edl ? 'savel" data-id="' + edl.id : 'addl') + '">' + (edl ? 'حفظ التعديل' : '+ إضافة') + '</button>'
     + (edl ? '<button data-act="cancell">إلغاء</button>' : '') + '</div><div class="msg" id="msg"></div></div>';
   return html;
 }
@@ -460,22 +462,39 @@ document.addEventListener('click', async function (ev) {
       await refreshSurvey();
       return;
     }
-    if (act === 'addq') {
+    if (act === 'insToken') {
+      var ta = document.getElementById('qOpts');
+      if (!ta) return;
+      var tok = '{{الليدرز}}';
+      var start = ta.selectionStart || 0, end = ta.selectionEnd || 0;
+      var before = ta.value.slice(0, start), after = ta.value.slice(end);
+      var needNl = before.length && !/\n$/.test(before);
+      ta.value = before + (needNl ? '\n' : '') + tok + '\n' + after;
+      ta.focus();
+      ta.selectionStart = ta.selectionEnd = (before + (needNl ? '\n' : '') + tok).length;
+      return;
+    }
+    if (act === 'addq' || act === 'saveq') {
       var qt = (document.getElementById('qText').value || '').trim();
       if (!qt) { msg('اكتب السؤال.'); return; }
       var type = document.getElementById('qType').value;
       var opts = (document.getElementById('qOpts').value || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
       var payload = { question_text: qt, qtype: type, options: opts, required: document.getElementById('qReq').checked, is_branch: document.getElementById('qBranch').checked };
       var rq;
-      if (EDIT_Q) {
-        rq = await sb.from('survey_questions').update(payload).eq('id', EDIT_Q);
+      if (act === 'saveq') {
+        var qid = el.getAttribute('data-id');
+        if (!qid) { msg('مش عارف أحدّث أنهي سؤال، اضغط تعديل تاني.'); return; }
+        rq = await sb.from('survey_questions').update(payload).eq('id', qid);
+        if (rq.error) { msg('مقدرتش أحفظ: ' + rq.error.message); return; }
+        msg('اتحفظ التعديل.');
       } else {
         var maxq = QS.reduce(function (m, q) { return Math.max(m, q.sort_order || 0); }, 0);
         payload.survey_id = SURVEY.id;
         payload.sort_order = maxq + 1;
         rq = await sb.from('survey_questions').insert([payload]);
+        if (rq.error) { msg('مقدرتش أضيف: ' + rq.error.message); return; }
+        msg('اتضاف السؤال.');
       }
-      if (rq.error) { msg('مقدرتش أحفظ: ' + rq.error.message); return; }
       EDIT_Q = null;
       await refreshSurvey();
       return;
@@ -487,13 +506,15 @@ document.addEventListener('click', async function (ev) {
       await refreshSurvey();
       return;
     }
-    if (act === 'addl') {
+    if (act === 'addl' || act === 'savel') {
       var br = document.getElementById('lBranch').value;
       var nm = (document.getElementById('lName').value || '').trim();
       if (!br || !nm) { msg('اختار الفرع واكتب الاسم.'); return; }
       var rl;
-      if (EDIT_L) {
-        rl = await sb.from('survey_leaders').update({ branch: br, leader_name: nm }).eq('id', EDIT_L);
+      if (act === 'savel') {
+        var lid = el.getAttribute('data-id');
+        if (!lid) { msg('مش عارف أحدّث أنهي ليدر، اضغط تعديل تاني.'); return; }
+        rl = await sb.from('survey_leaders').update({ branch: br, leader_name: nm }).eq('id', lid);
       } else {
         var maxl = LEADS.reduce(function (m, l) { return Math.max(m, l.sort_order || 0); }, 0);
         rl = await sb.from('survey_leaders').insert([{ survey_id: SURVEY.id, branch: br, leader_name: nm, sort_order: maxl + 1 }]);
