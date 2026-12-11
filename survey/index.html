@@ -51,7 +51,13 @@
   </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="needLink" style="display:none">
+    <div class="empty-icon">🔗</div>
+    <h2 id="lgNoTokenTitle">افتح اللينك اللي اتبعتلك</h2>
+    <p id="lgNoTokenBody">الاستبيان بيتفتح بلينك خاص لكل شخص. لو مش لاقي اللينك، كلّم مدير الفرع.</p>
+  </div>
+
+  <div class="card" id="loginCard">
     <label for="username" id="lgLabel">اليوزر</label>
     <input type="text" id="username" placeholder="اكتب اليوزر بتاعك" autocomplete="off" />
     <button class="btn" id="btnEnter">دخول</button>
@@ -78,7 +84,9 @@ const LG_DEFAULTS = {
   login_err_empty: 'اكتب اليوزر الأول',
   login_err_conn: 'حصلت مشكلة في الاتصال، جرّب تاني.',
   login_err_unknown: 'اليوزر ده مش مسجل في الاستبيان، تواصل مع مدير الفرع.',
-  login_closed: 'الاستبيان مقفول حاليًا، وهيتفتح قريب. تابع مع مدير الفرع.'
+  login_closed: 'الاستبيان مقفول حاليًا، وهيتفتح قريب. تابع مع مدير الفرع.',
+  login_no_token_title: 'افتح اللينك اللي اتبعتلك',
+  login_no_token_body: 'الاستبيان بيتفتح بلينك خاص لكل شخص. لو مش لاقي اللينك، كلّم مدير الفرع.'
 };
 let LG = Object.assign({}, LG_DEFAULTS);
 
@@ -93,6 +101,8 @@ function applyLoginTexts(raw) {
   set('lgLabel', LG.login_label);
   set('btnEnter', LG.login_button);
   set('msgClosed', LG.login_closed);
+  set('lgNoTokenTitle', LG.login_no_token_title);
+  set('lgNoTokenBody', LG.login_no_token_body);
   const inp = document.getElementById('username');
   if (inp && LG.login_placeholder) inp.placeholder = LG.login_placeholder;
   if (LG.login_title) document.title = LG.login_title + ' | NU Tools';
@@ -128,6 +138,20 @@ async function loadBlocks() {
   const def = document.getElementById('defaultHead');
   const has = renderBlocks(host, data);
   if (def) def.style.display = has ? 'none' : '';
+}
+
+// اللينك الشخصي هو المدخل — مفيش كتابة يوزر
+const tkParam = new URLSearchParams(location.search).get('t');
+if (tkParam) {
+  sessionStorage.setItem('survey_token', tkParam);
+  location.replace('survey.html');
+} else if (sessionStorage.getItem('survey_token')) {
+  location.replace('survey.html');
+} else {
+  const lc = document.getElementById('loginCard');
+  if (lc) lc.style.display = 'none';
+  const nl = document.getElementById('needLink');
+  if (nl) nl.style.display = '';
 }
 
 const input = document.getElementById('username');
