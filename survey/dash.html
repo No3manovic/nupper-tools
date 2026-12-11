@@ -65,7 +65,7 @@
 <script>
 'use strict';
 // ── build + diagnostics (hidden when everything is fine) ──────────────
-var BUILD = 'v1600';
+var BUILD = 'v1630';
 var diagLines = [];
 function diag(msg) {
   diagLines.push(String(msg));
@@ -207,6 +207,7 @@ function viewAnswers() {
       + '<span class="muted">' + (r.created_at ? new Date(r.created_at).toLocaleDateString('ar-EG') : '') + '</span></div>';
     html += '<div class="body">';
     QS.forEach(function (q) {
+      if (q.is_branch) return;
       var v = r.answers ? r.answers[q.id] : undefined;
       if (v === undefined || v === null || v === '') return;
       html += '<div><b>' + esc(q.question_text) + '</b><br>';
