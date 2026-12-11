@@ -328,6 +328,14 @@ async function init() {
   QUESTIONS = data;
   const { data: br } = await sb.from('survey_branches').select('name').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
   BRANCHES = (br || []).map(r => r.name);
+  if (PREVIEW) {
+    const sel = document.getElementById('previewBranch');
+    if (sel) {
+      sel.innerHTML = BRANCHES.map(function (b) { return '<option value="' + esc(b) + '">' + esc(b) + '</option>'; }).join('');
+      USER_BRANCH = sel.value || '';
+      sel.onchange = function () { USER_BRANCH = sel.value; refreshLeaderSelects(); loadBranchLeaders(); };
+    }
+  }
   renderQuestions();
   wireBranchSelect();
   if (!PREVIEW && !USER_BRANCH) {
