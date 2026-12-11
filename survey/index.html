@@ -134,6 +134,8 @@ async function loadBlocks() {
 }
 
 // اللينك الشخصي هو المدخل — مفيش كتابة يوزر
+const pvParam = new URLSearchParams(location.search).get('preview');
+if (pvParam) { location.replace('survey.html?preview=' + encodeURIComponent(pvParam)); }
 const tkParam = new URLSearchParams(location.search).get('t');
 if (tkParam) {
   sessionStorage.setItem('survey_token', tkParam);
