@@ -78,8 +78,9 @@
     .q-actions { display: flex; gap: 6px; margin-top: 10px; }
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; font-size: 13px; color: var(--muted); }
     .topbar button { background: none; border: none; color: var(--muted); font-family: 'Cairo', sans-serif; font-size: 12px; cursor: pointer; text-decoration: underline; }
-    .tabs { display: flex; gap: 8px; margin-top: 18px; }
-    .tab-btn { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 800; padding: 12px; border-radius: 12px; cursor: pointer; }
+    .tabs { display: flex; gap: 8px; margin-top: 18px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn { flex: 0 0 auto; white-space: nowrap; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 800; padding: 10px 14px; border-radius: 12px; cursor: pointer; }
     .tab-btn.active { background: rgba(247,195,79,0.12); border-color: rgba(247,195,79,0.4); color: var(--accent); }
     .resp { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
     .resp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -130,8 +131,13 @@
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" id="tabBtnSettings" type="button">الإعداد</button>
-      <button class="tab-btn" id="tabBtnAnswers" type="button">الإجابات <span id="tabAnswersCount"></span></button>
+      <button class="tab-btn active" data-tab="answers" type="button">الإجابات <span id="tabAnswersCount"></span></button>
+      <button class="tab-btn" data-tab="questions" type="button">الأسئلة</button>
+      <button class="tab-btn" data-tab="leaders" type="button">الليدرز</button>
+      <button class="tab-btn" data-tab="branches" type="button">الفروع</button>
+      <button class="tab-btn" data-tab="users" type="button">اليوزرز واللينكات</button>
+      <button class="tab-btn" data-tab="texts" type="button">النصوص والبلوكات</button>
+      <button class="tab-btn" data-tab="settings" type="button">الإعدادات</button>
     </div>
 
     <div id="panel-settings">
@@ -146,17 +152,9 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title">لينكات اليوزرات</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-        <button class="btn-mini" id="btnCopyAllLinks" type="button">نسخ كل اللينكات</button>
-        <button class="btn-mini" id="btnRefreshLinks" type="button">تحديث</button>
-      </div>
-      <div class="msg err" id="linkErr"></div>
-      <div class="msg ok" id="linkOk"></div>
-      <div class="user-list" id="linkList"></div>
     </div>
 
+    <div id="panel-texts" class="hidden">
     <div class="card">
       <div class="card-title">بلوكات النصوص — تنسيق حر</div>
       <div style="display:flex;gap:8px;margin-bottom:12px">
@@ -218,6 +216,20 @@
     </div>
 
     <div class="card">
+      <div class="card-title">لينكات اليوزرات</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="btn-mini" id="btnCopyAllLinks" type="button">نسخ كل اللينكات</button>
+        <button class="btn-mini" id="btnRefreshLinks" type="button">تحديث</button>
+      </div>
+      <div class="msg err" id="linkErr"></div>
+      <div class="msg ok" id="linkOk"></div>
+      <div class="user-list" id="linkList"></div>
+    </div>
+
+    </div>
+
+    <div id="panel-users" class="hidden">
+    <div class="card">
       <div class="card-title">اليوزرات المسموح لها تدخل الاستبيان</div>
       <div class="add-row">
         <input type="text" id="newUser" placeholder="اكتب يوزر جديد" autocomplete="off" />
@@ -228,6 +240,9 @@
       <div class="user-list" id="userList"></div>
     </div>
 
+    </div>
+
+    <div id="panel-questions" class="hidden">
     <div class="card">
       <div class="card-title">أسئلة الاستبيان <span id="qCount"></span></div>
       <div style="display:grid;gap:12px">
@@ -253,6 +268,9 @@
       <div class="q-list" id="qList"></div>
     </div>
 
+    </div>
+
+    <div id="panel-branches" class="hidden">
     <div class="card">
       <div class="card-title">الفروع</div>
       <div class="add-row">
@@ -264,6 +282,9 @@
       <div class="user-list" id="branchList"></div>
     </div>
 
+    </div>
+
+    <div id="panel-leaders" class="hidden">
     <div class="card">
       <div class="card-title">ليدرز الفروع</div>
       <div style="display:grid;gap:12px">
@@ -315,6 +336,7 @@ async function enterDash(user) {
   document.getElementById('adminWho').textContent = user.email;
   show(dashScreen);
   await refreshAll();
+  showTab(location.hash.slice(1) || 'answers');
 }
 
 // دخول
@@ -527,20 +549,25 @@ document.getElementById('btnAddQ').onclick = async () => {
 };
 
 // ── التبويبات ──
-const panelSettings = document.getElementById('panel-settings');
-const panelAnswers = document.getElementById('panel-answers');
-const tabBtnSettings = document.getElementById('tabBtnSettings');
-const tabBtnAnswers = document.getElementById('tabBtnAnswers');
+const TABS = ['answers', 'questions', 'leaders', 'branches', 'users', 'texts', 'settings'];
 function showTab(which) {
-  const settings = which === 'settings';
-  panelSettings.classList.toggle('hidden', !settings);
-  panelAnswers.classList.toggle('hidden', settings);
-  tabBtnSettings.classList.toggle('active', settings);
-  tabBtnAnswers.classList.toggle('active', !settings);
-  if (!settings) loadResponses();
+  const t = TABS.indexOf(which) >= 0 ? which : 'answers';
+  TABS.forEach(name => {
+    const panel = document.getElementById('panel-' + name);
+    if (panel) panel.classList.toggle('hidden', name !== t);
+    const btn = document.querySelector('.tab-btn[data-tab="' + name + '"]');
+    if (btn) btn.classList.toggle('active', name === t);
+  });
+  if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t);
+  window.scrollTo(0, 0);
+  if (t === 'answers') loadResponses();
+  if (t === 'users') loadLinks();
+  if (t === 'texts') loadBlocksAdmin();
 }
-tabBtnSettings.onclick = () => showTab('settings');
-tabBtnAnswers.onclick = () => showTab('answers');
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => showTab(btn.dataset.tab);
+});
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 
 // ── ليدرز الفروع ──
 let BRANCHES = [];
