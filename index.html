@@ -130,7 +130,7 @@
         <span id="forgotLink" onclick="switchTab('forgot')">Forgot password?</span>
       </div>
       <button class="btn" onclick="handleLogin()">Login →</button>
-      <button class="btn" onclick="handleGuestLogin()" style="background:transparent;border:1px solid rgba(255,255,255,0.1);color:var(--muted);margin-top:8px">👀 Try as Guest</button>
+      <button class="btn" id="guestBtn" onclick="handleGuestLogin()" style="background:transparent;border:1px solid rgba(255,255,255,0.1);color:var(--muted);margin-top:8px">👀 Try as Guest</button>
       <div class="error-msg" id="loginError"></div>
     </div>
 
@@ -339,12 +339,22 @@
   }
 
   async function handleGuestLogin() {
-    const btn = event.target;
-    btn.disabled = true; btn.textContent = '⏳ Loading...';
-    const { error } = await sb.auth.signInWithPassword({ email: 'test@first.com', password: 'First@1234' });
-    btn.disabled = false; btn.textContent = '👀 Try as Guest';
-    if (error) return showError('loginError', 'Guest login unavailable');
-    window.location.href = 'dashboard.html';
+    // The demo session is minted server-side by the guest-login function, so no
+    // demo password ships in this page. It returns a one-time token we exchange
+    // for a session; the account is the shared demo user (Demo Store only).
+    const btn = document.getElementById('guestBtn');
+    const reset = function () { if (btn) { btn.disabled = false; btn.textContent = '\ud83d\udc40 Try as Guest'; } };
+    if (btn) { btn.disabled = true; btn.textContent = '\u23f3 Loading...'; }
+    try {
+      const { data, error } = await sb.functions.invoke('guest-login', { body: {} });
+      if (error || !data || !data.token_hash) { reset(); return showError('loginError', 'Guest login unavailable'); }
+      const { error: otpError } = await sb.auth.verifyOtp({ type: 'magiclink', token_hash: data.token_hash });
+      if (otpError) { reset(); return showError('loginError', 'Guest login unavailable'); }
+      window.location.href = 'dashboard.html';
+    } catch (e) {
+      reset();
+      showError('loginError', 'Guest login unavailable');
+    }
   }
 
   function checkUsername() {
