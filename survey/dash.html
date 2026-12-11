@@ -274,6 +274,7 @@ function viewQuestions() {
   html += '<label>' + (ed ? 'تعديل السؤال' : 'سؤال جديد') + '</label><input id="qText" placeholder="نص السؤال" value="' + (ed ? esc(ed.question_text) : '') + '">'
     + '<label>النوع</label><select id="qType">' + types.map(function (t) { return '<option value="' + t[0] + '"' + (ed && ed.qtype === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>'
     + '<label>العبارات / الاختيارات (كل واحد في سطر)</label><textarea id="qOpts">' + (ed && Array.isArray(ed.options) ? esc(ed.options.join('\n')) : '') + '</textarea>'
+    + '<div class="muted" style="margin-top:6px;line-height:1.8">لو كتبت سطر فيه <b>{{الليدرز}}</b> (أو {{leaders}}) هيتحوّل وقت العرض لأسماء ليدرز فرع اللي بيجاوب، كل واحد اختيار لوحده. ينفع في الاختيار من متعدد والقائمة المنسدلة.</div>'
     + '<div class="grid2" style="margin-top:10px"><label style="margin:0"><input type="checkbox" id="qReq"' + (!ed || ed.required ? ' checked' : '') + ' style="width:auto"> إجباري</label>'
     + '<label style="margin:0"><input type="checkbox" id="qBranch"' + (ed && ed.is_branch ? ' checked' : '') + ' style="width:auto"> سؤال الفرع</label></div>'
     + '<div style="margin-top:12px;display:flex;gap:8px"><button class="primary" data-act="addq">' + (ed ? 'حفظ التعديل' : '+ إضافة السؤال') + '</button>'
