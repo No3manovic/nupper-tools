@@ -460,6 +460,16 @@
       })
       .filter(r => ACQ_SHARE_EXCLUDED.indexOf(r.store) === -1);
 
+    // Total line: add up the Total T and Total S of exactly the rows shown above,
+    // then take the % from those two sums (not an average of the row percentages).
+    const acqNum = v => { const n = parseInt(String(v).replace(/[^0-9]/g, ''), 10); return isNaN(n) ? 0 : n; };
+    const acqSumT = acqRows.reduce((a, r) => a + acqNum(r.t), 0);
+    const acqSumS = acqRows.reduce((a, r) => a + acqNum(r.s), 0);
+    const acqSumPct = acqSumT > 0 ? (acqSumS / acqSumT) * 100 : null;
+    const acqPctBg = acqSumPct === null ? '' : acqSumPct >= 100 ? '#2e7d32' : acqSumPct >= 90 ? '#f7c34f' : '#c62828';
+    const acqPctFg = acqSumPct === null ? '#ffffff' : acqSumPct >= 90 && acqSumPct < 100 ? '#1a1a00' : '#ffffff';
+    const acqTotCell = 'border:2px solid #1565C0;padding:15px 8px;font:700 23px Arial,sans-serif;color:#fff;text-align:center;background:#1565C0;';
+
     // Narrow, phone-first layout: 720px wide, tall rows, big type, a single header row.
     const W = 720;
     const headCell = 'background:#1976D2;color:#fff;font:700 18px Arial,sans-serif;padding:11px 8px;border:2px solid #1565C0;';
@@ -490,6 +500,14 @@
             </tr>`;
           }).join('')}
         </tbody>
+        <tfoot>
+          <tr>
+            <td style="${acqTotCell}text-align:left;padding-left:14px;font-size:21px">Total (${acqRows.length} stores)</td>
+            <td style="${acqTotCell}">${acqSumT}</td>
+            <td style="${acqTotCell}">${acqSumS}</td>
+            <td style="${acqTotCell}"><span style="display:inline-block;min-width:76px;padding:5px 8px;border-radius:6px;font:700 21px Arial,sans-serif;${acqPctBg ? 'background:' + acqPctBg + ';color:' + acqPctFg + ';' : ''}">${acqSumPct === null ? '—' : acqSumPct.toFixed(0) + '%'}</span></td>
+          </tr>
+        </tfoot>
       </table>`;
     document.body.appendChild(wrap);
 
