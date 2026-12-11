@@ -451,6 +451,12 @@ async function loadBranchLeaders() {
     BRANCH_LEADERS = (data || []).map(r => r.leader_name);
   }
   fillStatementSubjects();
+  // the {{الليدرز}} options follow the same list: rebuild them whenever the branch's leaders change
+  const qbox = document.getElementById('questions');
+  if (QUESTIONS.length && qbox && qbox.children.length) {
+    renderQuestions();
+    restoreDraft();
+  }
 }
 
 function fillStatementSubjects() {
