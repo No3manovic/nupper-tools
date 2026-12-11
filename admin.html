@@ -1428,7 +1428,7 @@ function switchRpmTab(name,btn) {
   if (name==='stores') renderStoresGrid();
   if (name==='roles') renderRolesGrid();
   if (name==='permissions') loadRolesForPermissions();
-  if (name==='surveys') { if (!svOwner()) { svMsg('الاستبيانات متاحة لحساب المالك بس.'); return; } svLoad(); }
+  if (name==='surveys') { if (!svOwner()) { svMsg('الاستبيانات متاحة لحساب المالك بس.'); return; } location.href = 'survey/dash.html'; return; }
 }
 
 
