@@ -349,6 +349,8 @@ const surveysScreen = document.getElementById('screen-surveys');
 function show(el) { [loginScreen, dashScreen, surveysScreen].forEach(s => { if (s) s.classList.add('hidden'); }); el.classList.remove('hidden'); }
 
 async function enterDash(user) {
+  const bv = document.getElementById('buildVer');
+  if (bv) bv.textContent = 'v1455 · ' + ((user && user.email) || '—');
   if ((user.email || '').toLowerCase() !== MANAGER_EMAIL) {
     await sb.auth.signOut();
     loginErr.textContent = 'الصفحة دي لمدير الفرع بس.';
