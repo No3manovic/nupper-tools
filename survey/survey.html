@@ -63,28 +63,28 @@
 <body>
 <div class="page">
   <div class="brand">NU TOOLS</div>
-  <h1>استبيان رأي الفريق في الليدرز</h1>
-  <p class="sub">فرع أبو قرقاص &bull; ديسمبر 2026</p>
+  <h1 id="svTitle">استبيان رأي الفريق في الليدرز</h1>
+  <p class="sub" id="svSub">فرع أبو قرقاص &bull; ديسمبر 2026</p>
 
   <div class="who">
-    <span>بتقيّم بصفتك: <b id="whoName">—</b></span>
+    <span><span id="svWhoLabel">بتقيّم بصفتك:</span> <b id="whoName">—</b></span>
     <button id="btnExit" type="button">خروج</button>
   </div>
 
   <div id="loadingState" class="card empty">
-    <p>جارٍ تحميل الأسئلة...</p>
+    <p id="svLoading">جارٍ تحميل الأسئلة...</p>
   </div>
 
   <div id="closedState" class="card empty hidden">
     <div class="empty-icon">🔒</div>
-    <h2>الاستبيان مقفول حاليًا</h2>
-    <p>هيتفتح قريب. تابع مع مدير الفرع.</p>
+    <h2 id="svClosedTitle">الاستبيان مقفول حاليًا</h2>
+    <p id="svClosedBody">هيتفتح قريب. تابع مع مدير الفرع.</p>
   </div>
 
   <div id="emptyState" class="card empty hidden">
     <div class="empty-icon">📝</div>
-    <h2>الاستبيان لسه بيتجهز</h2>
-    <p>الأسئلة هتظهر هنا أول ما مدير الفرع يضيفها ويفتح الاستبيان.</p>
+    <h2 id="svEmptyTitle">الاستبيان لسه بيتجهز</h2>
+    <p id="svEmptyBody">الأسئلة هتظهر هنا أول ما مدير الفرع يضيفها ويفتح الاستبيان.</p>
   </div>
 
   <form id="formWrap" class="hidden">
@@ -95,8 +95,8 @@
 
   <div id="doneState" class="card empty hidden">
     <div class="empty-icon">✅</div>
-    <h2>وصلت إجابتك، شكرًا</h2>
-    <p>إجابتك سرية ومش هتظهر لحد غير مدير الفرع.</p>
+    <h2 id="svDoneTitle">وصلت إجابتك، شكرًا</h2>
+    <p id="svDoneBody">إجابتك سرية ومش هتظهر لحد غير مدير الفرع.</p>
   </div>
 </div>
 
@@ -113,6 +113,46 @@ document.getElementById('btnExit').onclick = () => {
   window.location.href = 'index.html';
 };
 
+const DEFAULT_TEXTS = {
+  title: 'استبيان رأي الفريق في الليدرز',
+  subtitle: 'فرع أبو قرقاص • ديسمبر 2026',
+  who_label: 'بتقيّم بصفتك:',
+  exit_label: 'خروج',
+  submit_label: 'إرسال الإجابات',
+  loading: 'جارٍ تحميل الأسئلة...',
+  closed_title: 'الاستبيان مقفول حاليًا',
+  closed_body: 'هيتفتح قريب. تابع مع مدير الفرع.',
+  empty_title: 'الاستبيان لسه بيتجهز',
+  empty_body: 'الأسئلة هتظهر هنا أول ما مدير الفرع يضيفها ويفتح الاستبيان.',
+  done_title: 'وصلت إجابتك، شكرًا',
+  done_body: 'إجابتك سرية ومش هتظهر لحد غير مدير الفرع.',
+  err_no_leaders: 'الفرع اللي اخترته مفيش فيه ليدرز متسجلين، فمش هينفع تبعت الإجابة دلوقتي. كلّم المسؤول عن الاستبيان.',
+  err_missing_prefix: 'في أسئلة إجبارية لسه متجاوبتش: ',
+  err_generic: 'مقدرتش أبعت الإجابات، جرّب تاني.',
+  err_closed: 'الاستبيان مقفول حاليًا.',
+  err_unknown_user: 'الاليوزر ده مش مسجل في الاستبيان.'
+};
+let TEXTS = Object.assign({}, DEFAULT_TEXTS);
+
+function applyTexts(raw) {
+  const t = Object.assign({}, DEFAULT_TEXTS, raw || {});
+  TEXTS = t;
+  const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
+  set('svTitle', t.title);
+  set('svSub', t.subtitle);
+  set('svWhoLabel', t.who_label);
+  set('btnExit', t.exit_label);
+  set('btnSubmit', t.submit_label);
+  set('svLoading', t.loading);
+  set('svClosedTitle', t.closed_title);
+  set('svClosedBody', t.closed_body);
+  set('svEmptyTitle', t.empty_title);
+  set('svEmptyBody', t.empty_body);
+  set('svDoneTitle', t.done_title);
+  set('svDoneBody', t.done_body);
+  if (t.title) document.title = t.title + ' | NU Tools';
+}
+
 const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة', leader: 'اختيار الليدر', leader_choice: 'اختيار ليدر', statement: 'تقييم بالليدرز — نعم / لا لكل ليدر' };
 let QUESTIONS = [];
 let BRANCHES = [];
@@ -121,7 +161,8 @@ function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&
 
 async function init() {
   // لو الاستبيان مقفول، اعرض رسالة القفل
-  const { data: st } = await sb.from('survey_settings').select('is_open').eq('id', 1).maybeSingle();
+  const { data: st } = await sb.from('survey_settings').select('is_open, texts').eq('id', 1).maybeSingle();
+  applyTexts(st ? st.texts : null);
   if (st?.is_open !== true) {
     document.getElementById('loadingState').classList.add('hidden');
     document.getElementById('closedState').classList.remove('hidden');
@@ -165,11 +206,15 @@ function renderQuestions() {
         opts.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('') + `</select>`;
     } else if (q.qtype === 'statement') {
       const stmts = Array.isArray(q.options) ? q.options : [];
-      inputHtml = stmts.map((st, si) => `
-        <div class="stmt-item">
-          <div class="stmt-text">${si + 1}. ${esc(st)}</div>
-          <div class="stmt-subjects" data-q="${q.id}" data-si="${si}"></div>
-        </div>`).join('');
+      if (stmts.length) {
+        inputHtml = stmts.map((st, si) => `
+          <div class="stmt-item">
+            <div class="stmt-text">${si + 1}. ${esc(st)}</div>
+            <div class="stmt-subjects" data-q="${q.id}" data-si="${si}"></div>
+          </div>`).join('');
+      } else {
+        inputHtml = `<div class="stmt-subjects" data-q="${q.id}" data-si="0"></div>`;
+      }
     } else if (q.qtype === 'leader' || q.qtype === 'leader_choice') {
       inputHtml = `<select name="q_${q.id}" data-leader-select disabled><option value="">اختار الفرع الأول...</option></select><div class="q-type leader-hint">اختار الفرع الأول عشان يظهر ليدرز الفرع.</div>`;
     } else {
@@ -281,8 +326,15 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
     } else if (q.qtype === 'statement') {
       const stmts = Array.isArray(q.options) ? q.options : [];
       const obj = {};
-      let all = stmts.length > 0 && BRANCH_LEADERS.length > 0;
+      let all = BRANCH_LEADERS.length > 0;
       if (!BRANCH_LEADERS.length) noLeaders = true;
+      if (!stmts.length) {
+        BRANCH_LEADERS.forEach((nm, li) => {
+          const r = document.querySelector(`input[name="q_${q.id}_0_${li}"]:checked`);
+          if (r) obj[nm] = r.value; else all = false;
+        });
+        val = all ? obj : '';
+      } else {
       stmts.forEach((st, si) => {
         const per = {};
         BRANCH_LEADERS.forEach((nm, li) => {
@@ -292,6 +344,7 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
         if (Object.keys(per).length) obj[String(si)] = per;
       });
       val = all ? obj : '';
+      }
     } else {
       const r = document.querySelector(`input[name="q_${q.id}"]:checked`);
       val = r ? r.value : '';
@@ -301,12 +354,12 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
   });
   const err = document.getElementById('submitErr');
   if (noLeaders) {
-    err.textContent = 'الفرع اللي اخترته مفيش فيه ليدرز متسجلين، فمش هينفع تبعت الإجابة دلوقتي. كلّم المسؤول عن الاستبيان.';
+    err.textContent = TEXTS.err_no_leaders;
     err.classList.add('show');
     return;
   }
   if (missing.length) {
-    err.textContent = 'في أسئلة إجبارية لسه متجاوبتش: ' + missing.join('، ');
+    err.textContent = TEXTS.err_missing_prefix + missing.join('، ');
     err.classList.add('show');
     return;
   }
@@ -315,13 +368,13 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
   btn.disabled = true; btn.textContent = 'جارٍ الإرسال...';
   const { data: res, error } = await sb.rpc('submit_survey', { p_username: user, p_answers: answers });
   btn.disabled = false; btn.textContent = 'إرسال الإجابات';
-  if (error) { err.textContent = 'مقدرتش أبعت الإجابات، جرّب تاني.'; err.classList.add('show'); return; }
+  if (error) { err.textContent = TEXTS.err_generic; err.classList.add('show'); return; }
   if (res && res.ok === false) {
-    if (res.error === 'missing') err.textContent = 'في أسئلة إجبارية لسه متجاوبتش: ' + (res.questions || []).join('، ');
-    else if (res.error === 'closed') err.textContent = 'الاستبيان مقفول حاليًا.';
-    else if (res.error === 'unknown_user') err.textContent = 'الاليوزر ده مش مسجل في الاستبيان.';
+    if (res.error === 'missing') err.textContent = TEXTS.err_missing_prefix + (res.questions || []).join('، ');
+    else if (res.error === 'closed') err.textContent = TEXTS.err_closed;
+    else if (res.error === 'unknown_user') err.textContent = TEXTS.err_unknown_user;
     else if (res.error === 'no_user') err.textContent = 'اكتب الاليوزر الأول.';
-    else err.textContent = 'مقدرتش أبعت الإجابات، جرّب تاني.';
+    else err.textContent = TEXTS.err_generic;
     err.classList.add('show'); return;
   }
   document.getElementById('formWrap').classList.add('hidden');
