@@ -83,6 +83,14 @@
     <p id="svClosedBody">هيتفتح قريب. تابع مع مدير الفرع.</p>
   </div>
 
+  <div id="branchLine" class="hidden" style="text-align:center;font-size:13px;color:var(--accent);font-weight:700;margin:0 0 14px"></div>
+
+  <div id="noBranchState" class="card empty hidden">
+    <div class="empty-icon">📍</div>
+    <h2>فرعك لسه مش متحدد</h2>
+    <p>اللينك بتاعك شغال، بس لازم مدير الفرع يحدد فرعك الأول عشان تقدر تبعت إجابتك. كلّمه وارجع افتح اللينك تاني.</p>
+  </div>
+
   <div id="emptyState" class="card empty hidden">
     <div class="empty-icon">📝</div>
     <h2 id="svEmptyTitle">الاستبيان لسه بيتجهز</h2>
@@ -215,6 +223,7 @@ async function loadBlocks() {
 const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة', leader: 'اختيار الليدر', leader_choice: 'اختيار ليدر', statement: 'تقييم بالليدرز — نعم / لا لكل ليدر' };
 let QUESTIONS = [];
 let BRANCHES = [];
+let USER_BRANCH = '';
 
 
 // ── حفظ مسودة الإجابات في المتصفح ──
@@ -240,15 +249,7 @@ async function restoreDraft() {
   let data = null;
   try { const raw = localStorage.getItem(DRAFT_KEY); if (raw) data = JSON.parse(raw); } catch (e) {}
   if (!data) return;
-  const bq = QUESTIONS.find(q => q.is_branch || q.qtype === 'dropdown');
-  if (bq) {
-    const sel = document.querySelector(`select[name="q_${bq.id}"]`);
-    const v = data[`q_${bq.id}`];
-    if (sel && v) {
-      sel.value = v;
-      await loadBranchLeaders();
-    }
-  }
+
   Object.keys(data).forEach(name => {
     document.querySelectorAll(`[name="${name}"]`).forEach(el => {
       if (el.type === 'radio') { if (el.value === data[name]) el.checked = true; }
@@ -278,6 +279,7 @@ async function init() {
     return;
   }
   user = sess.username;
+  USER_BRANCH = (sess.branch || '').trim();
   sessionStorage.setItem('survey_user', user);
   if (sess.submitted) {
     document.getElementById('alreadyState').classList.remove('hidden');
@@ -303,6 +305,14 @@ async function init() {
   BRANCHES = (br || []).map(r => r.name);
   renderQuestions();
   wireBranchSelect();
+  if (!USER_BRANCH) {
+    const box = document.getElementById('noBranchState');
+    if (box) box.classList.remove('hidden');
+    document.getElementById('loadingState').classList.add('hidden');
+    return;
+  }
+  const bl = document.getElementById('branchLine');
+  if (bl) { bl.textContent = 'الفرع: ' + USER_BRANCH; bl.classList.remove('hidden'); }
   await refreshLeaderSelects();
   await loadBranchLeaders();
   await restoreDraft();
@@ -313,6 +323,7 @@ function renderQuestions() {
   const wrap = document.getElementById('questions');
   wrap.innerHTML = '';
   QUESTIONS.forEach((q, i) => {
+    if (q.is_branch) return;
     const card = document.createElement('div');
     card.className = 'q-card';
     let inputHtml = '';
@@ -357,10 +368,7 @@ function renderQuestions() {
 }
 
 function getBranchValue() {
-  const bq = QUESTIONS.find(q => q.qtype === 'dropdown');
-  if (!bq) return '';
-  const sel = document.querySelector(`select[name="q_${bq.id}"]`);
-  return sel ? sel.value : '';
+  return USER_BRANCH || '';
 }
 
 function wireBranchSelect() {
