@@ -84,6 +84,7 @@ var LINK_BASE = 'https://nu-tools.no3man.xyz/survey/?t=';
 var ME = { email: '', can: false };
 var SURVEYS = [], SURVEY = null, TAB = 'answers';
 var QS = [], LEADS = [], USERS = [], RESP = [], BRANCHES = [], TEXTS = {}, BLOCKS = [], BLK_PAGE = 'login';
+var EDIT_Q = null, EDIT_L = null, EDIT_U = null;
 
 var TEXT_FIELDS = [
   ['notice_title', 'عنوان الملاحظة'], ['notice_body', 'نص الملاحظة'],
@@ -231,19 +232,24 @@ function viewAnswers() {
 }
 
 function viewQuestions() {
+  var ed = EDIT_Q ? QS.filter(function (q) { return q.id === EDIT_Q; })[0] : null;
   var html = '<div class="card"><h2>الأسئلة (' + QS.length + ')</h2>';
   QS.forEach(function (q) {
     var opts = Array.isArray(q.options) ? q.options : [];
-    html += '<div class="item"><div class="head"><div><b>' + esc(q.question_text) + '</b><div class="muted">' + esc(q.qtype) + (q.required ? ' • إجباري' : '') + (q.is_branch ? ' • الفرع' : '') + '</div></div>'
-      + '<button class="small danger" data-act="delq" data-id="' + q.id + '">حذف</button></div>';
+    html += '<div class="item" style="' + (EDIT_Q === q.id ? 'border-color:rgba(247,195,79,0.5)' : '') + '"><div class="head"><div><b>' + esc(q.question_text) + '</b><div class="muted">' + esc(q.qtype) + (q.required ? ' • إجباري' : '') + (q.is_branch ? ' • الفرع' : '') + '</div></div>'
+      + '<div style="display:flex;gap:6px"><button class="small" data-act="editq" data-id="' + q.id + '">تعديل</button>'
+      + '<button class="small danger" data-act="delq" data-id="' + q.id + '">حذف</button></div></div>';
     if (opts.length) html += '<div class="body muted">' + opts.map(function (o, i) { return (i + 1) + '. ' + esc(o); }).join('<br>') + '</div>';
     html += '</div>';
   });
-  html += '<label>سؤال جديد</label><input id="qText" placeholder="نص السؤال">'
-    + '<label>النوع</label><select id="qType"><option value="statement">تقييم بالليدرز</option><option value="choice">اختيار من متعدد</option><option value="dropdown">قائمة منسدلة</option><option value="text">نص حر</option></select>'
-    + '<label>العبارات / الاختيارات (كل واحد في سطر)</label><textarea id="qOpts"></textarea>'
-    + '<div class="grid2" style="margin-top:10px"><label style="margin:0"><input type="checkbox" id="qReq" checked style="width:auto"> إجباري</label><label style="margin:0"><input type="checkbox" id="qBranch" style="width:auto"> سؤال الفرع</label></div>'
-    + '<div style="margin-top:12px"><button class="primary" data-act="addq">+ إضافة السؤال</button></div><div class="msg" id="msg"></div></div>';
+  var types = [['statement', 'تقييم بالليدرز'], ['choice', 'اختيار من متعدد'], ['dropdown', 'قائمة منسدلة'], ['text', 'نص حر']];
+  html += '<label>' + (ed ? 'تعديل السؤال' : 'سؤال جديد') + '</label><input id="qText" placeholder="نص السؤال" value="' + (ed ? esc(ed.question_text) : '') + '">'
+    + '<label>النوع</label><select id="qType">' + types.map(function (t) { return '<option value="' + t[0] + '"' + (ed && ed.qtype === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>'
+    + '<label>العبارات / الاختيارات (كل واحد في سطر)</label><textarea id="qOpts">' + (ed && Array.isArray(ed.options) ? esc(ed.options.join('\n')) : '') + '</textarea>'
+    + '<div class="grid2" style="margin-top:10px"><label style="margin:0"><input type="checkbox" id="qReq"' + (!ed || ed.required ? ' checked' : '') + ' style="width:auto"> إجباري</label>'
+    + '<label style="margin:0"><input type="checkbox" id="qBranch"' + (ed && ed.is_branch ? ' checked' : '') + ' style="width:auto"> سؤال الفرع</label></div>'
+    + '<div style="margin-top:12px;display:flex;gap:8px"><button class="primary" data-act="addq">' + (ed ? 'حفظ التعديل' : '+ إضافة السؤال') + '</button>'
+    + (ed ? '<button data-act="cancelq">إلغاء</button>' : '') + '</div><div class="msg" id="msg"></div></div>';
   return html;
 }
 
@@ -255,12 +261,17 @@ function viewLeaders() {
   Object.keys(groups).forEach(function (b) {
     html += '<div class="muted" style="margin:8px 0 6px">' + esc(b) + '</div>';
     groups[b].forEach(function (l) {
-      html += '<div class="row"><span>' + esc(l.leader_name) + '</span><button class="small danger" data-act="dell" data-id="' + l.id + '">حذف</button></div>';
+      html += '<div class="row"><span>' + esc(l.leader_name) + '</span><div style="display:flex;gap:6px">'
+        + '<button class="small" data-act="editl" data-id="' + l.id + '">تعديل</button>'
+        + '<button class="small danger" data-act="dell" data-id="' + l.id + '">حذف</button></div></div>';
     });
   });
-  html += '<label>الفرع</label><select id="lBranch">' + BRANCHES.map(function (b) { return '<option value="' + esc(b) + '">' + esc(b) + '</option>'; }).join('') + '</select>'
-    + '<label>اسم الليدر</label><input id="lName" placeholder="اسم الليدر">'
-    + '<div style="margin-top:12px"><button class="primary" data-act="addl">+ إضافة</button></div><div class="msg" id="msg"></div></div>';
+  var edl = EDIT_L ? LEADS.filter(function (l) { return l.id === EDIT_L; })[0] : null;
+  html += '<label>' + (edl ? 'تعديل الليدر' : 'ليدر جديد') + '</label>'
+    + '<select id="lBranch">' + BRANCHES.map(function (b) { return '<option value="' + esc(b) + '"' + (edl && edl.branch === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>'
+    + '<label>اسم الليدر</label><input id="lName" placeholder="اسم الليدر" value="' + (edl ? esc(edl.leader_name) : '') + '">'
+    + '<div style="margin-top:12px;display:flex;gap:8px"><button class="primary" data-act="addl">' + (edl ? 'حفظ التعديل' : '+ إضافة') + '</button>'
+    + (edl ? '<button data-act="cancell">إلغاء</button>' : '') + '</div><div class="msg" id="msg"></div></div>';
   return html;
 }
 
@@ -284,7 +295,15 @@ function viewLinks() {
 function viewUsers() {
   var html = '<div class="card"><h2>المستخدمين (' + USERS.length + ')</h2>';
   USERS.forEach(function (u) {
-    html += '<div class="row"><span>' + esc(u.username) + '</span><button class="small danger" data-act="delu" data-id="' + u.id + '">حذف</button></div>';
+    if (EDIT_U === u.id) {
+      html += '<div class="row" style="border-color:rgba(247,195,79,0.5)"><input id="userEdit" value="' + esc(u.username) + '" style="flex:1">'
+        + '<div style="display:flex;gap:6px"><button class="small primary" data-act="saveu" data-id="' + u.id + '">حفظ</button>'
+        + '<button class="small" data-act="cancelu">إلغاء</button></div></div>';
+    } else {
+      html += '<div class="row"><span>' + esc(u.username) + '</span><div style="display:flex;gap:6px">'
+        + '<button class="small" data-act="editu" data-id="' + u.id + '">تعديل</button>'
+        + '<button class="small danger" data-act="delu" data-id="' + u.id + '">حذف</button></div></div>';
+    }
   });
   html += '<label>مستخدم جديد</label><input id="newUser" placeholder="اسم المستخدم">'
     + '<div style="margin-top:12px"><button class="primary" data-act="addu">+ إضافة مستخدم</button></div><div class="msg" id="msg"></div></div>';
@@ -344,7 +363,7 @@ document.addEventListener('click', async function (ev) {
   try {
     if (act === 'open') { await openSurvey(el.getAttribute('data-id')); return; }
     if (act === 'back') { SURVEY = null; await loadSurveys(); return; }
-    if (act === 'tab') { TAB = el.getAttribute('data-tab'); renderSurvey(); return; }
+    if (act === 'tab') { TAB = el.getAttribute('data-tab'); EDIT_Q = null; EDIT_L = null; EDIT_U = null; renderSurvey(); return; }
     if (act === 'create') {
       var t = (document.getElementById('newTitle').value || '').trim();
       if (!t) { msg('اكتب اسم الاستبيان.'); return; }
@@ -364,14 +383,38 @@ document.addEventListener('click', async function (ev) {
       renderSurvey();
       return;
     }
+    if (act === 'editq') { EDIT_Q = el.getAttribute('data-id'); renderSurvey(); return; }
+    if (act === 'cancelq') { EDIT_Q = null; renderSurvey(); return; }
+    if (act === 'editl') { EDIT_L = el.getAttribute('data-id'); renderSurvey(); return; }
+    if (act === 'cancell') { EDIT_L = null; renderSurvey(); return; }
+    if (act === 'editu') { EDIT_U = el.getAttribute('data-id'); renderSurvey(); return; }
+    if (act === 'cancelu') { EDIT_U = null; renderSurvey(); return; }
+    if (act === 'saveu') {
+      var nv = (document.getElementById('userEdit').value || '').trim();
+      if (!nv) { msg('اكتب الاسم.'); return; }
+      var ru2 = await sb.from('survey_users').update({ username: nv }).eq('id', el.getAttribute('data-id'));
+      if (ru2.error) { msg('مقدرتش أحفظ: ' + ru2.error.message); return; }
+      EDIT_U = null;
+      await refreshSurvey();
+      return;
+    }
     if (act === 'addq') {
       var qt = (document.getElementById('qText').value || '').trim();
       if (!qt) { msg('اكتب السؤال.'); return; }
       var type = document.getElementById('qType').value;
       var opts = (document.getElementById('qOpts').value || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
-      var maxq = QS.reduce(function (m, q) { return Math.max(m, q.sort_order || 0); }, 0);
-      var rq = await sb.from('survey_questions').insert([{ survey_id: SURVEY.id, question_text: qt, qtype: type, options: opts, required: document.getElementById('qReq').checked, is_branch: document.getElementById('qBranch').checked, sort_order: maxq + 1 }]);
-      if (rq.error) { msg('مقدرتش أضيف: ' + rq.error.message); return; }
+      var payload = { question_text: qt, qtype: type, options: opts, required: document.getElementById('qReq').checked, is_branch: document.getElementById('qBranch').checked };
+      var rq;
+      if (EDIT_Q) {
+        rq = await sb.from('survey_questions').update(payload).eq('id', EDIT_Q);
+      } else {
+        var maxq = QS.reduce(function (m, q) { return Math.max(m, q.sort_order || 0); }, 0);
+        payload.survey_id = SURVEY.id;
+        payload.sort_order = maxq + 1;
+        rq = await sb.from('survey_questions').insert([payload]);
+      }
+      if (rq.error) { msg('مقدرتش أحفظ: ' + rq.error.message); return; }
+      EDIT_Q = null;
       await refreshSurvey();
       return;
     }
@@ -386,9 +429,15 @@ document.addEventListener('click', async function (ev) {
       var br = document.getElementById('lBranch').value;
       var nm = (document.getElementById('lName').value || '').trim();
       if (!br || !nm) { msg('اختار الفرع واكتب الاسم.'); return; }
-      var maxl = LEADS.reduce(function (m, l) { return Math.max(m, l.sort_order || 0); }, 0);
-      var rl = await sb.from('survey_leaders').insert([{ survey_id: SURVEY.id, branch: br, leader_name: nm, sort_order: maxl + 1 }]);
-      if (rl.error) { msg('مقدرتش أضيف: ' + rl.error.message); return; }
+      var rl;
+      if (EDIT_L) {
+        rl = await sb.from('survey_leaders').update({ branch: br, leader_name: nm }).eq('id', EDIT_L);
+      } else {
+        var maxl = LEADS.reduce(function (m, l) { return Math.max(m, l.sort_order || 0); }, 0);
+        rl = await sb.from('survey_leaders').insert([{ survey_id: SURVEY.id, branch: br, leader_name: nm, sort_order: maxl + 1 }]);
+      }
+      if (rl.error) { msg('مقدرتش أحفظ: ' + rl.error.message); return; }
+      EDIT_L = null;
       await refreshSurvey();
       return;
     }
