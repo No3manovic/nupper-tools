@@ -62,9 +62,12 @@
 </head>
 <body>
 <div class="page">
-  <div class="brand">NU TOOLS</div>
-  <h1 id="svTitle">استبيان رأي الفريق في الليدرز</h1>
-  <p class="sub" id="svSub">فرع أبو قرقاص &bull; ديسمبر 2026</p>
+  <div id="blocksHost"></div>
+  <div id="defaultHead">
+    <div class="brand">NU TOOLS</div>
+    <h1 id="svTitle">استبيان رأي الفريق في الليدرز</h1>
+    <p class="sub" id="svSub">فرع أبو قرقاص &bull; ديسمبر 2026</p>
+  </div>
 
   <div id="loadingState" class="card empty">
     <p id="svLoading">جارٍ تحميل الأسئلة...</p>
@@ -150,6 +153,42 @@ function applyTexts(raw) {
   if (t.title) document.title = t.title + ' | NU Tools';
 }
 
+// ── بلوكات النصوص اللي بيديرها من الداشبورد ──
+const BLOCK_SIZES = { sm: '13px', md: '16px', lg: '24px' };
+
+function safeColor(c) {
+  return /^#[0-9a-fA-F]{3}$|^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? c : '#f0f0f5';
+}
+
+function renderBlocks(host, blocks) {
+  host.innerHTML = '';
+  const shown = (blocks || []).filter(b => b.visible !== false && (b.text || '').trim() !== '');
+  if (!shown.length) return false;
+  shown.forEach(b => {
+    const el = document.createElement('div');
+    el.textContent = b.text;
+    el.style.fontSize = BLOCK_SIZES[b.size] || BLOCK_SIZES.md;
+    el.style.color = safeColor(b.color);
+    el.style.textAlign = b.align || 'center';
+    el.style.fontWeight = b.bold ? '800' : '400';
+    el.style.lineHeight = '1.7';
+    el.style.margin = '6px 0';
+    el.style.whiteSpace = 'pre-wrap';
+    el.style.wordBreak = 'break-word';
+    host.appendChild(el);
+  });
+  return true;
+}
+
+async function loadBlocks() {
+  const { data } = await sb.from('survey_blocks').select('id, text, size, color, align, bold, visible, sort_order')
+    .eq('page', 'survey').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  const host = document.getElementById('blocksHost');
+  const def = document.getElementById('defaultHead');
+  const has = renderBlocks(host, data);
+  if (def) def.style.display = has ? 'none' : '';
+}
+
 const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة', leader: 'اختيار الليدر', leader_choice: 'اختيار ليدر', statement: 'تقييم بالليدرز — نعم / لا لكل ليدر' };
 let QUESTIONS = [];
 let BRANCHES = [];
@@ -206,6 +245,7 @@ async function init() {
   // لو الاستبيان مقفول، اعرض رسالة القفل
   const { data: st } = await sb.from('survey_settings').select('is_open, texts').eq('id', 1).maybeSingle();
   applyTexts(st ? st.texts : null);
+  await loadBlocks();
   if (st?.is_open !== true) {
     document.getElementById('loadingState').classList.add('hidden');
     document.getElementById('closedState').classList.remove('hidden');
