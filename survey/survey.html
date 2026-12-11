@@ -41,15 +41,17 @@
     .opt { display: flex; align-items: center; gap: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; margin-top: 8px; cursor: pointer; font-size: 15px; font-weight: 600; }
     .opt:hover { border-color: var(--border-hover); }
     .opt input { accent-color: var(--accent); width: 18px; height: 18px; flex-shrink: 0; }
-    .rate-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
-    .rate-row:first-child { border-top: none; padding-top: 4px; }
-    .rate-text { flex: 1; font-size: 14px; line-height: 1.7; font-weight: 600; }
-    .rate-opts { display: flex; gap: 5px; flex-shrink: 0; }
-    .rate-opt { position: relative; }
-    .rate-opt input { position: absolute; opacity: 0; width: 0; height: 0; }
-    .rate-opt span { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-hover); background: var(--surface2); font-size: 14px; font-weight: 700; color: var(--text); cursor: pointer; }
-    .rate-opt input:checked + span { background: var(--accent); border-color: var(--accent); color: #0a0a0a; }
-    .rate-hint { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .stmt-item { padding: 12px 0; border-top: 1px solid var(--border); }
+    .stmt-item:first-child { border-top: none; padding-top: 4px; }
+    .stmt-text { font-size: 14px; line-height: 1.7; font-weight: 600; margin-bottom: 8px; }
+    .stmt-subjects { display: grid; gap: 6px; }
+    .stmt-subj { display: flex; align-items: center; gap: 8px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; }
+    .stmt-name { flex: 1; font-size: 13px; font-weight: 700; color: var(--accent); }
+    .yn { position: relative; }
+    .yn input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .yn span { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-hover); font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer; }
+    .yn input:checked + span { background: var(--accent); border-color: var(--accent); color: #0a0a0a; }
+    .stmt-empty { font-size: 12px; color: var(--muted); line-height: 1.7; }
     .btn-submit { width: 100%; padding: 15px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Cairo', sans-serif; font-size: 17px; font-weight: 800; cursor: pointer; margin-top: 20px; }
     .btn-submit:hover { opacity: 0.92; } .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
     .msg { border-radius: 10px; padding: 12px 16px; font-size: 13px; line-height: 1.7; margin-top: 14px; display: none; text-align: center; }
@@ -111,7 +113,7 @@ document.getElementById('btnExit').onclick = () => {
   window.location.href = 'index.html';
 };
 
-const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة', leader: 'اختيار الليدر', rating: 'تقييم من ١ لـ ٥' };
+const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة', leader: 'اختيار الليدر', statement: 'جملة — نعم / لا لكل ليدر' };
 let QUESTIONS = [];
 let BRANCHES = [];
 
@@ -141,6 +143,7 @@ async function init() {
   renderQuestions();
   wireBranchSelect();
   await refreshLeaderSelects();
+  await loadBranchLeaders();
   document.getElementById('formWrap').classList.remove('hidden');
 }
 
@@ -160,15 +163,13 @@ function renderQuestions() {
       const opts = q.is_branch ? BRANCHES : (Array.isArray(q.options) ? q.options : []);
       inputHtml = `<select name="q_${q.id}"><option value="">اختار...</option>` +
         opts.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('') + `</select>`;
-    } else if (q.qtype === 'rating') {
+    } else if (q.qtype === 'statement') {
       const stmts = Array.isArray(q.options) ? q.options : [];
       inputHtml = stmts.map((st, si) => `
-        <div class="rate-row">
-          <div class="rate-text">${esc(st)}</div>
-          <div class="rate-opts">${[1, 2, 3, 4, 5].map(n =>
-            `<label class="rate-opt"><input type="radio" name="q_${q.id}_${si}" value="${n}" /><span>${n}</span></label>`).join('')}</div>
-        </div>`).join('') +
-        `<div class="rate-hint"><span>١ = ضعيف</span><span>٥ = ممتاز</span></div>`;
+        <div class="stmt-item">
+          <div class="stmt-text">${si + 1}. ${esc(st)}</div>
+          <div class="stmt-subjects" data-q="${q.id}" data-si="${si}"></div>
+        </div>`).join('');
     } else if (q.qtype === 'leader') {
       inputHtml = `<select name="q_${q.id}" data-leader-select disabled><option value="">اختار الفرع الأول...</option></select><div class="q-type leader-hint">اختار الفرع الأول عشان يظهر ليدرز الفرع.</div>`;
     } else {
@@ -200,7 +201,40 @@ function wireBranchSelect() {
   const bq = QUESTIONS.find(q => q.qtype === 'dropdown');
   if (!bq) return;
   const sel = document.querySelector(`select[name="q_${bq.id}"]`);
-  if (sel) sel.onchange = refreshLeaderSelects;
+  if (sel) sel.onchange = async () => { await refreshLeaderSelects(); await loadBranchLeaders(); };
+}
+
+// أسماء الليدرز المسجلين للفرع المختار — بتظهر كأعمدة تحت كل جملة
+let BRANCH_LEADERS = [];
+
+async function loadBranchLeaders() {
+  const branch = getBranchValue();
+  BRANCH_LEADERS = [];
+  if (branch) {
+    const { data } = await sb.from('survey_leaders').select('leader_name')
+      .eq('branch', branch)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+    BRANCH_LEADERS = (data || []).map(r => r.leader_name);
+  }
+  fillStatementSubjects();
+}
+
+function fillStatementSubjects() {
+  document.querySelectorAll('.stmt-subjects').forEach(box => {
+    const qid = box.dataset.q;
+    const si = box.dataset.si;
+    if (!BRANCH_LEADERS.length) {
+      box.innerHTML = '<div class="stmt-empty">' + (getBranchValue() ? 'مفيش ليدرز متسجلين للفرع ده — كلّم المسؤول عن الاستبيان.' : 'اختار الفرع الأول عشان تظهر أسماء الليدرز.') + '</div>';
+      return;
+    }
+    box.innerHTML = BRANCH_LEADERS.map((nm, li) => `
+      <div class="stmt-subj">
+        <span class="stmt-name">${esc(nm)}</span>
+        <label class="yn"><input type="radio" name="q_${qid}_${si}_${li}" value="نعم" /><span>نعم</span></label>
+        <label class="yn"><input type="radio" name="q_${qid}_${si}_${li}" value="لا" /><span>لا</span></label>
+      </div>`).join('');
+  });
 }
 
 async function refreshLeaderSelects() {
@@ -244,13 +278,18 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
       const sel = document.querySelector(`select[name="q_${q.id}"]`);
       val = (sel && !sel.disabled) ? sel.value : '';
       if (q.qtype === 'leader' && sel && sel.disabled && sel.dataset.noleader === '1') noLeaders = true;
-    } else if (q.qtype === 'rating') {
+    } else if (q.qtype === 'statement') {
       const stmts = Array.isArray(q.options) ? q.options : [];
       const obj = {};
-      let all = stmts.length > 0;
+      let all = stmts.length > 0 && BRANCH_LEADERS.length > 0;
+      if (!BRANCH_LEADERS.length) noLeaders = true;
       stmts.forEach((st, si) => {
-        const r = document.querySelector(`input[name="q_${q.id}_${si}"]:checked`);
-        if (r) obj[String(si)] = r.value; else all = false;
+        const per = {};
+        BRANCH_LEADERS.forEach((nm, li) => {
+          const r = document.querySelector(`input[name="q_${q.id}_${si}_${li}"]:checked`);
+          if (r) per[nm] = r.value; else all = false;
+        });
+        if (Object.keys(per).length) obj[String(si)] = per;
       });
       val = all ? obj : '';
     } else {
