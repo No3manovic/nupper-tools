@@ -310,7 +310,7 @@ async function init() {
     document.getElementById('alreadyState').classList.remove('hidden');
     return;
   }
-  if (sess.is_open !== true) {
+  if (!PREVIEW && sess.is_open !== true) {
     document.getElementById('closedState').classList.remove('hidden');
     return;
   }
