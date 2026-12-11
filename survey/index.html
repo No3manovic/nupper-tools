@@ -57,13 +57,6 @@
     <p id="lgNoTokenBody">الاستبيان بيتفتح بلينك خاص لكل شخص. لو مش لاقي اللينك، كلّم مدير الفرع.</p>
   </div>
 
-  <div class="card" id="loginCard">
-    <label for="username" id="lgLabel">اليوزر</label>
-    <input type="text" id="username" placeholder="اكتب اليوزر بتاعك" autocomplete="off" />
-    <button class="btn" id="btnEnter">دخول</button>
-    <div class="msg err" id="msgErr"></div>
-    <div class="msg closed" id="msgClosed">الاستبيان مقفول حاليًا، وهيتفتح قريب. تابع مع مدير الفرع.</div>
-  </div>
 </div>
 
 <script>
@@ -154,42 +147,6 @@ if (tkParam) {
   if (nl) nl.style.display = '';
 }
 
-const input = document.getElementById('username');
-const btn = document.getElementById('btnEnter');
-const msgErr = document.getElementById('msgErr');
-const msgClosed = document.getElementById('msgClosed');
-
-function showErr(t) { msgErr.textContent = t; msgErr.classList.add('show'); msgClosed.classList.remove('show'); }
-function showClosed() { msgClosed.classList.add('show'); msgErr.classList.remove('show'); }
-
-sb.from('survey_settings').select('texts').eq('id', 1).maybeSingle().then(({ data }) => {
-  applyLoginTexts(data ? data.texts : null);
-});
-loadBlocks();
-
-async function enter() {
-  const name = input.value.trim();
-  if (!name) { showErr(LG.login_err_empty); return; }
-  btn.disabled = true; btn.textContent = LG.login_loading;
-  msgErr.classList.remove('show'); msgClosed.classList.remove('show');
-
-  // 1) هل الاستبيان مفتوح؟
-  const { data: settings } = await sb.from('survey_settings').select('is_open').eq('id', 1).maybeSingle();
-  if (settings && settings.is_open === false) { showClosed(); btn.disabled = false; btn.textContent = LG.login_button; return; }
-
-  // 2) هل اليوزر مسجل في القايمة؟
-  const { data: users, error } = await sb.from('survey_users').select('username');
-  if (error) { showErr(LG.login_err_conn); btn.disabled = false; btn.textContent = LG.login_button; return; }
-  const found = (users || []).find(u => (u.username || '').trim().toLowerCase() === name.toLowerCase());
-  if (!found) { showErr(LG.login_err_unknown); btn.disabled = false; btn.textContent = LG.login_button; return; }
-
-  // 3) تمام — ادخل صفحة الاستبيان
-  sessionStorage.setItem('survey_user', found.username);
-  window.location.href = 'survey.html';
-}
-
-btn.onclick = enter;
-input.addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
 </script>
 </body>
 </html>
