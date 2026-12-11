@@ -40,17 +40,17 @@
 </head>
 <body>
 <div class="page">
-  <div class="brand">NU TOOLS</div>
-  <h1>استبيان رأي الفريق في الليدرز</h1>
-  <p class="sub">فرع أبو قرقاص &bull; ديسمبر 2026</p>
+  <div class="brand" id="lgBrand">NU TOOLS</div>
+  <h1 id="lgTitle">استبيان رأي الفريق في الليدرز</h1>
+  <p class="sub" id="lgSub">فرع أبو قرقاص &bull; ديسمبر 2026</p>
 
   <div class="note">
-    <b>سري، مش مجهول:</b> إجابتك بتوصل لمدير الفرع بس، ومفيش ليدر ولا أي حد تاني هيشوف إجابتك أو يعرف مين قال إيه. اللي هيوصل لليدرز ملخص عام بالنقاط المشتركة بس، من غير أسماء. ومفيش أي إجراء ضد حد بسبب رأيه.
+    <b id="lgNoteTitle">سري، مش مجهول:</b> <span id="lgNoteBody">إجابتك بتوصل لمدير الفرع بس، ومفيش ليدر ولا أي حد تاني هيشوف إجابتك أو يعرف مين قال إيه. اللي هيوصل لليدرز ملخص عام بالنقاط المشتركة بس، من غير أسماء. ومفيش أي إجراء ضد حد بسبب رأيه.</span>
   </div>
 
   <div class="card">
-    <label for="username">اليوزر</label>
-    <input type="text" id="username" placeholder="اكتب اليوزر بتاعك" autocomplete="off" />
+    <label for="username" id="lgLabel">اليوزر</label>
+    <input type="text" id="username" placeholder="اكتب اليوزر بتاعك" id="lgInput" autocomplete="off" />
     <button class="btn" id="btnEnter">دخول</button>
     <div class="msg err" id="msgErr"></div>
     <div class="msg closed" id="msgClosed">الاستبيان مقفول حاليًا، وهيتفتح قريب. تابع مع مدير الفرع.</div>
@@ -62,6 +62,39 @@ const SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const LG_DEFAULTS = {
+  login_brand: 'NU TOOLS',
+  login_title: 'استبيان رأي الفريق في الليدرز',
+  login_subtitle: 'فرع أبو قرقاص • ديسمبر 2026',
+  login_note_title: 'سري، مش مجهول:',
+  login_note_body: 'إجابتك بتوصل لمدير الفرع بس، ومفيش ليدر ولا أي حد تاني هيشوف إجابتك أو يعرف مين قال إيه. اللي هيوصل لليدرز ملخص عام بالنقاط المشتركة بس، من غير أسماء. ومفيش أي إجراء ضد حد بسبب رأيه.',
+  login_label: 'اليوزر',
+  login_placeholder: 'اكتب اليوزر بتاعك',
+  login_button: 'دخول',
+  login_loading: 'جارٍ التحقق...',
+  login_err_empty: 'اكتب اليوزر الأول',
+  login_err_conn: 'حصلت مشكلة في الاتصال، جرّب تاني.',
+  login_err_unknown: 'اليوزر ده مش مسجل في الاستبيان، تواصل مع مدير الفرع.',
+  login_closed: 'الاستبيان مقفول حاليًا، وهيتفتح قريب. تابع مع مدير الفرع.'
+};
+let LG = Object.assign({}, LG_DEFAULTS);
+
+function applyLoginTexts(raw) {
+  LG = Object.assign({}, LG_DEFAULTS, raw || {});
+  const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
+  set('lgBrand', LG.login_brand);
+  set('lgTitle', LG.login_title);
+  set('lgSub', LG.login_subtitle);
+  set('lgNoteTitle', LG.login_note_title);
+  set('lgNoteBody', LG.login_note_body);
+  set('lgLabel', LG.login_label);
+  set('btnEnter', LG.login_button);
+  set('msgClosed', LG.login_closed);
+  const inp = document.getElementById('lgInput');
+  if (inp && LG.login_placeholder) inp.placeholder = LG.login_placeholder;
+  if (LG.login_title) document.title = LG.login_title + ' | NU Tools';
+}
+
 const input = document.getElementById('username');
 const btn = document.getElementById('btnEnter');
 const msgErr = document.getElementById('msgErr');
@@ -70,21 +103,25 @@ const msgClosed = document.getElementById('msgClosed');
 function showErr(t) { msgErr.textContent = t; msgErr.classList.add('show'); msgClosed.classList.remove('show'); }
 function showClosed() { msgClosed.classList.add('show'); msgErr.classList.remove('show'); }
 
+sb.from('survey_settings').select('texts').eq('id', 1).maybeSingle().then(({ data }) => {
+  applyLoginTexts(data ? data.texts : null);
+});
+
 async function enter() {
   const name = input.value.trim();
-  if (!name) { showErr('اكتب اليوزر الأول'); return; }
-  btn.disabled = true; btn.textContent = 'جارٍ التحقق...';
+  if (!name) { showErr(LG.login_err_empty); return; }
+  btn.disabled = true; btn.textContent = LG.login_loading;
   msgErr.classList.remove('show'); msgClosed.classList.remove('show');
 
   // 1) هل الاستبيان مفتوح؟
   const { data: settings } = await sb.from('survey_settings').select('is_open').eq('id', 1).maybeSingle();
-  if (settings && settings.is_open === false) { showClosed(); btn.disabled = false; btn.textContent = 'دخول'; return; }
+  if (settings && settings.is_open === false) { showClosed(); btn.disabled = false; btn.textContent = LG.login_button; return; }
 
   // 2) هل اليوزر مسجل في القايمة؟
   const { data: users, error } = await sb.from('survey_users').select('username');
-  if (error) { showErr('حصلت مشكلة في الاتصال، جرّب تاني.'); btn.disabled = false; btn.textContent = 'دخول'; return; }
+  if (error) { showErr(LG.login_err_conn); btn.disabled = false; btn.textContent = LG.login_button; return; }
   const found = (users || []).find(u => (u.username || '').trim().toLowerCase() === name.toLowerCase());
-  if (!found) { showErr('اليوزر ده مش مسجل في الاستبيان، تواصل مع مدير الفرع.'); btn.disabled = false; btn.textContent = 'دخول'; return; }
+  if (!found) { showErr(LG.login_err_unknown); btn.disabled = false; btn.textContent = LG.login_button; return; }
 
   // 3) تمام — ادخل صفحة الاستبيان
   sessionStorage.setItem('survey_user', found.username);
