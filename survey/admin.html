@@ -650,7 +650,7 @@ let RESP_BRANCH = '';
 let RESP_ROWS = [];
 
 async function loadResponses() {
-  const { data, error } = await sb.from('leader_survey_responses').select('id, username, answers, created_at, ip').order('created_at', { ascending: false });
+  const { data, error } = await sb.from('leader_survey_responses').select('id, username, answers, created_at, ip, is_current').order('created_at', { ascending: false });
   const list = data || [];
   RESP_ROWS = list;
   document.getElementById('statAnswers').textContent = list.length;
@@ -685,7 +685,7 @@ async function loadResponses() {
     head.style.cursor = 'pointer';
     const who = document.createElement('div');
     who.className = 'resp-who';
-    who.innerHTML = '<span>' + esc(r.username || '—') + '</span>' + (branchOf(r) ? ' • ' + esc(branchOf(r)) : '');
+    who.innerHTML = '<span>' + esc(r.username || '—') + '</span>' + (branchOf(r) ? ' • ' + esc(branchOf(r)) : '') + (r.is_current === false ? ' • نسخة سابقة' : '');
     const date = document.createElement('div');
     date.className = 'resp-date';
     date.textContent = (r.created_at ? new Date(r.created_at).toLocaleString('ar-EG') : '') + (r.ip ? ' • IP ' + r.ip : '');
@@ -1046,7 +1046,19 @@ function renderLinks() {
       flash(linkOk, 'اتعمل لينك جديد لـ ' + row.username + '.');
       await loadLinks();
     };
-    bar.append(copy, regen);
+    const reset = document.createElement('button');
+    reset.className = 'btn-mini'; reset.type = 'button'; reset.textContent = 'ريسيت';
+    reset.onclick = async () => {
+      if (!confirm('تعمل ريسيت لـ "' + row.username + '"؟ هيقدر يجاوب تاني، وإجابته القديمة هتفضل محفوظة كنسخة سابقة.')) return;
+      const { error } = await sb.from('leader_survey_responses')
+        .update({ is_current: false, superseded_at: new Date().toISOString() })
+        .ilike('username', row.username).eq('is_current', true);
+      if (error) { flash(linkErr, 'مقدرتش أعمل ريسيت، جرّب تاني.'); return; }
+      flash(linkOk, 'اتعمل ريسيت لـ ' + row.username + ' — يقدر يجاوب تاني.');
+      await loadLinks();
+      await loadResponses();
+    };
+    bar.append(copy, regen, reset);
     box.appendChild(bar);
     linkList.appendChild(box);
   });
