@@ -118,10 +118,27 @@
   </div>
 
   <!-- ═══ الداشبورد ═══ -->
+  <div id="screen-surveys" class="hidden">
+    <div class="topbar">
+      <span>مسجّل دخول: <b id="homeWho" style="color:var(--accent)">—</b></span>
+      <button id="btnLogout2" type="button">تسجيل خروج</button>
+    </div>
+    <div class="card">
+      <div class="card-title">الاستبيانات</div>
+      <div style="display:grid;gap:10px">
+        <input type="text" id="newSurveyTitle" placeholder="اسم الاستبيان الجديد" autocomplete="off" />
+        <button class="btn" id="btnNewSurvey" type="button">+ استبيان جديد</button>
+      </div>
+      <div class="msg err" id="svErr"></div>
+      <div class="msg ok" id="svOk"></div>
+      <div class="q-list" id="surveyList"></div>
+    </div>
+  </div>
+
   <div id="screen-dash" class="hidden">
     <div class="topbar">
-      <span>مسجّل دخول: <b id="adminWho" style="color:var(--accent)">—</b></span>
-      <button id="btnLogout" type="button">تسجيل خروج</button>
+      <button id="btnBackHome" type="button">← كل الاستبيانات</button>
+      <span id="dashTitle" style="font-weight:800;color:var(--accent)"></span>
     </div>
 
     <div class="stats">
@@ -294,6 +311,7 @@
         <div><label>اسم الليدر</label><input type="text" id="leaderName" placeholder="اكتب اسم الليدر..." autocomplete="off" /></div>
       </div>
       <button class="btn" id="btnAddLeader" type="button">إضافة الليدر</button>
+      <button class="btn btn-ghost" id="btnCopyLeaders" type="button">انسخ الليدرز من استبيان تاني</button>
       <div class="msg err" id="leaderErr"></div>
       <div class="msg ok" id="leaderOk"></div>
       <div class="q-list" id="leaderList"></div>
@@ -319,12 +337,15 @@ const SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
 // إيميل مدير الفرع — بس هو اللي يقدر يفتح الداشبورد
 const MANAGER_EMAIL = 'no3manovic@gmail.com';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let SURVEY_ID = null;
+let SURVEY_TITLE = '';
 
 const loginScreen = document.getElementById('screen-login');
 const dashScreen = document.getElementById('screen-dash');
 const loginErr = document.getElementById('loginErr');
 
-function show(el) { [loginScreen, dashScreen].forEach(s => s.classList.add('hidden')); el.classList.remove('hidden'); }
+const surveysScreen = document.getElementById('screen-surveys');
+function show(el) { [loginScreen, dashScreen, surveysScreen].forEach(s => { if (s) s.classList.add('hidden'); }); el.classList.remove('hidden'); }
 
 async function enterDash(user) {
   if ((user.email || '').toLowerCase() !== MANAGER_EMAIL) {
@@ -333,10 +354,9 @@ async function enterDash(user) {
     loginErr.classList.add('show');
     return;
   }
-  document.getElementById('adminWho').textContent = user.email;
-  show(dashScreen);
-  await refreshAll();
-  showTab(location.hash.slice(1) || 'answers');
+  document.getElementById('homeWho').textContent = user.email;
+  await loadSurveys();
+  show(surveysScreen);
 }
 
 // دخول
@@ -353,6 +373,10 @@ document.getElementById('btnLogin').onclick = async () => {
   await enterDash(data.user);
 };
 
+document.getElementById('btnLogout2').onclick = async () => {
+  await sb.auth.signOut();
+  location.reload();
+};
 document.getElementById('btnLogout').onclick = async () => {
   await sb.auth.signOut();
   document.getElementById('adminEmail').value = '';
@@ -372,7 +396,7 @@ const toggleState = document.getElementById('toggleState');
 const statStatus = document.getElementById('statStatus');
 
 async function loadStatus() {
-  const { data } = await sb.from('survey_settings').select('is_open').eq('id', 1).maybeSingle();
+  const { data } = await sb.from('survey_settings').select('is_open').eq('survey_id', SURVEY_ID).limit(1).maybeSingle();
   const open = data?.is_open === true;
   toggle.checked = open;
   toggleState.textContent = open ? 'مفتوح' : 'مقفول';
@@ -382,7 +406,7 @@ async function loadStatus() {
 }
 toggle.onchange = async () => {
   const open = toggle.checked;
-  const { error } = await sb.from('survey_settings').upsert({ id: 1, is_open: open });
+  const { error } = await sb.from('survey_settings').update({ is_open: open }).eq('survey_id', SURVEY_ID);
   if (error) { toggle.checked = !open; alert('مقدرتش أغيّر الحالة، جرّب تاني.'); return; }
   await loadStatus();
 };
@@ -394,7 +418,7 @@ const userOk = document.getElementById('userOk');
 function flash(el, t) { el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 3000); }
 
 async function loadUsers() {
-  const { data, error } = await sb.from('survey_users').select('id, username, created_at').order('created_at', { ascending: true });
+  const { data, error } = await sb.from('survey_users').select('id, username, created_at').eq('survey_id', SURVEY_ID).order('created_at', { ascending: true });
   document.getElementById('statUsers').textContent = (data || []).length;
   if (error || !data || !data.length) {
     userList.innerHTML = '<div class="empty-list">لسه مفيش يوزرات مسجلة — ضيف أول يوزر من فوق.</div>';
@@ -424,7 +448,7 @@ document.getElementById('btnAddUser').onclick = async () => {
   const inp = document.getElementById('newUser');
   const name = inp.value.trim();
   if (!name) { flash(userErr, 'اكتب اليوزر الأول.'); return; }
-  const { error } = await sb.from('survey_users').insert([{ username: name }]);
+  const { error } = await sb.from('survey_users').insert([{ username: name, survey_id: SURVEY_ID }]);
   if (error) { flash(userErr, error.code === '23505' ? 'اليوزر ده موجود أصلًا.' : 'مقدرتش أضيف، جرّب تاني.'); return; }
   inp.value = '';
   flash(userOk, 'اتضاف "' + name + '" للقايمة.');
@@ -469,6 +493,7 @@ document.getElementById('btnAddOpt').onclick = () => addOptInput();
 async function loadQuestions() {
   const { data, error } = await sb.from('survey_questions')
     .select('id, question_text, qtype, options, required, sort_order, created_at, is_branch')
+    .eq('survey_id', SURVEY_ID)
     .order('sort_order', { ascending: true })
     .order('created_at', { ascending: true });
   QUESTIONS = data || [];
@@ -537,9 +562,9 @@ document.getElementById('btnAddQ').onclick = async () => {
     if (options.length < min) { flash(qErr, type === 'statement' ? 'سؤال التقييم لازم يكون فيه جملة واحدة على الأقل.' : 'سؤال الاختيار لازم يكون له اختيارين على الأقل.'); return; }
   }
   if (!text) { flash(qErr, 'اكتب نص السؤال الأول.'); return; }
-  const { data: maxRow } = await sb.from('survey_questions').select('sort_order').order('sort_order', { ascending: false }).limit(1);
+  const { data: maxRow } = await sb.from('survey_questions').select('sort_order').eq('survey_id', SURVEY_ID).order('sort_order', { ascending: false }).limit(1);
   const next = (maxRow && maxRow[0] ? maxRow[0].sort_order : 0) + 1;
-  const { error } = await sb.from('survey_questions').insert([{ question_text: text, qtype: type, options, required, sort_order: next }]);
+  const { error } = await sb.from('survey_questions').insert([{ question_text: text, qtype: type, options, required, sort_order: next, survey_id: SURVEY_ID }]);
   if (error) { flash(qErr, 'مقدرتش أضيف السؤال، جرّب تاني.'); return; }
   document.getElementById('qText').value = '';
   qOptionsList.innerHTML = '';
@@ -623,7 +648,7 @@ const leaderErr = document.getElementById('leaderErr');
 const leaderOk = document.getElementById('leaderOk');
 
 async function loadLeaders() {
-  const { data, error } = await sb.from('survey_leaders').select('id, branch, leader_name, sort_order, created_at').order('branch').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  const { data, error } = await sb.from('survey_leaders').select('id, branch, leader_name, sort_order, created_at').eq('survey_id', SURVEY_ID).order('branch').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
   if (error || !data || !data.length) {
     leaderList.innerHTML = '<div class="empty-list">لسه مفيش ليدرز متسجلين — ضيف أول ليدر من فوق.</div>';
     return;
@@ -663,15 +688,29 @@ document.getElementById('btnAddLeader').onclick = async () => {
   const branch = document.getElementById('leaderBranch').value;
   const name = document.getElementById('leaderName').value.trim();
   if (!name) { flash(leaderErr, 'اكتب اسم الليدر الأول.'); return; }
-  const { data: maxRow } = await sb.from('survey_leaders').select('sort_order').eq('branch', branch).order('sort_order', { ascending: false }).limit(1);
+  const { data: maxRow } = await sb.from('survey_leaders').select('sort_order').eq('survey_id', SURVEY_ID).eq('branch', branch).order('sort_order', { ascending: false }).limit(1);
   const next = (maxRow && maxRow[0] ? maxRow[0].sort_order : 0) + 1;
-  const { error } = await sb.from('survey_leaders').insert([{ branch, leader_name: name, sort_order: next }]);
+  const { error } = await sb.from('survey_leaders').insert([{ branch, leader_name: name, sort_order: next, survey_id: SURVEY_ID }]);
   if (error) { flash(leaderErr, 'مقدرتش أضيف الليدر، جرّب تاني.'); return; }
   document.getElementById('leaderName').value = '';
   flash(leaderOk, 'اتضاف الليدر "' + name + '" لفرع ' + branch + '.');
   await loadLeaders();
 };
 document.getElementById('leaderName').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btnAddLeader').click(); });
+
+document.getElementById('btnCopyLeaders').onclick = async () => {
+  const { data: others } = await sb.from('surveys').select('id, title').neq('id', SURVEY_ID).order('sort_order', { ascending: true });
+  if (!others || !others.length) { flash(leaderErr, 'مفيش استبيان تاني أنسخ منه.'); return; }
+  const src = others[0];
+  if (!confirm('أنسخ ليدرز استبيان "' + src.title + '" للاستبيان ده؟ الليدرز الحالية مش هتتغير، بس هيتضاف اللي مش موجود.')) return;
+  const { data: rows, error } = await sb.from('survey_leaders').select('branch, leader_name, sort_order').eq('survey_id', src.id);
+  if (error || !rows || !rows.length) { flash(leaderErr, 'الاستبيان التاني مفيش فيه ليدرز.'); return; }
+  const payload = rows.map(r => ({ branch: r.branch, leader_name: r.leader_name, sort_order: r.sort_order, survey_id: SURVEY_ID }));
+  const { error: insErr } = await sb.from('survey_leaders').insert(payload);
+  if (insErr) { flash(leaderErr, 'مقدرتش أنسخ الليدرز، جرّب تاني.'); return; }
+  flash(leaderOk, 'اتنسخ ' + payload.length + ' ليدر من "' + src.title + '".');
+  await loadLeaders();
+};
 
 // ── الإجابات ──
 const respList = document.getElementById('respList');
@@ -682,7 +721,7 @@ let RESP_BRANCH = '';
 let RESP_ROWS = [];
 
 async function loadResponses() {
-  const { data, error } = await sb.from('leader_survey_responses').select('id, username, answers, created_at, ip, is_current').order('created_at', { ascending: false });
+  const { data, error } = await sb.from('leader_survey_responses').select('id, username, answers, created_at, ip, is_current').eq('survey_id', SURVEY_ID).order('created_at', { ascending: false });
   const list = data || [];
   RESP_ROWS = list;
   document.getElementById('statAnswers').textContent = list.length;
@@ -828,7 +867,7 @@ const txErr = document.getElementById('txErr');
 const txOk = document.getElementById('txOk');
 
 async function loadTexts() {
-  const { data } = await sb.from('survey_settings').select('texts').eq('id', 1).maybeSingle();
+  const { data } = await sb.from('survey_settings').select('texts').eq('survey_id', SURVEY_ID).limit(1).maybeSingle();
   const t = Object.assign({}, TX_DEFAULTS, (data && data.texts) || {});
   TX_KEYS.forEach(k => { const el = document.getElementById('tx_' + k); if (el) el.value = t[k] || ''; });
 }
@@ -836,7 +875,7 @@ async function loadTexts() {
 document.getElementById('btnSaveTexts').onclick = async () => {
   const texts = {};
   TX_KEYS.forEach(k => { const el = document.getElementById('tx_' + k); if (el) texts[k] = el.value.trim(); });
-  const { error } = await sb.from('survey_settings').update({ texts }).eq('id', 1);
+  const { error } = await sb.from('survey_settings').update({ texts }).eq('survey_id', SURVEY_ID);
   if (error) { flash(txErr, 'مقدرتش أحفظ النصوص، جرّب تاني.'); return; }
   flash(txOk, 'اتحفظت النصوص، وهتظهر في صفحة الاستبيان على طول.');
 };
@@ -978,7 +1017,7 @@ async function moveBlock(id, dir) {
 }
 
 async function loadBlocksAdmin() {
-  const { data, error } = await sb.from('survey_blocks').select('*').eq('page', BLK_PAGE)
+  const { data, error } = await sb.from('survey_blocks').select('*').eq('survey_id', SURVEY_ID).eq('page', BLK_PAGE)
     .order('sort_order', { ascending: true }).order('created_at', { ascending: true });
   if (error) { blkList.innerHTML = '<div class="empty-list">مقدرتش أجيب السطور.</div>'; return; }
   BLOCKS = data || [];
@@ -990,7 +1029,7 @@ document.getElementById('blkPageSurvey').onclick = async () => { BLK_PAGE = 'sur
 
 document.getElementById('btnAddBlock').onclick = async () => {
   const next = BLOCKS.length ? Math.max.apply(null, BLOCKS.map(b => b.sort_order || 0)) + 1 : 1;
-  const { error } = await sb.from('survey_blocks').insert([{ page: BLK_PAGE, text: '', size: 'md', color: '#f0f0f5', align: 'center', bold: false, visible: true, sort_order: next }]);
+  const { error } = await sb.from('survey_blocks').insert([{ page: BLK_PAGE, text: '', size: 'md', color: '#f0f0f5', align: 'center', bold: false, visible: true, sort_order: next, survey_id: SURVEY_ID }]);
   if (error) { flash(blkErr, 'مقدرتش أضيف، جرّب تاني.'); return; }
   flash(blkOk, 'اتضاف سطر جديد.');
   await loadBlocksAdmin();
@@ -1015,8 +1054,8 @@ function newToken() {
 
 async function loadLinks() {
   const [{ data: users, error: e1 }, { data: resps, error: e2 }] = await Promise.all([
-    sb.from('survey_users').select('username, token, started_at, created_at').order('created_at', { ascending: true }),
-    sb.from('leader_survey_responses').select('username, created_at, ip')
+    sb.from('survey_users').select('username, token, started_at, created_at').eq('survey_id', SURVEY_ID).order('created_at', { ascending: true }),
+    sb.from('leader_survey_responses').select('username, created_at, ip').eq('survey_id', SURVEY_ID)
   ]);
   if (e1) { linkList.innerHTML = '<div class="empty-list">مقدرتش أجيب اليوزرات.</div>'; return; }
   const byUser = {};
@@ -1107,6 +1146,68 @@ document.getElementById('btnCopyAllLinks').onclick = async () => {
   const text = LINK_ROWS.map(r => r.username + ': ' + linkBase() + (r.token || '')).join('\n');
   try { await navigator.clipboard.writeText(text); flash(linkOk, 'اتنسخوا كل اللينكات (' + LINK_ROWS.length + ').'); }
   catch (e) { flash(linkErr, 'المتصفح منع النسخ — افتح اللينك وانسخه يدوي.'); }
+};
+
+
+// ── قايمة الاستبيانات ──
+async function loadSurveys() {
+  const { data: surveys, error } = await sb.from('surveys').select('id, title, is_open, created_at').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  const list = document.getElementById('surveyList');
+  if (error) { list.innerHTML = '<div class="empty-list">مقدرتش أجيب الاستبيانات.</div>'; return; }
+  const [{ data: users }, { data: resps }] = await Promise.all([
+    sb.from('survey_users').select('survey_id'),
+    sb.from('leader_survey_responses').select('survey_id').eq('is_current', true)
+  ]);
+  const countBy = (rows, id) => (rows || []).filter(r => r.survey_id === id).length;
+  list.innerHTML = '';
+  (surveys || []).forEach(sv => {
+    const row = document.createElement('div');
+    row.className = 'resp';
+    const head = document.createElement('div');
+    head.className = 'resp-head';
+    const who = document.createElement('div');
+    who.className = 'resp-who';
+    who.innerHTML = '<span>' + esc(sv.title) + '</span> • ' + (sv.is_open ? 'مفتوح' : 'مقفول');
+    const meta = document.createElement('div');
+    meta.className = 'resp-date';
+    meta.textContent = countBy(users, sv.id) + ' لينك • ' + countBy(resps, sv.id) + ' إجابة';
+    head.append(who, meta);
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;gap:8px;margin-top:10px';
+    const open = document.createElement('button');
+    open.className = 'btn-mini'; open.type = 'button'; open.textContent = 'افتح';
+    open.onclick = () => openSurvey(sv.id, sv.title);
+    bar.appendChild(open);
+    row.append(head, bar);
+    list.appendChild(row);
+  });
+  if (!(surveys || []).length) list.innerHTML = '<div class="empty-list">لسه مفيش استبيانات.</div>';
+}
+
+function openSurvey(id, title) {
+  SURVEY_ID = id;
+  SURVEY_TITLE = title || '';
+  sessionStorage.setItem('admin_survey_id', id);
+  document.getElementById('dashTitle').textContent = SURVEY_TITLE;
+  show(dashScreen);
+  refreshAll().then(() => showTab(location.hash.slice(1) || 'answers'));
+}
+
+document.getElementById('btnBackHome').onclick = async () => { await loadSurveys(); show(surveysScreen); location.hash = ''; };
+
+document.getElementById('btnNewSurvey').onclick = async () => {
+  const inp = document.getElementById('newSurveyTitle');
+  const title = inp.value.trim();
+  const svErr = document.getElementById('svErr'), svOk = document.getElementById('svOk');
+  if (!title) { flash(svErr, 'اكتب اسم الاستبيان الأول.'); return; }
+  const { data: maxRow } = await sb.from('surveys').select('sort_order').order('sort_order', { ascending: false }).limit(1);
+  const next = (maxRow && maxRow[0] ? maxRow[0].sort_order : 0) + 1;
+  const { data, error } = await sb.from('surveys').insert([{ title, is_open: false, sort_order: next }]).select('id, title');
+  if (error) { flash(svErr, 'مقدرتش أضيف الاستبيان، جرّب تاني.'); return; }
+  await sb.from('survey_settings').insert([{ survey_id: data[0].id, is_open: false, texts: {} }]);
+  inp.value = '';
+  flash(svOk, 'اتضاف الاستبيان "' + title + '".');
+  await loadSurveys();
 };
 
 async function refreshAll() { await Promise.all([loadStatus(), loadUsers(), loadQuestions(), loadBranches(), loadResponses(), loadTexts(), loadBlocksAdmin(), loadLinks()]); await loadLeaders(); }
