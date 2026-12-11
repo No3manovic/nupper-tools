@@ -50,7 +50,7 @@
 
   <div class="card">
     <label for="username" id="lgLabel">اليوزر</label>
-    <input type="text" id="username" placeholder="اكتب اليوزر بتاعك" id="lgInput" autocomplete="off" />
+    <input type="text" id="username" placeholder="اكتب اليوزر بتاعك" autocomplete="off" />
     <button class="btn" id="btnEnter">دخول</button>
     <div class="msg err" id="msgErr"></div>
     <div class="msg closed" id="msgClosed">الاستبيان مقفول حاليًا، وهيتفتح قريب. تابع مع مدير الفرع.</div>
@@ -90,7 +90,7 @@ function applyLoginTexts(raw) {
   set('lgLabel', LG.login_label);
   set('btnEnter', LG.login_button);
   set('msgClosed', LG.login_closed);
-  const inp = document.getElementById('lgInput');
+  const inp = document.getElementById('username');
   if (inp && LG.login_placeholder) inp.placeholder = LG.login_placeholder;
   if (LG.login_title) document.title = LG.login_title + ' | NU Tools';
 }
