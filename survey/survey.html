@@ -104,6 +104,7 @@ document.getElementById('btnExit').onclick = () => {
 
 const TYPE_LABELS = { text: 'إجابة نصية قصيرة', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة', leader: 'اختيار الليدر' };
 let QUESTIONS = [];
+let BRANCHES = [];
 
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
@@ -117,7 +118,7 @@ async function init() {
   }
   // حمّل الأسئلة بالترتيب اللي في الداشبورد
   const { data, error } = await sb.from('survey_questions')
-    .select('id, question_text, qtype, options, required, sort_order')
+    .select('id, question_text, qtype, options, required, sort_order, is_branch')
     .order('sort_order', { ascending: true })
     .order('created_at', { ascending: true });
   document.getElementById('loadingState').classList.add('hidden');
@@ -126,6 +127,8 @@ async function init() {
     return;
   }
   QUESTIONS = data;
+  const { data: br } = await sb.from('survey_branches').select('name').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  BRANCHES = (br || []).map(r => r.name);
   renderQuestions();
   wireBranchSelect();
   await refreshLeaderSelects();
@@ -145,7 +148,7 @@ function renderQuestions() {
       inputHtml = ['صح', 'غلط'].map(v =>
         `<label class="opt"><input type="radio" name="q_${q.id}" value="${v}" /> ${v}</label>`).join('');
     } else if (q.qtype === 'dropdown') {
-      const opts = Array.isArray(q.options) ? q.options : [];
+      const opts = q.is_branch ? BRANCHES : (Array.isArray(q.options) ? q.options : []);
       inputHtml = `<select name="q_${q.id}"><option value="">اختار...</option>` +
         opts.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('') + `</select>`;
     } else if (q.qtype === 'leader') {
@@ -198,9 +201,11 @@ async function refreshLeaderSelects() {
     if (!leaders.length) {
       sel.innerHTML = '<option value="">مفيش ليدرز متسجلين للفرع ده</option>';
       sel.disabled = true;
+      sel.dataset.noleader = '1';
       if (hint) hint.textContent = 'لسه مفيش ليدرز متسجلين للفرع ده — ضيفهم من الداشبورد.';
     } else {
       sel.disabled = false;
+      sel.dataset.noleader = '';
       sel.innerHTML = '<option value="">اختار الليدر...</option>' + leaders.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
       if (hint) hint.textContent = 'ليدرز فرع ' + branch + ' بس.';
     }
@@ -211,24 +216,29 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
   e.preventDefault();
   const answers = {};
   const missing = [];
+  let noLeaders = false;
   QUESTIONS.forEach((q, i) => {
     let val = '';
-    let answerable = true;
     if (q.qtype === 'text') {
       const ta = document.querySelector(`textarea[name="q_${q.id}"]`);
       val = ta ? ta.value.trim() : '';
     } else if (q.qtype === 'dropdown' || q.qtype === 'leader') {
       const sel = document.querySelector(`select[name="q_${q.id}"]`);
-      if (sel && sel.disabled) answerable = false;
-      else val = sel ? sel.value : '';
+      val = (sel && !sel.disabled) ? sel.value : '';
+      if (q.qtype === 'leader' && sel && sel.disabled && sel.dataset.noleader === '1') noLeaders = true;
     } else {
       const r = document.querySelector(`input[name="q_${q.id}"]:checked`);
       val = r ? r.value : '';
     }
     if (val) answers[q.id] = val;
-    else if (q.required && answerable) missing.push(i + 1);
+    else if (q.required) missing.push(i + 1);
   });
   const err = document.getElementById('submitErr');
+  if (noLeaders) {
+    err.textContent = 'الفرع اللي اخترته مفيش فيه ليدرز متسجلين، فمش هينفع تبعت الإجابة دلوقتي. كلّم المسؤول عن الاستبيان.';
+    err.classList.add('show');
+    return;
+  }
   if (missing.length) {
     err.textContent = 'في أسئلة إجبارية لسه متجاوبتش: ' + missing.join('، ');
     err.classList.add('show');
@@ -237,9 +247,17 @@ document.getElementById('formWrap').addEventListener('submit', async (e) => {
   err.classList.remove('show');
   const btn = document.getElementById('btnSubmit');
   btn.disabled = true; btn.textContent = 'جارٍ الإرسال...';
-  const { error } = await sb.from('leader_survey_responses').insert([{ username: user, answers }]);
+  const { data: res, error } = await sb.rpc('submit_survey', { p_username: user, p_answers: answers });
   btn.disabled = false; btn.textContent = 'إرسال الإجابات';
   if (error) { err.textContent = 'مقدرتش أبعت الإجابات، جرّب تاني.'; err.classList.add('show'); return; }
+  if (res && res.ok === false) {
+    if (res.error === 'missing') err.textContent = 'في أسئلة إجبارية لسه متجاوبتش: ' + (res.questions || []).join('، ');
+    else if (res.error === 'closed') err.textContent = 'الاستبيان مقفول حاليًا.';
+    else if (res.error === 'unknown_user') err.textContent = 'الاليوزر ده مش مسجل في الاستبيان.';
+    else if (res.error === 'no_user') err.textContent = 'اكتب الاليوزر الأول.';
+    else err.textContent = 'مقدرتش أبعت الإجابات، جرّب تاني.';
+    err.classList.add('show'); return;
+  }
   document.getElementById('formWrap').classList.add('hidden');
   document.getElementById('doneState').classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
