@@ -147,6 +147,30 @@
     </div>
 
     <div class="card">
+      <div class="card-title">نصوص صفحة الاستبيان</div>
+      <div style="display:grid;gap:10px">
+        <div><label>عنوان الصفحة</label><input type="text" id="tx_title" /></div>
+        <div><label>السطر تحت العنوان</label><input type="text" id="tx_subtitle" /></div>
+        <div><label>جملة «بتقيّم بصفتك»</label><input type="text" id="tx_who_label" /></div>
+        <div><label>زر الخروج</label><input type="text" id="tx_exit_label" /></div>
+        <div><label>زر الإرسال</label><input type="text" id="tx_submit_label" /></div>
+        <div><label>رسالة التحميل</label><input type="text" id="tx_loading" /></div>
+        <div><label>عنوان «مقفول»</label><input type="text" id="tx_closed_title" /></div>
+        <div><label>نص «مقفول»</label><input type="text" id="tx_closed_body" /></div>
+        <div><label>عنوان «لسه بيتجهز»</label><input type="text" id="tx_empty_title" /></div>
+        <div><label>نص «لسه بيتجهز»</label><input type="text" id="tx_empty_body" /></div>
+        <div><label>عنوان رسالة الشكر</label><input type="text" id="tx_done_title" /></div>
+        <div><label>نص رسالة الشكر</label><input type="text" id="tx_done_body" /></div>
+        <div><label>رسالة «مفيش ليدرز في الفرع»</label><input type="text" id="tx_err_no_leaders" /></div>
+        <div><label>بادئة «أسئلة ناقصة»</label><input type="text" id="tx_err_missing_prefix" /></div>
+        <div><label>رسالة الخطأ العامة</label><input type="text" id="tx_err_generic" /></div>
+      </div>
+      <button class="btn" id="btnSaveTexts" type="button">حفظ النصوص</button>
+      <div class="msg err" id="txErr"></div>
+      <div class="msg ok" id="txOk"></div>
+    </div>
+
+    <div class="card">
       <div class="card-title">اليوزرات المسموح لها تدخل الاستبيان</div>
       <div class="add-row">
         <input type="text" id="newUser" placeholder="اكتب يوزر جديد" autocomplete="off" />
@@ -661,7 +685,44 @@ async function loadResponses() {
 
 document.getElementById('btnRefreshResp').onclick = loadResponses;
 
-async function refreshAll() { await Promise.all([loadStatus(), loadUsers(), loadQuestions(), loadBranches(), loadResponses()]); await loadLeaders(); }
+
+// ── نصوص صفحة الاستبيان ──
+const TX_DEFAULTS = {
+  title: 'استبيان رأي الفريق في الليدرز',
+  subtitle: 'فرع أبو قرقاص • ديسمبر 2026',
+  who_label: 'بتقيّم بصفتك:',
+  exit_label: 'خروج',
+  submit_label: 'إرسال الإجابات',
+  loading: 'جارٍ تحميل الأسئلة...',
+  closed_title: 'الاستبيان مقفول حاليًا',
+  closed_body: 'هيتفتح قريب. تابع مع مدير الفرع.',
+  empty_title: 'الاستبيان لسه بيتجهز',
+  empty_body: 'الأسئلة هتظهر هنا أول ما مدير الفرع يضيفها ويفتح الاستبيان.',
+  done_title: 'وصلت إجابتك، شكرًا',
+  done_body: 'إجابتك سرية ومش هتظهر لحد غير مدير الفرع.',
+  err_no_leaders: 'الفرع اللي اخترته مفيش فيه ليدرز متسجلين، فمش هينفع تبعت الإجابة دلوقتي. كلّم المسؤول عن الاستبيان.',
+  err_missing_prefix: 'في أسئلة إجبارية لسه متجاوبتش: ',
+  err_generic: 'مقدرتش أبعت الإجابات، جرّب تاني.'
+};
+const TX_KEYS = Object.keys(TX_DEFAULTS);
+const txErr = document.getElementById('txErr');
+const txOk = document.getElementById('txOk');
+
+async function loadTexts() {
+  const { data } = await sb.from('survey_settings').select('texts').eq('id', 1).maybeSingle();
+  const t = Object.assign({}, TX_DEFAULTS, (data && data.texts) || {});
+  TX_KEYS.forEach(k => { const el = document.getElementById('tx_' + k); if (el) el.value = t[k] || ''; });
+}
+
+document.getElementById('btnSaveTexts').onclick = async () => {
+  const texts = {};
+  TX_KEYS.forEach(k => { const el = document.getElementById('tx_' + k); if (el) texts[k] = el.value.trim(); });
+  const { error } = await sb.from('survey_settings').update({ texts }).eq('id', 1);
+  if (error) { flash(txErr, 'مقدرتش أحفظ النصوص، جرّب تاني.'); return; }
+  flash(txOk, 'اتحفظت النصوص، وهتظهر في صفحة الاستبيان على طول.');
+};
+
+async function refreshAll() { await Promise.all([loadStatus(), loadUsers(), loadQuestions(), loadBranches(), loadResponses(), loadTexts()]); await loadLeaders(); }
 </script>
 </body>
 </html>
