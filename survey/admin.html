@@ -163,12 +163,10 @@
         <div><label>نص السؤال</label><input type="text" id="qText" placeholder="اكتب السؤال..." autocomplete="off" /></div>
         <div><label>نوع الإجابة</label>
           <select id="qType">
-            <option value="statement" selected>جمل — كل جملة بتتقيّم نعم/لا لكل ليدر (الافتراضي)</option>
-            <option value="text">نص قصير — إجابة بجملة أو كلمة</option>
-            <option value="boolean">صح أو غلط</option>
-            <option value="choice">اختيار من متعدد</option>
-            <option value="dropdown">قائمة منسدلة — اختار من قائمة</option>
-            <option value="statement">جمل — كل جملة بتتقيّم نعم/لا لكل ليدر (الافتراضي)</option>
+            <option value="statement">تقييم بالليدرز — كل جملة نعم/لا لكل ليدر في الفرع</option>
+            <option value="leader_choice">اختيار ليدر — اختار واحد من ليدرز الفرع</option>
+            <option value="text">نص — إجابة حرة</option>
+            <option value="choice">اختيار — اختيارات ثابتة بتكتبها</option>
           </select>
         </div>
         <div id="qOptionsBox" class="hidden">
@@ -347,7 +345,7 @@ const qOk = document.getElementById('qOk');
 const qType = document.getElementById('qType');
 const qOptionsBox = document.getElementById('qOptionsBox');
 const qOptionsList = document.getElementById('qOptionsList');
-const TYPE_LABELS = { text: 'نص قصير', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة', statement: 'جملة — نعم/لا لكل ليدر' };
+const TYPE_LABELS = { text: 'نص قصير', boolean: 'صح أو غلط', choice: 'اختيار من متعدد', dropdown: 'قائمة منسدلة', statement: 'تقييم بالليدرز', leader_choice: 'اختيار ليدر' };
 let QUESTIONS = [];
 
 function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -376,7 +374,7 @@ document.getElementById('btnAddOpt').onclick = () => addOptInput();
 
 async function loadQuestions() {
   const { data, error } = await sb.from('survey_questions')
-    .select('id, question_text, qtype, options, required, sort_order, created_at')
+    .select('id, question_text, qtype, options, required, sort_order, created_at, is_branch')
     .order('sort_order', { ascending: true })
     .order('created_at', { ascending: true });
   QUESTIONS = data || [];
@@ -392,6 +390,8 @@ async function loadQuestions() {
     let meta = TYPE_LABELS[q.qtype] || q.qtype;
     if ((q.qtype === 'choice' || q.qtype === 'dropdown') && Array.isArray(q.options)) meta += ' • ' + q.options.map(esc).join('، ');
     if (q.qtype === 'statement' && Array.isArray(q.options)) meta += ' • ' + q.options.length + ' جملة × ليدرز الفرع';
+    if (q.qtype === 'leader_choice') meta += ' • اختيارات من ليدرز الفرع';
+    if (q.is_branch) meta = 'الفرع — بيختار الفرع';
     if (q.qtype === 'boolean') meta += ' • صح / غلط';
     meta += q.required ? ' • إجباري' : ' • اختياري';
     row.innerHTML = `<div class="q-top"><span class="q-num">${i + 1}</span><div class="q-body"><div class="q-text"></div><div class="q-meta">${meta}</div></div></div>`;
@@ -440,7 +440,7 @@ document.getElementById('btnAddQ').onclick = async () => {
   if (type === 'choice' || type === 'dropdown' || type === 'statement') {
     options = [...qOptionsList.querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean);
     const min = type === 'statement' ? 1 : 2;
-    if (options.length < min) { flash(qErr, type === 'statement' ? 'سؤال الجمل لازم يكون فيه جملة واحدة على الأقل.' : 'سؤال الاختيار / القائمة لازم يكون له اختيارين على الأقل.'); return; }
+    if (options.length < min) { flash(qErr, type === 'statement' ? 'سؤال التقييم لازم يكون فيه جملة واحدة على الأقل.' : 'سؤال الاختيار لازم يكون له اختيارين على الأقل.'); return; }
   }
   if (!text) { flash(qErr, 'اكتب نص السؤال الأول.'); return; }
   const { data: maxRow } = await sb.from('survey_questions').select('sort_order').order('sort_order', { ascending: false }).limit(1);
