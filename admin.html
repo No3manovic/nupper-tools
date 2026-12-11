@@ -439,7 +439,7 @@
             <div class="stat-card"><div class="stat-label">مفتوح</div><div class="stat-value muted" id="svStatOpen">—</div></div>
           </div>
 
-          <div class="card">
+          <div class="card" id="svListCard">
             <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
               <div class="card-title">📋 الاستبيانات</div>
               <span style="font-size:11px;color:var(--muted)">كل استبيان له أسئلته وليدرزه ولينكاته وإجاباته</span>
@@ -454,38 +454,89 @@
                 <tbody id="svTable"><tr><td colspan="5" class="loading">Loading...</td></tr></tbody>
               </table>
             </div>
-            <div id="svStatus" style="font-size:12px;color:var(--muted);margin-top:10px;display:none"></div>
           </div>
 
-          <div class="card" id="svLinksCard" style="display:none">
-            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-              <div class="card-title" id="svLinksTitle">🔗 اللينكات</div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="card" id="svDetailCard" style="display:none">
+            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <div class="card-title" id="svDetailTitle">—</div>
+              <button class="btn-edit" onclick="svCloseDetail()">✕ رجوع للاستبيانات</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">
+              <button class="admin-tab-btn svt active" onclick="svDetailTab('questions',this)">❓ الأسئلة</button>
+              <button class="admin-tab-btn svt" onclick="svDetailTab('leaders',this)">👤 الليدرز</button>
+              <button class="admin-tab-btn svt" onclick="svDetailTab('links',this)">🔗 اللينكات</button>
+              <button class="admin-tab-btn svt" onclick="svDetailTab('answers',this)">📊 الإجابات</button>
+              <button class="admin-tab-btn svt" onclick="svDetailTab('texts',this)">✍️ النصوص</button>
+              <button class="admin-tab-btn svt" onclick="svDetailTab('blocks',this)">🧱 السطور</button>
+            </div>
+            <div id="svStatus" style="font-size:12px;color:var(--muted);margin-bottom:10px;display:none"></div>
+
+            <div id="svP-questions">
+              <div style="display:grid;gap:8px;margin-bottom:14px">
+                <input class="search-input" id="svQText" placeholder="نص السؤال..." autocomplete="off">
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <select class="filter-select" id="svQType" onchange="svQTypeChange()">
+                    <option value="statement">تقييم بالليدرز</option>
+                    <option value="choice">اختيار من متعدد</option>
+                    <option value="dropdown">قائمة منسدلة</option>
+                    <option value="text">نص حر</option>
+                  </select>
+                  <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px"><input type="checkbox" id="svQReq" checked> إجباري</label>
+                  <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px"><input type="checkbox" id="svQBranch"> سؤال الفرع</label>
+                </div>
+                <textarea class="search-input" id="svQOptions" placeholder="الاختيارات، كل واحد في سطر" style="min-height:80px;padding:10px"></textarea>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="btn-edit" onclick="svSaveQuestion()" style="background:var(--accent);color:#000;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer" id="svQSaveBtn">+ إضافة السؤال</button>
+                  <button class="btn-edit" onclick="svResetQForm()">مسح</button>
+                </div>
+              </div>
+              <div id="svQList"><div class="loading">Loading...</div></div>
+            </div>
+
+            <div id="svP-leaders" style="display:none">
+              <div class="search-bar">
+                <select class="filter-select" id="svLBranch"><option value="">الفرع...</option></select>
+                <input class="search-input" id="svLName" placeholder="اسم الليدر..." autocomplete="off">
+                <button class="btn-edit" onclick="svAddLeader()" style="background:var(--accent);color:#000;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer">+ إضافة</button>
+              </div>
+              <div id="svLList"><div class="loading">Loading...</div></div>
+            </div>
+
+            <div id="svP-links" style="display:none">
+              <div class="search-bar">
+                <input class="search-input" id="svNewUser" placeholder="يوزر جديد..." autocomplete="off">
+                <button class="btn-edit" onclick="svAddUser()" style="background:var(--accent);color:#000;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer">+ إضافة يوزر</button>
                 <button class="btn-edit" onclick="svCopyAll()">📋 Copy All</button>
-                <button class="btn-edit" onclick="svClosePanels()">✕ قفل</button>
+              </div>
+              <div style="overflow-x:auto">
+                <table>
+                  <thead><tr><th>اليوزر</th><th>الحالة</th><th>اللينك</th><th></th></tr></thead>
+                  <tbody id="svLinksTable"></tbody>
+                </table>
               </div>
             </div>
-            <div class="search-bar">
-              <input class="search-input" id="svNewUser" placeholder="يوزر جديد..." autocomplete="off">
-              <button class="btn-edit" onclick="svAddUser()" style="background:var(--accent);color:#000;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer">+ إضافة يوزر</button>
-            </div>
-            <div style="overflow-x:auto">
-              <table>
-                <thead><tr><th>اليوزر</th><th>الحالة</th><th>اللينك</th><th></th></tr></thead>
-                <tbody id="svLinksTable"></tbody>
-              </table>
-            </div>
-          </div>
 
-          <div class="card" id="svAnswersCard" style="display:none">
-            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-              <div class="card-title" id="svAnswersTitle">📊 الإجابات</div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div id="svP-answers" style="display:none">
+              <div class="search-bar">
                 <select class="filter-select" id="svBranch" onchange="svRenderAnswers()"><option value="">كل الفروع</option></select>
-                <button class="btn-edit" onclick="svClosePanels()">✕ قفل</button>
+                <button class="btn-edit" onclick="svAnswers(SV_CUR.id)">↻ تحديث</button>
               </div>
+              <div id="svAnswersList"><div class="empty-list">لسه مفيش إجابات.</div></div>
             </div>
-            <div id="svAnswersList"><div class="empty-list">لسه مفيش إجابات.</div></div>
+
+            <div id="svP-texts" style="display:none">
+              <div id="svTextsForm" style="display:grid;gap:10px"></div>
+              <button class="btn-edit" onclick="svSaveTexts()" style="margin-top:12px;background:var(--accent);color:#000;border:none;border-radius:8px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer">حفظ النصوص</button>
+            </div>
+
+            <div id="svP-blocks" style="display:none">
+              <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
+                <button class="admin-tab-btn svt active" id="svBlkLoginBtn" onclick="svBlkPage('login',this)">صفحة الدخول</button>
+                <button class="admin-tab-btn svt" id="svBlkSurveyBtn" onclick="svBlkPage('survey',this)">صفحة الاستبيان</button>
+                <button class="btn-edit" onclick="svAddBlock()">+ سطر جديد</button>
+              </div>
+              <div id="svBlkList"><div class="loading">Loading...</div></div>
+            </div>
           </div>
         </div>
       </div>
@@ -956,10 +1007,22 @@ function renderStoresGrid() {
 }
 
 // ══════════════════════════════════════════════════════════════
-// SURVEYS (الاستبيانات) — same tables survey/admin.html uses
+// SURVEYS (الاستبيانات) — كل حاجة في الأدمن الرئيسي
 // ══════════════════════════════════════════════════════════════
 const SV_BASE = 'https://nu-tools.no3man.xyz/survey/?t=';
+const SV_TEXT_KEYS = [
+  ['title','عنوان الاستبيان'],['subtitle','السطر اللي تحته'],['who_label','بتقيّم بصفتك'],
+  ['submit_label','زرار الإرسال'],['loading','جارٍ التحميل'],['closed_title','عنوان المقفول'],
+  ['closed_body','نص المقفول'],['empty_title','عنوان لسه بيتجهز'],['empty_body','نص لسه بيتجهز'],
+  ['done_title','عنوان بعد الإرسال'],['done_body','نص بعد الإرسال'],['err_no_leaders','خطأ مفيش ليدرز'],
+  ['err_missing_prefix','خطأ أسئلة ناقصة'],['err_generic','خطأ عام'],['login_brand','اسم الموقع'],
+  ['login_title','عنوان صفحة الدخول'],['login_subtitle','سطر صفحة الدخول'],['login_note_title','عنوان الملاحظة'],
+  ['login_note_body','نص الملاحظة'],['login_label','كلمة اليوزر'],['login_placeholder','مثال اليوزر'],
+  ['login_button','زرار الدخول'],['login_loading','جارٍ التحقق'],['login_err_empty','خطأ يوزر فاضي'],
+  ['login_err_conn','خطأ اتصال'],['login_err_unknown','خطأ يوزر غلط'],['login_closed','الدخول مقفول']
+];
 let SV_LIST = [], SV_CUR = null, SV_QS = [], SV_ROWS = [], SV_USERS = [], SV_BRANCH = '';
+let SV_BRANCHES = [], SV_EDITQ = null, SV_BLOCKS = [], SV_BLKPAGE = 'login';
 
 function svOwner() { return !!(currentUser && currentUser.email && currentUser.email.toLowerCase() === 'no3manovic@gmail.com'); }
 function svGate() {
@@ -969,6 +1032,7 @@ function svGate() {
 }
 function svMsg(t) { const el = document.getElementById('svStatus'); if (!el) return; el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; }
 function svEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function svTypeLabel(t) { return ({statement:'تقييم بالليدرز', choice:'اختيار من متعدد', dropdown:'قائمة منسدلة', text:'نص حر', leader:'اختيار ليدر', rating:'تقييم'})[t] || t; }
 
 async function svLoad() {
   const { data: surveys, error } = await sb.from('surveys').select('id, title, is_open, sort_order').order('sort_order', { ascending: true });
@@ -985,19 +1049,16 @@ async function svLoad() {
   document.getElementById('svStatLinks').textContent = cu.length;
   document.getElementById('svStatAnswers').textContent = cr.length;
   document.getElementById('svStatOpen').textContent = SV_LIST.filter(s => s.is_open).length;
-  document.getElementById('svTable').innerHTML = SV_LIST.length ? SV_LIST.map(s => `
-    <tr>
-      <td style="font-weight:600">${svEsc(s.title)}</td>
-      <td><span class="role-badge ${s.is_open ? 'manager' : 'store'}">${s.is_open ? 'مفتوح' : 'مقفول'}</span></td>
-      <td style="color:var(--muted)">${nLinks(s.id)}</td>
-      <td style="color:var(--muted)">${nAns(s.id)}</td>
-      <td><div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn-edit" onclick="svToggle('${s.id}', ${s.is_open ? 'false' : 'true'})">${s.is_open ? '🔒 اقفل' : '🔓 افتح'}</button>
-        <button class="btn-edit" onclick="svLinks('${s.id}')">🔗 اللينكات</button>
-        <button class="btn-edit" onclick="svAnswers('${s.id}')">📊 الإجابات</button>
-        <a class="btn-edit" href="survey/admin.html" target="_blank" style="text-decoration:none">⚙️ تعديل كامل</a>
-      </div></td>
-    </tr>`).join('') : '<tr><td colspan="5" class="empty">لسه مفيش استبيانات</td></tr>';
+  document.getElementById('svTable').innerHTML = SV_LIST.length ? SV_LIST.map(s =>
+    '<tr>'
+    + '<td style="font-weight:600">' + svEsc(s.title) + '</td>'
+    + '<td><span class="role-badge ' + (s.is_open ? 'manager' : 'store') + '">' + (s.is_open ? 'مفتوح' : 'مقفول') + '</span></td>'
+    + '<td style="color:var(--muted)">' + nLinks(s.id) + '</td>'
+    + '<td style="color:var(--muted)">' + nAns(s.id) + '</td>'
+    + '<td><div style="display:flex;gap:6px;flex-wrap:wrap">'
+    + '<button class="btn-edit" onclick="svToggle(\'' + s.id + '\',' + (s.is_open ? 'false' : 'true') + ')">' + (s.is_open ? '🔒 اقفل' : '🔓 افتح') + '</button>'
+    + '<button class="btn-edit" onclick="svManage(\'' + s.id + '\')">⚙️ إدارة</button>'
+    + '</div></td></tr>').join('') : '<tr><td colspan="5" class="empty">لسه مفيش استبيانات</td></tr>';
 }
 
 async function svCreate() {
@@ -1009,7 +1070,7 @@ async function svCreate() {
   if (error) { svMsg('مقدرتش أضيف الاستبيان، جرّب تاني.'); return; }
   await sb.from('survey_settings').insert([{ survey_id: data[0].id, is_open: false, texts: {} }]);
   inp.value = '';
-  svMsg('اتضاف "' + title + '". كمّل أسئلته وليدرزه من ⚙️ تعديل كامل.');
+  svMsg('اتضاف "' + title + '". دوس ⚙️ إدارة وضيف أسئلته وليدرزه.');
   await svLoad();
 }
 
@@ -1025,36 +1086,173 @@ async function svToggle(id, open) {
   await svLoad();
 }
 
-function svClosePanels() {
-  document.getElementById('svLinksCard').style.display = 'none';
-  document.getElementById('svAnswersCard').style.display = 'none';
-  SV_CUR = null;
+function svCloseDetail() {
+  SV_CUR = null; SV_EDITQ = null;
+  document.getElementById('svDetailCard').style.display = 'none';
+  document.getElementById('svListCard').style.display = '';
+  svMsg('');
+  svLoad();
 }
 
-async function svLinks(id) {
+async function svManage(id) {
   const s = SV_LIST.find(x => x.id === id); if (!s) return;
-  SV_CUR = s;
-  document.getElementById('svAnswersCard').style.display = 'none';
-  document.getElementById('svLinksCard').style.display = '';
-  document.getElementById('svLinksTitle').textContent = '🔗 لينكات: ' + s.title;
+  SV_CUR = s; SV_EDITQ = null;
+  document.getElementById('svListCard').style.display = 'none';
+  document.getElementById('svDetailCard').style.display = '';
+  document.getElementById('svDetailTitle').textContent = '⚙️ ' + s.title;
+  const first = document.querySelector('#svDetailCard .svt');
+  svDetailTab('questions', first);
+  await svLoadBranches();
+}
+
+function svDetailTab(name, btn) {
+  document.querySelectorAll('#svDetailCard .svt').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['questions', 'leaders', 'links', 'answers', 'texts', 'blocks'].forEach(n => {
+    const el = document.getElementById('svP-' + n); if (el) el.style.display = (n === name) ? '' : 'none';
+  });
+  if (!SV_CUR) return;
+  if (name === 'questions') svLoadQuestions();
+  if (name === 'leaders') svLoadLeaders();
+  if (name === 'links') svLoadLinks();
+  if (name === 'answers') svAnswers(SV_CUR.id);
+  if (name === 'texts') svLoadTexts();
+  if (name === 'blocks') svLoadBlocks();
+}
+
+// ── الأسئلة ──
+function svQTypeChange() {
+  const t = document.getElementById('svQType').value;
+  const box = document.getElementById('svQOptions');
+  box.style.display = (t === 'statement' || t === 'choice' || t === 'dropdown') ? '' : 'none';
+  box.placeholder = (t === 'statement') ? 'العبارات اللي هيقيّمها كل ليدر، كل واحدة في سطر' : 'الاختيارات، كل واحد في سطر';
+}
+function svResetQForm() {
+  SV_EDITQ = null;
+  document.getElementById('svQText').value = '';
+  document.getElementById('svQOptions').value = '';
+  document.getElementById('svQReq').checked = true;
+  document.getElementById('svQBranch').checked = false;
+  document.getElementById('svQSaveBtn').textContent = '+ إضافة السؤال';
+}
+async function svLoadQuestions() {
+  const { data, error } = await sb.from('survey_questions').select('id, question_text, qtype, options, required, is_branch, sort_order').eq('survey_id', SV_CUR.id).order('sort_order', { ascending: true });
+  SV_QS = data || [];
+  const box = document.getElementById('svQList');
+  if (error) { box.innerHTML = '<div class="empty-list">مقدرتش أجيب الأسئلة.</div>'; return; }
+  if (!SV_QS.length) { box.innerHTML = '<div class="empty-list">مفيش أسئلة لسه.</div>'; return; }
+  box.innerHTML = SV_QS.map(q => {
+    const opts = Array.isArray(q.options) ? q.options : [];
+    return '<div style="border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--surface2)">'
+      + '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:13px">' + svEsc(q.question_text) + '</b>'
+      + '<span style="font-size:11px;color:var(--muted)">' + svTypeLabel(q.qtype) + (q.required ? ' • إجباري' : '') + (q.is_branch ? ' • الفرع' : '') + '</span></div>'
+      + (opts.length ? '<div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.8">' + opts.map((o, i) => (i + 1) + '. ' + svEsc(o)).join('<br>') + '</div>' : '')
+      + '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn-edit" onclick="svEditQuestion(\'' + q.id + '\')">✏️ تعديل</button><button class="btn-delete" onclick="svDelQuestion(\'' + q.id + '\')">🗑</button></div>'
+      + '</div>';
+  }).join('');
+}
+function svEditQuestion(id) {
+  const q = SV_QS.find(x => x.id === id); if (!q) return;
+  SV_EDITQ = id;
+  document.getElementById('svQText').value = q.question_text || '';
+  document.getElementById('svQType').value = q.qtype || 'statement';
+  document.getElementById('svQOptions').value = Array.isArray(q.options) ? q.options.join('\n') : '';
+  document.getElementById('svQReq').checked = !!q.required;
+  document.getElementById('svQBranch').checked = !!q.is_branch;
+  document.getElementById('svQSaveBtn').textContent = 'حفظ التعديل';
+  svQTypeChange();
+  document.getElementById('svQText').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+async function svSaveQuestion() {
+  const text = (document.getElementById('svQText').value || '').trim();
+  const qtype = document.getElementById('svQType').value;
+  const req = document.getElementById('svQReq').checked;
+  const isbr = document.getElementById('svQBranch').checked;
+  if (!text) { svMsg('اكتب نص السؤال.'); return; }
+  const optsRaw = (document.getElementById('svQOptions').value || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const options = (qtype === 'statement' || qtype === 'choice' || qtype === 'dropdown') ? optsRaw : [];
+  if (qtype === 'statement' && !options.length) { svMsg('اكتب العبارات، كل واحدة في سطر.'); return; }
+  svMsg('جارٍ الحفظ...');
+  if (SV_EDITQ) {
+    const { error } = await sb.from('survey_questions').update({ question_text: text, qtype, options, required: req, is_branch: isbr }).eq('id', SV_EDITQ);
+    if (error) { svMsg('مقدرتش أحفظ: ' + error.message); return; }
+    svMsg('اتحفظ التعديل.');
+  } else {
+    const max = SV_QS.reduce((m, q) => Math.max(m, q.sort_order || 0), 0);
+    const { error } = await sb.from('survey_questions').insert([{ question_text: text, qtype, options, required: req, is_branch: isbr, sort_order: max + 1, survey_id: SV_CUR.id }]);
+    if (error) { svMsg('مقدرتش أضيف: ' + error.message); return; }
+    svMsg('اتضاف السؤال.');
+  }
+  svResetQForm();
+  await svLoadQuestions();
+}
+async function svDelQuestion(id) {
+  if (!confirm('تمسح السؤال ده؟')) return;
+  const { error } = await sb.from('survey_questions').delete().eq('id', id);
+  if (error) { svMsg('مقدرتش أمسح: ' + error.message); return; }
+  svMsg('اتمسح.');
+  await svLoadQuestions();
+}
+
+// ── الليدرز ──
+async function svLoadBranches() {
+  const { data } = await sb.from('survey_branches').select('id, name, sort_order').order('sort_order', { ascending: true });
+  SV_BRANCHES = data || [];
+  const sel = document.getElementById('svLBranch');
+  if (sel) sel.innerHTML = '<option value="">الفرع...</option>' + SV_BRANCHES.map(b => '<option value="' + svEsc(b.name) + '">' + svEsc(b.name) + '</option>').join('');
+}
+async function svLoadLeaders() {
+  const box = document.getElementById('svLList');
+  const { data, error } = await sb.from('survey_leaders').select('id, branch, leader_name, sort_order').eq('survey_id', SV_CUR.id).order('branch').order('sort_order', { ascending: true });
+  if (error) { box.innerHTML = '<div class="empty-list">مقدرتش أجيب الليدرز.</div>'; return; }
+  const rows = data || [];
+  if (!rows.length) { box.innerHTML = '<div class="empty-list">مفيش ليدرز لسه.</div>'; return; }
+  const groups = {};
+  rows.forEach(r => { (groups[r.branch] = groups[r.branch] || []).push(r); });
+  box.innerHTML = Object.keys(groups).map(b =>
+    '<div style="margin-bottom:12px"><div style="font-size:12px;color:var(--accent);font-weight:700;margin-bottom:6px">' + svEsc(b) + '</div>'
+    + groups[b].map(r => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;background:var(--surface2)">'
+      + '<span style="font-size:13px">' + svEsc(r.leader_name) + '</span>'
+      + '<button class="btn-delete" onclick="svDelLeader(\'' + r.id + '\')">🗑</button></div>').join('')
+    + '</div>').join('');
+}
+async function svAddLeader() {
+  const branch = document.getElementById('svLBranch').value;
+  const name = (document.getElementById('svLName').value || '').trim();
+  if (!branch) { svMsg('اختار الفرع.'); return; }
+  if (!name) { svMsg('اكتب اسم الليدر.'); return; }
+  const { data: existing } = await sb.from('survey_leaders').select('sort_order').eq('survey_id', SV_CUR.id).eq('branch', branch).order('sort_order', { ascending: false }).limit(1);
+  const next = (existing && existing[0] ? existing[0].sort_order : 0) + 1;
+  const { error } = await sb.from('survey_leaders').insert([{ branch, leader_name: name, sort_order: next, survey_id: SV_CUR.id }]);
+  if (error) { svMsg('مقدرتش أضيف: ' + error.message); return; }
+  document.getElementById('svLName').value = '';
+  svMsg('اتضاف الليدر.');
+  await svLoadLeaders();
+}
+async function svDelLeader(id) {
+  if (!confirm('تمسح الليدر ده؟')) return;
+  const { error } = await sb.from('survey_leaders').delete().eq('id', id);
+  if (error) { svMsg('مقدرتش أمسح: ' + error.message); return; }
+  await svLoadLeaders();
+}
+
+// ── اللينكات ──
+async function svLoadLinks() {
   const [{ data: users }, { data: resps }] = await Promise.all([
-    sb.from('survey_users').select('id, username, token, created_at').eq('survey_id', id).order('created_at', { ascending: true }),
-    sb.from('leader_survey_responses').select('username, is_current').eq('survey_id', id).eq('is_current', true)
+    sb.from('survey_users').select('id, username, token, created_at').eq('survey_id', SV_CUR.id).order('created_at', { ascending: true }),
+    sb.from('leader_survey_responses').select('username').eq('survey_id', SV_CUR.id).eq('is_current', true)
   ]);
   SV_USERS = users || [];
   const sent = new Set((resps || []).map(r => (r.username || '').toLowerCase()));
   document.getElementById('svLinksTable').innerHTML = SV_USERS.length ? SV_USERS.map(u => {
     const link = SV_BASE + u.token;
     const done = sent.has((u.username || '').toLowerCase());
-    return `<tr>
-      <td style="font-weight:600">${svEsc(u.username)}</td>
-      <td><span class="role-badge ${done ? 'manager' : 'store'}">${done ? 'أرسل' : 'لم يبدأ'}</span></td>
-      <td><input class="search-input" readonly value="${svEsc(link)}" onclick="this.select()" style="min-width:320px;font-size:11px"></td>
-      <td><button class="btn-edit" onclick="svCopy('${svEsc(link)}')">📋</button></td>
-    </tr>`;
+    return '<tr><td style="font-weight:600">' + svEsc(u.username) + '</td>'
+      + '<td><span class="role-badge ' + (done ? 'manager' : 'store') + '">' + (done ? 'أرسل' : 'لم يبدأ') + '</span></td>'
+      + '<td><input class="search-input" readonly value="' + svEsc(link) + '" onclick="this.select()" style="min-width:300px;font-size:11px"></td>'
+      + '<td><button class="btn-edit" onclick="svCopy(\'' + svEsc(link) + '\')">📋</button></td></tr>';
   }).join('') : '<tr><td colspan="4" class="empty">مفيش يوزرز في الاستبيان ده</td></tr>';
 }
-
 async function svAddUser() {
   if (!SV_CUR) return;
   const inp = document.getElementById('svNewUser');
@@ -1064,36 +1262,25 @@ async function svAddUser() {
   if (error) { svMsg('مقدرتش أضيف اليوزر (يمكن موجود قبل كده).'); return; }
   inp.value = '';
   svMsg('اتضاف "' + name + '".');
-  await svLinks(SV_CUR.id);
-  await svLoad();
+  await svLoadLinks();
 }
-
-function svCopy(text) {
-  navigator.clipboard.writeText(text).then(() => svMsg('اتنسخ اللينك.'), () => svMsg('مقدرتش أنسخ، اختار اللينك بإيدك.'));
-}
-
+function svCopy(text) { navigator.clipboard.writeText(text).then(() => svMsg('اتنسخ اللينك.'), () => svMsg('مقدرتش أنسخ، اختار اللينك بإيدك.')); }
 function svCopyAll() {
-  if (!SV_USERS.length) return;
+  if (!SV_USERS.length) { svMsg('مفيش لينكات.'); return; }
   const txt = SV_USERS.map(u => u.username + '\t' + SV_BASE + u.token).join('\n');
   navigator.clipboard.writeText(txt).then(() => svMsg('اتنسخ ' + SV_USERS.length + ' لينك.'), () => svMsg('مقدرتش أنسخ.'));
 }
 
+// ── الإجابات ──
 async function svAnswers(id) {
-  const s = SV_LIST.find(x => x.id === id); if (!s) return;
-  SV_CUR = s;
-  document.getElementById('svLinksCard').style.display = 'none';
-  document.getElementById('svAnswersCard').style.display = '';
-  document.getElementById('svAnswersTitle').textContent = '📊 إجابات: ' + s.title;
+  const s = SV_LIST.find(x => x.id === id) || SV_CUR; if (!s) return;
   const [{ data: qs }, { data: rs }] = await Promise.all([
     sb.from('survey_questions').select('id, question_text, qtype, options, is_branch, sort_order').eq('survey_id', id).order('sort_order', { ascending: true }),
     sb.from('leader_survey_responses').select('id, username, answers, created_at, ip, is_current').eq('survey_id', id).order('created_at', { ascending: false })
   ]);
-  SV_QS = qs || [];
-  SV_ROWS = rs || [];
-  SV_BRANCH = '';
+  SV_QS = qs || []; SV_ROWS = rs || []; SV_BRANCH = '';
   svRenderAnswers();
 }
-
 function svRenderAnswers() {
   const list = SV_ROWS;
   const branchQ = SV_QS.find(q => q.is_branch || q.qtype === 'dropdown');
@@ -1155,6 +1342,71 @@ function svRenderAnswers() {
     wrap.append(head, body);
     box.appendChild(wrap);
   });
+}
+
+// ── النصوص ──
+async function svLoadTexts() {
+  const { data } = await sb.from('survey_settings').select('texts').eq('survey_id', SV_CUR.id).limit(1).maybeSingle();
+  const texts = (data && data.texts) || {};
+  const form = document.getElementById('svTextsForm');
+  form.innerHTML = SV_TEXT_KEYS.map(k =>
+    '<div><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">' + svEsc(k[1]) + '</label>'
+    + '<input class="search-input" id="svTx_' + k[0] + '" value="' + svEsc(texts[k[0]] || '') + '" style="width:100%"></div>').join('');
+}
+async function svSaveTexts() {
+  const texts = {};
+  SV_TEXT_KEYS.forEach(k => { const el = document.getElementById('svTx_' + k[0]); if (el && el.value.trim()) texts[k[0]] = el.value.trim(); });
+  const { error } = await sb.from('survey_settings').update({ texts, updated_at: new Date().toISOString() }).eq('survey_id', SV_CUR.id);
+  if (error) { svMsg('مقدرتش أحفظ النصوص: ' + error.message); return; }
+  svMsg('اتحفظت النصوص.');
+}
+
+// ── السطور (البلوكات) ──
+function svBlkPage(p, btn) {
+  SV_BLKPAGE = p;
+  document.getElementById('svBlkLoginBtn').classList.toggle('active', p === 'login');
+  document.getElementById('svBlkSurveyBtn').classList.toggle('active', p === 'survey');
+  svLoadBlocks();
+}
+async function svLoadBlocks() {
+  const box = document.getElementById('svBlkList');
+  const { data, error } = await sb.from('survey_blocks').select('id, text, size, color, align, bold, visible, sort_order').eq('survey_id', SV_CUR.id).eq('page', SV_BLKPAGE).order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  if (error) { box.innerHTML = '<div class="empty-list">مقدرتش أجيب السطور.</div>'; return; }
+  SV_BLOCKS = data || [];
+  if (!SV_BLOCKS.length) { box.innerHTML = '<div class="empty-list">مفيش سطور في الصفحة دي.</div>'; return; }
+  box.innerHTML = SV_BLOCKS.map(b =>
+    '<div style="border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--surface2)">'
+    + '<input class="search-input" id="svBlk_' + b.id + '" value="' + svEsc(b.text || '') + '" style="width:100%;margin-bottom:6px">'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+    + '<input type="color" id="svBlkC_' + b.id + '" value="' + svEsc(b.color || '#f0f0f5') + '" style="width:40px;height:30px;background:none;border:none">'
+    + '<select class="filter-select" id="svBlkS_' + b.id + '">' + ['sm', 'md', 'lg'].map(z => '<option value="' + z + '"' + (b.size === z ? ' selected' : '') + '>' + z + '</option>').join('') + '</select>'
+    + '<label style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px"><input type="checkbox" id="svBlkV_' + b.id + '"' + (b.visible ? ' checked' : '') + '> ظاهر</label>'
+    + '<button class="btn-edit" onclick="svSaveBlock(\'' + b.id + '\')">حفظ</button>'
+    + '<button class="btn-delete" onclick="svDelBlock(\'' + b.id + '\')">🗑</button>'
+    + '</div></div>').join('');
+}
+async function svAddBlock() {
+  const max = SV_BLOCKS.reduce((m, b) => Math.max(m, b.sort_order || 0), 0);
+  const { error } = await sb.from('survey_blocks').insert([{ page: SV_BLKPAGE, text: '', size: 'md', color: '#f0f0f5', align: 'center', bold: false, visible: true, sort_order: max + 1, survey_id: SV_CUR.id }]);
+  if (error) { svMsg('مقدرتش أضيف السطر: ' + error.message); return; }
+  await svLoadBlocks();
+}
+async function svSaveBlock(id) {
+  const patch = {
+    text: document.getElementById('svBlk_' + id).value,
+    color: document.getElementById('svBlkC_' + id).value,
+    size: document.getElementById('svBlkS_' + id).value,
+    visible: document.getElementById('svBlkV_' + id).checked
+  };
+  const { error } = await sb.from('survey_blocks').update(patch).eq('id', id);
+  if (error) { svMsg('مقدرتش أحفظ السطر: ' + error.message); return; }
+  svMsg('اتحفظ السطر.');
+}
+async function svDelBlock(id) {
+  if (!confirm('تمسح السطر ده؟')) return;
+  const { error } = await sb.from('survey_blocks').delete().eq('id', id);
+  if (error) { svMsg('مقدرتش أمسح: ' + error.message); return; }
+  await svLoadBlocks();
 }
 
 function switchRpmTab(name,btn) {
