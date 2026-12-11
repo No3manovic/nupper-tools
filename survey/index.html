@@ -40,12 +40,15 @@
 </head>
 <body>
 <div class="page">
+  <div id="blocksHost"></div>
+  <div id="defaultHead">
   <div class="brand" id="lgBrand">NU TOOLS</div>
   <h1 id="lgTitle">استبيان رأي الفريق في الليدرز</h1>
   <p class="sub" id="lgSub">فرع أبو قرقاص &bull; ديسمبر 2026</p>
 
   <div class="note">
     <b id="lgNoteTitle">سري، مش مجهول:</b> <span id="lgNoteBody">إجابتك بتوصل لمدير الفرع بس، ومفيش ليدر ولا أي حد تاني هيشوف إجابتك أو يعرف مين قال إيه. اللي هيوصل لليدرز ملخص عام بالنقاط المشتركة بس، من غير أسماء. ومفيش أي إجراء ضد حد بسبب رأيه.</span>
+  </div>
   </div>
 
   <div class="card">
@@ -95,6 +98,38 @@ function applyLoginTexts(raw) {
   if (LG.login_title) document.title = LG.login_title + ' | NU Tools';
 }
 
+const BLOCK_SIZES = { sm: '13px', md: '16px', lg: '24px' };
+function safeColor(c) {
+  return /^#[0-9a-fA-F]{3}$|^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? c : '#f0f0f5';
+}
+function renderBlocks(host, blocks) {
+  host.innerHTML = '';
+  const shown = (blocks || []).filter(b => b.visible !== false && (b.text || '').trim() !== '');
+  if (!shown.length) return false;
+  shown.forEach(b => {
+    const el = document.createElement('div');
+    el.textContent = b.text;
+    el.style.fontSize = BLOCK_SIZES[b.size] || BLOCK_SIZES.md;
+    el.style.color = safeColor(b.color);
+    el.style.textAlign = b.align || 'center';
+    el.style.fontWeight = b.bold ? '800' : '400';
+    el.style.lineHeight = '1.7';
+    el.style.margin = '6px 0';
+    el.style.whiteSpace = 'pre-wrap';
+    el.style.wordBreak = 'break-word';
+    host.appendChild(el);
+  });
+  return true;
+}
+async function loadBlocks() {
+  const { data } = await sb.from('survey_blocks').select('id, text, size, color, align, bold, visible, sort_order')
+    .eq('page', 'login').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  const host = document.getElementById('blocksHost');
+  const def = document.getElementById('defaultHead');
+  const has = renderBlocks(host, data);
+  if (def) def.style.display = has ? 'none' : '';
+}
+
 const input = document.getElementById('username');
 const btn = document.getElementById('btnEnter');
 const msgErr = document.getElementById('msgErr');
@@ -106,6 +141,7 @@ function showClosed() { msgClosed.classList.add('show'); msgErr.classList.remove
 sb.from('survey_settings').select('texts').eq('id', 1).maybeSingle().then(({ data }) => {
   applyLoginTexts(data ? data.texts : null);
 });
+loadBlocks();
 
 async function enter() {
   const name = input.value.trim();
