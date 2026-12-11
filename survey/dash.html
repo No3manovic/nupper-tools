@@ -65,7 +65,7 @@
 <script>
 'use strict';
 // ── build + diagnostics (hidden when everything is fine) ──────────────
-var BUILD = 'v1630';
+var BUILD = 'v1640';
 var diagLines = [];
 function diag(msg) {
   diagLines.push(String(msg));
@@ -85,6 +85,7 @@ var ME = { email: '', can: false };
 var SURVEYS = [], SURVEY = null, TAB = 'answers';
 var QS = [], LEADS = [], USERS = [], RESP = [], BRANCHES = [], TEXTS = {}, BLOCKS = [], BLK_PAGE = 'login';
 var EDIT_Q = null, EDIT_L = null, EDIT_U = null;
+var ANS_BRANCH = null, ANS_USER = null;
 
 var TEXT_FIELDS = [
   ['notice_title', 'عنوان الملاحظة'], ['notice_body', 'نص الملاحظة'],
@@ -198,19 +199,19 @@ function branchOf(r) {
 }
 
 function viewAnswers() {
-  var list = RESP;
-  var html = '<div class="card"><h2>الإجابات (' + list.length + ')</h2>';
-  if (!list.length) html += '<div class="empty">لسه مفيش إجابات وصلت.</div>';
-  list.forEach(function (r) {
-    var b = branchOf(r);
-    html += '<div class="item"><div class="head"><div><b>' + esc(r.username || '—') + '</b>' + (b ? ' <span class="muted">• ' + esc(b) + '</span>' : '') + '</div>'
-      + '<span class="muted">' + (r.created_at ? new Date(r.created_at).toLocaleDateString('ar-EG') : '') + '</span></div>';
-    html += '<div class="body">';
+  var cur = RESP.filter(function (r) { return r.is_current; });
+  if (ANS_USER) {
+    var row = RESP.filter(function (r) { return r.id === ANS_USER; })[0];
+    if (!row) { ANS_USER = null; return viewAnswers(); }
+    var html = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
+      + '<h2 style="margin:0">' + esc(row.username || '—') + '</h2>'
+      + '<button class="small" data-act="ansback">رجوع</button></div>'
+      + '<div class="muted">' + esc(branchOf(row) || 'بدون فرع') + ' • ' + (row.created_at ? new Date(row.created_at).toLocaleString('ar-EG') : '') + (row.ip ? ' • IP ' + esc(row.ip) : '') + '</div>';
     QS.forEach(function (q) {
       if (q.is_branch) return;
-      var v = r.answers ? r.answers[q.id] : undefined;
+      var v = row.answers ? row.answers[q.id] : undefined;
       if (v === undefined || v === null || v === '') return;
-      html += '<div><b>' + esc(q.question_text) + '</b><br>';
+      html += '<div style="margin-top:14px"><b>' + esc(q.question_text) + '</b><div class="muted" style="line-height:2">';
       if (typeof v === 'object') {
         var keys = Object.keys(v);
         var flat = keys.length && typeof v[keys[0]] === 'string';
@@ -220,16 +221,42 @@ function viewAnswers() {
           keys.forEach(function (k) {
             var per = v[k];
             if (!per || typeof per !== 'object') return;
-            html += '<div class="muted">' + (Number(k) + 1) + '. ' + esc(stmts[k] || '') + ' — ' + Object.keys(per).map(function (nm) { return esc(nm) + ': ' + esc(per[nm]); }).join(' • ') + '</div>';
+            html += '<div>' + (Number(k) + 1) + '. ' + esc(stmts[k] || '') + ' — ' + Object.keys(per).map(function (nm) { return esc(nm) + ': ' + esc(per[nm]); }).join(' • ') + '</div>';
           });
         }
       } else { html += esc(v); }
-      html += '</div><div style="height:8px"></div>';
+      html += '</div></div>';
     });
-    if (r.ip) html += '<div class="muted">IP ' + esc(r.ip) + '</div>';
-    html += '</div></div>';
+    return html + '</div>';
+  }
+
+  if (ANS_BRANCH !== null) {
+    var people = cur.filter(function (r) { return (branchOf(r) || '') === ANS_BRANCH; });
+    var h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
+      + '<h2 style="margin:0">' + esc(ANS_BRANCH || 'بدون فرع') + '</h2>'
+      + '<button class="small" data-act="ansback">كل الفروع</button></div>';
+    if (!people.length) h += '<div class="empty">مفيش إجابات في الفرع ده.</div>';
+    people.forEach(function (r) {
+      h += '<div class="row" data-act="ansuser" data-id="' + r.id + '" style="cursor:pointer"><div><b>' + esc(r.username || '—') + '</b>'
+        + '<div class="muted">' + (r.created_at ? new Date(r.created_at).toLocaleString('ar-EG') : '') + '</div></div>'
+        + '<span class="muted">›</span></div>';
+    });
+    return h + '</div>';
+  }
+
+  var groups = {};
+  cur.forEach(function (r) {
+    var b = branchOf(r) || '';
+    groups[b] = (groups[b] || 0) + 1;
   });
-  return html + '</div>';
+  var keys = Object.keys(groups);
+  var html2 = '<div class="card"><h2>الإجابات (' + cur.length + ')</h2>';
+  if (!keys.length) html2 += '<div class="empty">لسه مفيش إجابات وصلت.</div>';
+  keys.sort().forEach(function (b) {
+    html2 += '<div class="row" data-act="ansbranch" data-branch="' + esc(b) + '" style="cursor:pointer"><div><b>' + esc(b || 'بدون فرع') + '</b>'
+      + '<div class="muted">' + groups[b] + ' إجابة</div></div><span class="muted">›</span></div>';
+  });
+  return html2 + '</div>';
 }
 
 function viewQuestions() {
@@ -373,7 +400,7 @@ document.addEventListener('click', async function (ev) {
   try {
     if (act === 'open') { await openSurvey(el.getAttribute('data-id')); return; }
     if (act === 'back') { SURVEY = null; await loadSurveys(); return; }
-    if (act === 'tab') { TAB = el.getAttribute('data-tab'); EDIT_Q = null; EDIT_L = null; EDIT_U = null; renderSurvey(); return; }
+    if (act === 'tab') { TAB = el.getAttribute('data-tab'); EDIT_Q = null; EDIT_L = null; EDIT_U = null; ANS_BRANCH = null; ANS_USER = null; renderSurvey(); return; }
     if (act === 'create') {
       var t = (document.getElementById('newTitle').value || '').trim();
       if (!t) { msg('اكتب اسم الاستبيان.'); return; }
@@ -393,6 +420,9 @@ document.addEventListener('click', async function (ev) {
       renderSurvey();
       return;
     }
+    if (act === 'ansbranch') { ANS_BRANCH = el.getAttribute('data-branch'); ANS_USER = null; renderSurvey(); return; }
+    if (act === 'ansuser') { ANS_USER = el.getAttribute('data-id'); renderSurvey(); return; }
+    if (act === 'ansback') { ANS_USER = null; ANS_BRANCH = null; renderSurvey(); return; }
     if (act === 'editq') { EDIT_Q = el.getAttribute('data-id'); renderSurvey(); return; }
     if (act === 'cancelq') { EDIT_Q = null; renderSurvey(); return; }
     if (act === 'editl') { EDIT_L = el.getAttribute('data-id'); renderSurvey(); return; }
