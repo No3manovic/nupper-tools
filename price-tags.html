@@ -69,6 +69,11 @@
     .ocr-bar { height: 4px; background: rgba(255,255,255,0.07); border-radius: 4px; overflow: hidden; margin-top: 8px; }
     .ocr-bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width 0.25s; }
     .ocr-err { color: #ff8080; font-weight: 600; }
+    .ocr-chip { font-family: 'Cairo', sans-serif; font-size: 11px; font-weight: 700; color: var(--muted);
+                background: var(--surface2); border: 1px solid var(--border); border-radius: 20px;
+                padding: 3px 10px; white-space: nowrap; }
+    .ocr-chip.ready { color: var(--green); border-color: rgba(61,214,140,0.3); background: rgba(61,214,140,0.08); }
+    .ocr-chip.error { color: #ff8080; border-color: rgba(255,68,68,0.3); background: rgba(255,68,68,0.08); }
 
     /* ── ACTIONS ── */
     .btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
@@ -129,7 +134,7 @@
     <div class="page" id="mainApp">
 
       <div class="page-header">
-        <div class="page-title"><span>🏷️</span> <span>برايس تاج</span> <span class="title-size">9 × 4.5 سم</span></div>
+        <div class="page-title"><span>🏷️</span> <span>برايس تاج</span> <span class="title-size">9 × 4.5 سم</span> <span class="ocr-chip" id="ocrStatus" title="حالة قارئ الصور">OCR</span></div>
         <div class="page-sub">اكتب اسم المنتج والسعر، أو دوس 📷 وصوّر علبة المنتج، أو 🖼️ واختار صورة من الجهاز — والاسم هيتكتب لوحده.
           12 تاج في الصفحة، وبعدين نزّل الـ PDF واطبعه بمقاس فعلي 100%.</div>
       </div>
@@ -173,7 +178,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="ocr/tesseract.min.js"></script>
+<script src="ocr/v1/tesseract.min.js"></script>
 <script>
 // ---- exact tag proportions (cm), measured from the original design ----
 const TAG = { W: 9, H: 4.5, R: 0.81, headerH: 1.48, tabW: 3.36, tabBottom: 1.72,
@@ -317,7 +322,7 @@ document.getElementById('download').addEventListener('click', () => {
 });
 
 // ---- OCR flow: self-hosted assets, live progress, hard timeout, retry ----
-const OCR_DIR = new URL('ocr/', window.location.href).href;
+const OCR_DIR = new URL('ocr/v1/', window.location.href).href;
 const OCR_TIMEOUT_MS = 120000;
 const STAGE_AR = {
   'loading tesseract core': 'تحميل محرك القراءة',
@@ -328,8 +333,23 @@ const STAGE_AR = {
 };
 
 let ocrWorker = null;
+let ocrWorkerPromise = null;
 let ocrBusy = false;
 let lastOcr = null;   // { file, row } kept so the retry button works without picking the photo again
+const ocrChip = document.getElementById('ocrStatus');
+
+function ocrChipSet(state, text) {
+  if (!ocrChip) return;
+  ocrChip.className = 'ocr-chip' + (state ? ' ' + state : '');
+  ocrChip.textContent = text;
+}
+
+function ocrChipProgress(status, progress) {
+  if (!ocrChip || status === 'recognizing text') return;
+  const label = STAGE_AR[status] || 'تحميل';
+  const pct = Math.max(0, Math.min(100, Math.round((progress || 0) * 100)));
+  ocrChipSet('', 'OCR · ' + label + ' ' + pct + '%');
+}
 
 function ocrProgress(status, progress) {
   const label = STAGE_AR[status] || 'جاري القراءة';
@@ -340,18 +360,39 @@ function ocrProgress(status, progress) {
 
 function ocrGetWorker() {
   if (ocrWorker) return Promise.resolve(ocrWorker);
-  return Tesseract.createWorker('eng', 1, {
+  if (ocrWorkerPromise) return ocrWorkerPromise;
+  ocrWorkerPromise = Tesseract.createWorker('eng', 1, {
     workerPath: OCR_DIR + 'worker.min.js',
     corePath: OCR_DIR,
     langPath: OCR_DIR,
-    logger: m => { if (ocrBusy && m && m.status) ocrProgress(m.status, m.progress); },
+    logger: m => {
+      if (!m || !m.status) return;
+      if (ocrBusy) ocrProgress(m.status, m.progress);
+      else ocrChipProgress(m.status, m.progress);
+    },
     errorHandler: e => { console.warn('OCR worker error:', e); }
-  }).then(w => { ocrWorker = w; return w; });
+  }).then(w => { ocrWorker = w; return w; })
+    .catch(err => { ocrWorkerPromise = null; throw err; });
+  return ocrWorkerPromise;
+}
+
+// Warm the engine up as soon as the page opens, quietly, so the first photo is instant
+async function ocrWarm() {
+  ocrChipSet('', 'OCR · تحميل…');
+  try {
+    await ocrWithTimeout(ocrGetWorker(), OCR_TIMEOUT_MS);
+    ocrChipSet('ready', 'OCR · جاهز ✓');
+  } catch (e) {
+    ocrDropWorker();
+    ocrChipSet('error', 'OCR · مش جاهز');
+    if (ocrChip) ocrChip.title = 'قارئ الصور مش اتحمل — جرّب 📷 تاني بعد شوية';
+  }
 }
 
 function ocrDropWorker() {
   const w = ocrWorker;
   ocrWorker = null;
+  ocrWorkerPromise = null;
   if (w) { try { const p = w.terminate(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
 }
 
@@ -452,6 +493,7 @@ async function init() {
   if (!auth) return;              // not signed in, or role not allowed → auth.js redirected
   buildRows();
   RPMAuth.buildSidebar('pricetags');
+  ocrWarm();
 }
 init();
 </script>

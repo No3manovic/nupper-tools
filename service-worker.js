@@ -1,4 +1,11 @@
 const CACHE_NAME = 'rpm-v2';
+// OCR engine assets (price-tags page). Served cache-first so the recogniser is
+// instant after the first visit. When the files under /ocr/<version>/ change,
+// add the new version folder and bump OCR_CACHE_VERSION below: the old cache is
+// dropped on activate and the new URLs are fetched once.
+const OCR_CACHE_VERSION = 'v1';
+const OCR_CACHE = 'nu-ocr-' + OCR_CACHE_VERSION;
+const OCR_PATH_PREFIX = '/ocr/';
 const STATIC_ASSETS = [
   '/index.html',
   '/dashboard.html',
@@ -21,7 +28,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== OCR_CACHE).map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -35,6 +42,22 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   // Skip Supabase API calls
   if (url.hostname.includes('supabase.co')) return;
+
+  // OCR engine assets: cache-first, so a phone downloads them once
+  if (url.origin === self.location.origin && url.pathname.startsWith(OCR_PATH_PREFIX)) {
+    e.respondWith(
+      caches.open(OCR_CACHE).then(cache =>
+        cache.match(e.request).then(hit => {
+          if (hit) return hit;
+          return fetch(e.request).then(res => {
+            if (res && res.ok) cache.put(e.request, res.clone());
+            return res;
+          });
+        })
+      )
+    );
+    return;
+  }
 
   e.respondWith(
     fetch(e.request)
