@@ -8,6 +8,7 @@
 <link rel="icon" type="image/x-icon" href="../favicon.ico">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root { --bg:#080810; --surface:#0f0f1a; --surface2:#14141f; --border:rgba(255,255,255,0.07); --text:#f0f0f5; --muted:#7a7a99; --accent:#f7c34f; --green:#3dd68c; --red:#ff6b6b; }
@@ -65,7 +66,7 @@
 <script>
 'use strict';
 // ── build + diagnostics (hidden when everything is fine) ──────────────
-var BUILD = 'v1700';
+var BUILD = 'v1701';
 var diagLines = [];
 function diag(msg) {
   diagLines.push(String(msg));
@@ -84,6 +85,7 @@ var LINK_BASE = 'https://nu-tools.no3man.xyz/survey/?t=';
 var ME = { email: '', can: false };
 var SURVEYS = [], SURVEY = null, TAB = 'answers';
 var QS = [], LEADS = [], USERS = [], RESP = [], BRANCHES = [], TEXTS = {}, BLOCKS = [], BLK_PAGE = 'login';
+var MGR = [], BULK = [];
 var EDIT_Q = null, EDIT_L = null, EDIT_U = null;
 var ANS_BRANCH = null, ANS_USER = null;
 
@@ -164,6 +166,8 @@ async function refreshSurvey() {
   RESP = rr.data || [];
   var bb = await q(function () { return sb.from('survey_branches').select('name').order('sort_order', { ascending: true }); });
   BRANCHES = (bb.data || []).map(function (b) { return b.name; });
+  var ml = await q(function () { return sb.rpc('survey_manager_links', { p_survey_id: SURVEY.id }); });
+  MGR = (ml.data && ml.data.links) || [];
   var st = await q(function () { return sb.from('survey_settings').select('texts,is_open').eq('survey_id', SURVEY.id).maybeSingle(); });
   TEXTS = (st.data && st.data.texts) || {};
   renderSurvey();
@@ -306,17 +310,35 @@ function viewLeaders() {
   return html;
 }
 
+var MGR_BASE = 'https://nu-tools.no3man.xyz/survey/manager.html?t=';
+var SHARE_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>';
+
 function viewLinks() {
   var sent = {};
   RESP.forEach(function (r) { if (r.is_current) sent[(r.username || '').toLowerCase()] = 1; });
-  var html = '<div class="card"><h2>اللينكات (' + USERS.length + ')</h2>'
+  var html = '<div class="card"><h2>لينك مدير كل فرع</h2>'
+    + '<div class="muted" style="line-height:1.9;margin-bottom:10px">ابعت لينك الفرع لمدير الفرع. بيفتح من غير حساب، وبيشوف فيه أسماء موظفين فرعه ولينك كل واحد فيهم بس — مفيش إجابات ولا أرقام.</div>';
+  if (!MGR.length) html += '<div class="empty">مفيش فروع.</div>';
+  MGR.forEach(function (m) {
+    var ml = MGR_BASE + m.token;
+    html += '<div class="item"><div class="head"><div><b>' + esc(m.branch) + '</b>'
+      + '<div class="muted">لينك مدير الفرع</div></div>'
+      + '<div style="display:flex;gap:6px">'
+      + '<button class="small" data-act="share" data-name="' + esc(m.branch) + '" data-link="' + esc(ml) + '">' + SHARE_SVG + '</button>'
+      + '<button class="small" data-act="copy" data-link="' + esc(ml) + '">نسخ</button></div></div>'
+      + '<div class="linkbox"><input readonly value="' + esc(ml) + '"></div></div>';
+  });
+  html += '</div>';
+  html += '<div class="card"><h2>لينكات الموظفين (' + USERS.length + ')</h2>'
     + '<div style="margin-bottom:12px"><button class="small" data-act="copyall">نسخ كل اللينكات</button></div>';
   if (!USERS.length) html += '<div class="empty">مفيش لينكات.</div>';
   USERS.forEach(function (u) {
     var link = LINK_BASE + u.token;
     html += '<div class="item"><div class="head"><div><b>' + esc(u.username) + '</b> '
       + '<span class="pill ' + (sent[(u.username || '').toLowerCase()] ? 'open' : 'closed') + '">' + (sent[(u.username || '').toLowerCase()] ? 'أرسل' : 'لم يبدأ') + '</span></div>'
-      + '<div style="display:flex;gap:6px"><button class="small" data-act="copy" data-link="' + esc(link) + '">نسخ</button>'
+      + '<div style="display:flex;gap:6px">'
+      + '<button class="small" data-act="share" data-name="' + esc(u.username) + '" data-link="' + esc(link) + '">' + SHARE_SVG + '</button>'
+      + '<button class="small" data-act="copy" data-link="' + esc(link) + '">نسخ</button>'
       + '<button class="small" data-act="reset" data-id="' + u.id + '">تجديد</button></div></div>'
       + '<div class="linkbox"><input readonly value="' + esc(link) + '"></div></div>';
   });
@@ -329,9 +351,76 @@ function branchOptions(sel) {
   }).join('');
 }
 
+function normBranch(v) { return String(v == null ? '' : v).toLowerCase().replace(/[\s\-_]+/g, ''); }
+function matchBranch(v) {
+  var n = normBranch(v);
+  for (var i = 0; i < BRANCHES.length; i++) { if (normBranch(BRANCHES[i]) === n) return BRANCHES[i]; }
+  return '';
+}
+function parseSheet(file) {
+  return new Promise(function (res, rej) {
+    var fr = new FileReader();
+    fr.onload = function (e) {
+      try {
+        var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        res(XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false }));
+      } catch (err) { rej(err); }
+    };
+    fr.onerror = rej;
+    fr.readAsArrayBuffer(file);
+  });
+}
+function rowsToBulk(rows) {
+  var nameCol = 0, brCol = 1, start = 0;
+  for (var i = 0; i < Math.min(rows.length, 5); i++) {
+    var r = rows[i] || [];
+    var ni = -1, bi = -1;
+    for (var j = 0; j < r.length; j++) {
+      var c = String(r[j] || '').trim();
+      if (ni < 0 && /^(agents?|employees?|names?|اسم|الاسم|موظف|الموظف)$/i.test(c)) ni = j;
+      if (bi < 0 && /^(store|branch|store name|الفرع|فرع|المتجر)$/i.test(c)) bi = j;
+    }
+    if (ni >= 0 && bi >= 0) { nameCol = ni; brCol = bi; start = i + 1; break; }
+  }
+  var out = [];
+  for (var k = start; k < rows.length; k++) {
+    var row = rows[k] || [];
+    var nm = String(row[nameCol] == null ? '' : row[nameCol]).trim();
+    if (!nm) continue;
+    var br = String(row[brCol] == null ? '' : row[brCol]).trim();
+    out.push({ name: nm, branch: br, match: matchBranch(br) });
+  }
+  return out;
+}
+function renderBulk() {
+  var host = document.getElementById('bulkPrev');
+  if (!host) return;
+  if (!BULK.length) { host.innerHTML = ''; return; }
+  var un = BULK.filter(function (b) { return !b.match; }).length;
+  var h = '<div class="muted" style="margin:12px 0 8px">' + BULK.length + ' موظف في الملف'
+    + (un ? ' • <b style="color:#ff8f8f">' + un + ' اسم فرع مش متطابق</b>' : ' • كل الفروع متطابقة') + '</div>';
+  h += '<div style="max-height:300px;overflow:auto">';
+  BULK.forEach(function (b, i) {
+    h += '<div class="row" style="margin-bottom:6px"><div style="min-width:0"><div class="t" style="font-size:13px;overflow-wrap:anywhere">' + esc(b.name) + '</div>'
+      + '<div class="m">' + esc(b.branch || 'بدون فرع') + '</div></div>'
+      + '<select data-bulk="' + i + '" style="width:auto;min-width:120px;font-size:12px;padding:6px 8px">'
+      + '<option value="">اختار الفرع</option>'
+      + BRANCHES.map(function (br) { return '<option value="' + esc(br) + '"' + (b.match === br ? ' selected' : '') + '>' + esc(br) + '</option>'; }).join('')
+      + '</select></div>';
+  });
+  h += '</div><div style="margin-top:12px;display:flex;gap:8px"><button class="primary" data-act="bulkup">رفع ' + BULK.length + ' موظف</button>'
+    + '<button data-act="bulkclear">إلغاء</button></div>';
+  host.innerHTML = h;
+}
+
 function viewUsers() {
   var missing = USERS.filter(function (u) { return !u.branch; }).length;
-  var html = '<div class="card"><h2>المستخدمين (' + USERS.length + ')</h2>';
+  var html = '<div class="card"><h2>رفع قايمة الموظفين</h2>'
+    + '<div class="muted" style="line-height:1.9;margin-bottom:10px">ارفع ملف Excel أو CSV فيه عمودين: اسم الموظف واسم الفرع. كل موظف بيطلعله لينك خاص، ولو رفعت نفس الملف تاني مش هيتكرر حد ولا يتغير لينكه.</div>'
+    + '<input type="file" id="bulkFile" accept=".xlsx,.xls,.csv" style="padding:10px;font-size:12px">'
+    + '<div id="bulkPrev"></div><div class="msg" id="msgBulk"></div></div>'
+    + '<div class="card"><h2>المستخدمين (' + USERS.length + ')</h2>';
   if (missing) {
     html += '<div class="item" style="border-color:rgba(255,107,107,0.45);background:rgba(255,107,107,0.06)">'
       + '<b style="color:#ff8f8f">' + missing + ' مستخدم بدون فرع</b>'
@@ -403,6 +492,39 @@ function viewSettings() {
     + '<button class="small danger" data-act="cleartests">امسح إجابات المعاينة</button>'
     + '</div><div class="msg" id="msg2"></div></div>';
 }
+
+function copyLink(url) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(function () { msg('اتنسخ اللينك.'); }).catch(function () { msg('مقدرتش أنسخ، اختار اللينك بإيدك.'); });
+  } else { msg('مقدرتش أنسخ، اختار اللينك بإيدك.'); }
+}
+function shareLink(name, url) {
+  if (navigator.share) {
+    navigator.share({ title: 'استبيان رأي الفريق في الليدرز', text: name, url: url }).catch(function (e) {
+      if (e && e.name === 'AbortError') return;
+      copyLink(url);
+    });
+  } else { copyLink(url); }
+}
+
+document.addEventListener('change', async function (ev) {
+  var t = ev.target;
+  if (t && t.id === 'bulkFile' && t.files && t.files[0]) {
+    var mb = document.getElementById('msgBulk');
+    try {
+      var rows = await parseSheet(t.files[0]);
+      BULK = rowsToBulk(rows);
+      if (!BULK.length) { if (mb) mb.textContent = 'مفيش أسماء في الملف.'; return; }
+      if (mb) mb.textContent = '';
+      renderBulk();
+    } catch (e) { if (mb) mb.textContent = 'مقدرتش أقرا الملف: ' + ((e && e.message) || e); }
+    return;
+  }
+  if (t && t.getAttribute && t.getAttribute('data-bulk') !== null) {
+    var bi = Number(t.getAttribute('data-bulk'));
+    if (BULK[bi]) BULK[bi].match = t.value;
+  }
+});
 
 // ── one delegated handler for everything ─────────────────────────────
 document.addEventListener('click', async function (ev) {
@@ -544,6 +666,23 @@ document.addEventListener('click', async function (ev) {
       if (!confirm('تحذف المستخدم؟')) return;
       await sb.from('survey_users').delete().eq('id', el.getAttribute('data-id'));
       await refreshSurvey();
+      return;
+    }
+    if (act === 'share') { shareLink(el.getAttribute('data-name'), el.getAttribute('data-link')); return; }
+    if (act === 'bulkclear') { BULK = []; var bf = document.getElementById('bulkFile'); if (bf) bf.value = ''; renderBulk(); return; }
+    if (act === 'bulkup') {
+      var brows = BULK.filter(function (b) { return b.match; }).map(function (b) { return { name: b.name, branch: b.match }; });
+      var mbu = document.getElementById('msgBulk');
+      if (!brows.length) { if (mbu) mbu.textContent = 'مفيش صفوف بفرع متطابق.'; return; }
+      if (mbu) mbu.textContent = 'جارٍ الرفع...';
+      var rbu = await sb.rpc('survey_bulk_upload', { p_survey_id: SURVEY.id, p_rows: brows });
+      if (rbu.error) { if (mbu) mbu.textContent = 'مقدرتش أرفع: ' + rbu.error.message; diagShow(true); return; }
+      var bd = rbu.data || {};
+      var skp = (bd.skipped || []).map(function (x) { return x.name; }).join(', ');
+      BULK = [];
+      await refreshSurvey();
+      var mbu2 = document.getElementById('msgBulk');
+      if (mbu2) mbu2.textContent = 'تم: ' + (bd.created || 0) + ' جديد، ' + (bd.updated || 0) + ' موجود واتحدث' + (skp ? ' • اتجاهل: ' + skp : '');
       return;
     }
     if (act === 'copy') {
