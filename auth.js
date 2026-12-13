@@ -71,9 +71,10 @@ const RPMAuth = (() => {
     // Load permissions
     _perms = await loadPermissions(_role);
 
-    // Role-locked page: not allowed → out, no matter what role_permissions says
+    // Role-locked page: not allowed → out, no matter what role_permissions says.
+    // The shared guest demo account is refused too, even though its role is manager.
     const lockedRoles = ROLE_LOCKED_PAGES[pageName];
-    if (lockedRoles && !lockedRoles.includes(_role)) {
+    if (lockedRoles && (!lockedRoles.includes(_role) || isGuest())) {
       window.location.href = _role === 'branch' ? 'form.html' : 'dashboard.html';
       return null;
     }
@@ -268,7 +269,7 @@ const RPMAuth = (() => {
       //   : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
       // ),
       { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
-      ...(['leader', 'manager', 'admin'].includes(_role)
+      ...(['leader', 'manager', 'admin'].includes(_role) && !isGuest()
         ? [{ href: 'price-tags.html', icon: '🏷️', label: 'Price Tags', page: 'pricetags' }]
         : []),
       { href: 'draw.html',  icon: '🎯', label: 'Draw',       page: 'draw'  },
