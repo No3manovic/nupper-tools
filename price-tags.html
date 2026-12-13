@@ -420,7 +420,10 @@ document.getElementById('download').addEventListener('click', () => {
 
 // ---- OCR flow: self-hosted assets, live progress, hard timeout, retry ----
 const OCR_DIR = new URL('ocr/v1/', window.location.href).href;
-const OCR_TIMEOUT_MS = 120000;
+const OCR_TIMEOUT_MS = 60000;
+// Tesseract's cost grows with pixels: a 12 MP phone photo takes many seconds on a phone
+// while the same photo at ~1100 px reads in a fraction of a second and just as well.
+const OCR_MAX_SIDE = 1100;
 const STAGE_AR = {
   'loading tesseract core': 'تحميل محرك القراءة',
   'initializing tesseract': 'تجهيز المحرك',
@@ -517,6 +520,30 @@ function ocrShowError(kind) {
   if (retry) retry.addEventListener('click', () => { if (lastOcr) ocrRun(lastOcr.file, lastOcr.row); });
 }
 
+// shrink the photo before the recogniser sees it (EXIF rotation respected)
+async function ocrDownscale(file) {
+  try {
+    if (!window.createImageBitmap) return file;
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const longest = Math.max(bmp.width, bmp.height);
+    if (longest <= OCR_MAX_SIDE) { if (bmp.close) bmp.close(); return file; }
+    const scale = OCR_MAX_SIDE / longest;
+    const w = Math.max(1, Math.round(bmp.width * scale));
+    const h = Math.max(1, Math.round(bmp.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bmp, 0, 0, w, h);
+    if (bmp.close) bmp.close();
+    return canvas;
+  } catch (e) {
+    return file;          // unsupported format or no createImageBitmap: hand the original over
+  }
+}
+
 async function ocrRun(file, rowIndex) {
   if (ocrBusy || !file) return;
   const entry = inputs[rowIndex];
@@ -530,11 +557,14 @@ async function ocrRun(file, rowIndex) {
   ocrProgress('loading tesseract core', 0);
   try {
     if (typeof Tesseract === 'undefined') throw new Error('ocr-library-missing');
+    const startedAt = Date.now();
     const data = await ocrWithTimeout((async () => {
       const worker = await ocrGetWorker();
-      const out = await worker.recognize(file);
+      const image = await ocrDownscale(file);
+      const out = await worker.recognize(image);
       return out && out.data ? out.data.text || '' : '';
     })(), OCR_TIMEOUT_MS);
+    const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
     const res = extractNamePrice(data);
     if (res.name) entry.name.value = res.name;
     let priceFilled = false;
@@ -564,7 +594,8 @@ async function ocrRun(file, rowIndex) {
     if (res.name || res.price) {
       addLine('الخانة ' + (rowIndex + 1) + ': ' +
               (res.name ? 'الاسم ✓' : 'الاسم لأ') +
-              (res.price ? (priceFilled ? ' · السعر ' + res.price + ' ✓' : ' · السعر مقروء تحت') : ''));
+              (res.price ? (priceFilled ? ' · السعر ' + res.price + ' ✓' : ' · السعر مقروء تحت') : '') +
+              ' · ' + elapsed + ' ث');
     } else {
       addLine('مش قادر أقرا اسم ولا سعر من الصورة دي، جرّب صورة أوضح أو اكتبهم يدوي.');
     }
