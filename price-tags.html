@@ -58,6 +58,7 @@
     .ocr-btn { display: inline-block; width: 33px; padding: 8px 0; margin: 0 1px; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; color: var(--muted); font-size: 15px; cursor: pointer; transition: all 0.15s; line-height: 1.2; }
     .ocr-btn:hover { border-color: rgba(247,195,79,0.35); color: var(--accent); }
     .ocr-btn:disabled { opacity: 0.5; cursor: wait; }
+    .ocr-btn svg.x-icon { display: inline-block; width: 15px; height: 15px; vertical-align: -3px; }
 
     /* ── OCR PANEL + WARNING ── */
     .warn { display: none; background: rgba(247,195,79,0.08); border: 1px solid rgba(247,195,79,0.25); color: var(--accent); border-radius: 10px; padding: 9px 12px; font-size: 12px; line-height: 1.7; margin-top: 12px; }
@@ -471,7 +472,7 @@ function addRow() {
   tr.innerHTML = `<td class="num">${i + 1}</td>
       <td><input class="name" dir="ltr" placeholder="Product name"></td>
       <td><input class="price" inputmode="numeric" placeholder="0"></td>
-      <td class="acts"><button class="ocr-btn cam" title="Photograph the product with the camera">📷</button><button class="ocr-btn gal" title="Pick a photo from the device">🖼️</button><button class="ocr-btn clr" title="Delete this row">❌</button></td>`;
+      <td class="acts"><button class="ocr-btn cam" title="Photograph the product with the camera">📷</button><button class="ocr-btn gal" title="Pick a photo from the device">🖼️</button><button class="ocr-btn clr" title="Delete this row"><svg class="x-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button></td>`;
   rowsEl.appendChild(tr);
   const entry = { name: tr.querySelector('.name'), price: tr.querySelector('.price'),
                   cam: tr.querySelector('.cam'), gal: tr.querySelector('.gal'),
