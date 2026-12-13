@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NU Tools · Price Tags</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
+  <script src="firebase-init.js"></script>
+  <script src="updater.js"></script>
+  <script src="auth.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080810; --surface: #0f0f1a; --surface2: #14141f;
+      --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
+      --text: #f0f0f5; --muted: #5a5a7a; --accent: #f7c34f;
+      --green: #3dd68c; --red: #FF4444; --radius: 16px;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', 'Cairo', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(247,195,79,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(247,195,79,0.02) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+    .glow { position: fixed; width: 700px; height: 700px; border-radius: 50%; background: radial-gradient(circle, rgba(247,195,79,0.05) 0%, transparent 70%); top: -300px; right: -200px; pointer-events: none; z-index: 0; }
+
+    .app-layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+    .main-content { flex: 1; min-width: 0; }
+    .page { padding: 24px 24px 80px; max-width: 1180px; margin: 0 auto; }
+
+    /* ── HEADER ── */
+    .page-header { margin-bottom: 20px; }
+    .page-title { font-family: 'Syne', 'Cairo', sans-serif; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .page-title .title-size { font-family: 'Cairo', sans-serif; font-size: 12px; font-weight: 700; color: var(--accent); background: rgba(247,195,79,0.08); border: 1px solid rgba(247,195,79,0.2); border-radius: 20px; padding: 3px 10px; }
+    .page-sub { margin-top: 10px; font-size: 13px; line-height: 1.9; color: var(--muted); max-width: 720px; }
+
+    /* ── LAYOUT ── */
+    .layout { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(420px, 1.35fr); gap: 16px; align-items: start; }
+
+    /* ── CARDS ── */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    .card-label { font-size: 9px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+
+    /* ── TABLE ── */
+    .tag-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .tag-table th { padding: 0 4px 8px; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); text-align: right; border-bottom: 1px solid var(--border); }
+    .tag-table th.c { text-align: center; }
+    .tag-table td { padding: 4px 3px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+    .tag-table tr:last-child td { border-bottom: none; }
+    .tag-table td.num { width: 26px; text-align: center; color: var(--muted); font-size: 12px; font-family: 'Syne', sans-serif; font-weight: 700; }
+
+    .tag-table input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; color: var(--text); font-family: 'DM Sans', 'Cairo', sans-serif; font-size: 14px; padding: 8px 10px; transition: border-color 0.15s, box-shadow 0.15s; }
+    .tag-table input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
+    .tag-table input::placeholder { color: var(--muted); opacity: 0.5; }
+    .tag-table input.price { text-align: center; }
+
+    .ocr-btn { width: 100%; padding: 8px 0; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; color: var(--muted); font-size: 15px; cursor: pointer; transition: all 0.15s; line-height: 1.2; }
+    .ocr-btn:hover { border-color: rgba(247,195,79,0.35); color: var(--accent); }
+    .ocr-btn:disabled { opacity: 0.5; cursor: wait; }
+
+    /* ── OCR PANEL + WARNING ── */
+    .warn { display: none; background: rgba(247,195,79,0.08); border: 1px solid rgba(247,195,79,0.25); color: var(--accent); border-radius: 10px; padding: 9px 12px; font-size: 12px; line-height: 1.7; margin-top: 12px; }
+    .ocr-panel { display: none; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 12px; font-size: 12px; line-height: 1.9; color: var(--muted); }
+    .ocr-panel .chip { display: inline-block; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; margin: 4px 3px 0 0; cursor: pointer; direction: ltr; font-size: 12px; color: var(--text); transition: all 0.15s; }
+    .ocr-panel .chip:hover { border-color: rgba(247,195,79,0.4); color: var(--accent); }
+
+    /* ── ACTIONS ── */
+    .btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .btn-calc { flex: 1; min-width: 160px; padding: 13px 20px; background: linear-gradient(135deg, var(--accent), #d4a030); border: none; border-radius: 12px; color: #0a0a0a; font-family: 'Syne', 'Cairo', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s, transform 0.15s; }
+    .btn-calc:hover { opacity: 0.9; transform: translateY(-2px); }
+    .btn-secondary { padding: 12px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; color: var(--muted); font-family: 'DM Sans', 'Cairo', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .btn-secondary:hover { border-color: var(--border-hover); color: var(--text); }
+
+    /* ── SHEET PREVIEW (same proportions as the PDF) ── */
+    .sheet { background: #fff; border-radius: 10px; padding: 3.5%;
+             display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4% 1%;
+             box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+    .tag { position: relative; aspect-ratio: 2 / 1; background: #fff;
+           border: 2px solid #e60000; border-radius: 9% / 18%;
+           overflow: hidden; container-type: inline-size; }
+    .tag .header { position: absolute; top: 0; left: 0; right: 0; height: 32.9%;
+                   background: #e60000; border-radius: 9% 9% 0 0 / 55% 55% 0 0;
+                   display: flex; align-items: center; justify-content: center; }
+    .tag .name { color: #fff; font-weight: bold; font-size: 5.7cqw; line-height: 1.1;
+                 text-align: center; padding: 0 3%; direction: ltr; }
+    .tag .tab { position: absolute; top: 32.9%; left: 31.35%; width: 37.3%; height: 5.3%;
+                background: #e60000; border-radius: 0 0 7% 7% / 0 0 100% 100%; }
+    .tag .conn { position: absolute; top: 38.2%; left: 49.25%; width: 1.5%; height: 3.6%;
+                 background: #e60000; }
+    .tag .oval { position: absolute; top: 41.8%; left: 20%; width: 60%; height: 53.2%;
+                 background: #e60000; border-radius: 50%;
+                 display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .tag .price { color: #fff; font-weight: bold; font-size: 7.9cqw; line-height: 1.3; text-align: center; }
+
+    .preview-note { margin-top: 12px; font-size: 11px; color: var(--muted); line-height: 1.8; }
+
+    /* ── TOAST ── */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; color: var(--text); transition: transform 0.3s, opacity 0.3s; opacity: 0; z-index: 9999; white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .rpm-main-content { margin-left: 0 !important; padding-top: 64px; }
+      .page { padding: 16px 12px 80px; }
+      .card { padding: 14px; }
+      .tag-table input { font-size: 13px; padding: 7px 8px; }
+      .ocr-btn { font-size: 14px; }
+    }
+  </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#080810">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div class="glow"></div>
+<div class="app-layout">
+  <div class="main-content rpm-main-content">
+    <div class="page" id="mainApp">
+
+      <div class="page-header">
+        <div class="page-title"><span>🏷️</span> <span>برايس تاج</span> <span class="title-size">9 × 4.5 سم</span></div>
+        <div class="page-sub">اكتب اسم المنتج والسعر، أو دوس 📷 وصوّر علبة المنتج والاسم هيتكتب لوحده.
+          12 تاج في الصفحة، وبعدين نزّل الـ PDF واطبعه بمقاس فعلي 100%.</div>
+      </div>
+
+      <div class="layout">
+        <div class="card" dir="rtl">
+          <div class="card-label" style="text-align:left">12 tags · A4 landscape</div>
+          <table class="tag-table">
+            <colgroup>
+              <col style="width:28px">
+              <col>
+              <col style="width:92px">
+              <col style="width:46px">
+            </colgroup>
+            <thead>
+              <tr><th class="c"></th><th>اسم المنتج</th><th class="c">السعر</th><th class="c"></th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <input type="file" id="fileInput" accept="image/*" hidden>
+          <div class="ocr-panel" id="ocrPanel"></div>
+          <div class="warn" id="warn">ملحوظة: الاسم بالعربي بيظهر في المعاينة بس، الـ PDF بيحتاج الاسم بالإنجليزي.</div>
+          <div class="btns">
+            <button class="btn-secondary" id="fillAll">املى الكل زي أول واحدة</button>
+            <button class="btn-calc" id="download">تنزيل PDF</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Preview</div>
+          <div class="sheet" id="sheet"></div>
+          <div class="preview-note">المعاينة دي شكل الصفحة زي ما هتطلع في الـ PDF (A4 أفقي، 3 × 4 تاجات).</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
+<script>
+// ---- exact tag proportions (cm), measured from the original design ----
+const TAG = { W: 9, H: 4.5, R: 0.81, headerH: 1.48, tabW: 3.36, tabBottom: 1.72,
+              connW: 0.135, ovalW: 5.4, ovalH: 2.39, ovalY: 1.88, red: [230, 0, 0] };
+
+function drawTag(doc, x, y, name, price) {
+  const t = TAG;
+  doc.setLineWidth(0.05);
+  doc.setDrawColor(...t.red);
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(x, y, t.W, t.H, t.R, t.R, 'FD');
+  doc.setFillColor(...t.red);
+  doc.roundedRect(x, y, t.W, 2 * t.headerH, t.R, t.R, 'F');
+  doc.setFillColor(255, 255, 255);
+  doc.rect(x, y + t.headerH, t.W, t.headerH + 0.6, 'F');
+  doc.roundedRect(x, y, t.W, t.H, t.R, t.R, 'S');
+  const tabH = t.tabBottom - t.headerH;
+  doc.setFillColor(...t.red);
+  doc.roundedRect(x + (t.W - t.tabW) / 2, y + t.headerH - tabH, t.tabW, 2 * tabH, tabH, tabH, 'F');
+  doc.rect(x + t.W / 2 - t.connW / 2, y + t.tabBottom, t.connW, t.ovalY - t.tabBottom, 'F');
+  const ocx = x + t.W / 2, ocy = y + t.ovalY + t.ovalH / 2;
+  doc.ellipse(ocx, ocy, t.ovalW / 2, t.ovalH / 2, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  let size = 14.5;
+  doc.setFontSize(size);
+  while (name && doc.getTextWidth(name) > 8.4 && size > 8) { size -= 0.5; doc.setFontSize(size); }
+  if (name) doc.text(name, ocx, y + t.headerH / 2, { align: 'center', baseline: 'middle' });
+  doc.setFontSize(20);
+  const pitch = 20 * 1.3 * 2.54 / 72;
+  if (price) {
+    doc.text(String(price), ocx, ocy - pitch / 2, { align: 'center', baseline: 'middle' });
+    doc.text('EGP', ocx, ocy + pitch / 2, { align: 'center', baseline: 'middle' });
+  }
+}
+
+function buildPdf(items) {
+  const doc = new window.jspdf.jsPDF({ unit: 'cm', format: 'a4', orientation: 'landscape' });
+  const cols = 3, rows = 4, gap = 0.3;
+  const mx = (29.7 - (cols * TAG.W + (cols - 1) * gap)) / 2;
+  const my = (21.0 - (rows * TAG.H + (rows - 1) * gap)) / 2;
+  items.slice(0, 12).forEach((it, i) => {
+    drawTag(doc, mx + (i % cols) * (TAG.W + gap), my + Math.floor(i / cols) * (TAG.H + gap),
+            it.name.trim(), it.price.trim());
+  });
+  return doc;
+}
+
+// ---- OCR: extract product name + price from recognized text ----
+function extractNamePrice(text) {
+  const lines = text.split(/\r?\n/)
+    .map(s => s.replace(/\s+/g, ' ').trim())
+    .filter(s => s.length >= 2);
+  const badWords = ['warranty', 'made in', 'www', 'http', 'barcode', 'serial',
+                    'model no', 'input', 'output', 'voltage', 'bluetooth',
+                    'wireless earbuds', 'user manual', 'specification'];
+  const candidates = [];
+  for (const line of lines) {
+    const letters = (line.match(/[A-Za-z]/g) || []).length;
+    if (letters < 3) continue;
+    let score = Math.min(line.length, 40);
+    if (/\d/.test(line)) score += 8;
+    if (/^[A-Z][a-z]/.test(line)) score += 5;
+    if (line === line.toUpperCase() && line.length > 12) score -= 10;
+    const low = line.toLowerCase();
+    for (const w of badWords) if (low.includes(w)) score -= 25;
+    if (/\b(egp|le)\b/i.test(line) && letters <= 4) score -= 30;
+    candidates.push({ line, score });
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  let price = '';
+  const egpMatch = text.match(/(\d{2,6})\s*(?:EGP|LE\b|جنيه)/i)
+                || text.match(/(?:EGP|LE)\s*(\d{2,6})/i);
+  if (egpMatch) price = egpMatch[1];
+  if (!price) {
+    for (const line of lines) {
+      const m = line.match(/^\D{0,3}(\d{3,6})\D{0,3}$/);
+      if (m) { price = m[1]; break; }
+    }
+  }
+  return { name: candidates.length ? candidates[0].line : '', price,
+           candidates: candidates.slice(0, 6).map(c => c.line) };
+}
+
+// ---- form + live preview (built only after the role check passes) ----
+const rowsEl = document.getElementById('rows');
+const sheetEl = document.getElementById('sheet');
+const fileInput = document.getElementById('fileInput');
+const ocrPanel = document.getElementById('ocrPanel');
+const inputs = [];
+let ocrRow = 0;
+
+function buildRows() {
+  for (let i = 0; i < 12; i++) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="num">${i + 1}</td>
+      <td><input class="name" dir="ltr" placeholder="Product name"></td>
+      <td><input class="price" inputmode="numeric" placeholder="0"></td>
+      <td><button class="ocr-btn" title="صوّر المنتج">📷</button></td>`;
+    rowsEl.appendChild(tr);
+    const entry = { name: tr.querySelector('.name'), price: tr.querySelector('.price'),
+                    btn: tr.querySelector('.ocr-btn') };
+    entry.btn.addEventListener('click', () => { ocrRow = i; fileInput.click(); });
+    inputs.push(entry);
+
+    const tag = document.createElement('div');
+    tag.className = 'tag';
+    tag.innerHTML = `<div class="header"><div class="name"></div></div>
+      <div class="tab"></div><div class="conn"></div>
+      <div class="oval"><div class="price"></div></div>`;
+    sheetEl.appendChild(tag);
+  }
+  inputs[0].name.value = 'Vivo Buds Air 3 - Blue';
+  inputs[0].price.value = '1499';
+  inputs.forEach(inp => { inp.name.addEventListener('input', refresh); inp.price.addEventListener('input', refresh); });
+  refresh();
+}
+
+function refresh() {
+  const tags = sheetEl.children;
+  let hasArabic = false;
+  inputs.forEach((inp, i) => {
+    tags[i].querySelector('.name').textContent = inp.name.value;
+    tags[i].querySelector('.price').innerHTML =
+      inp.price.value.trim() ? `${inp.price.value.trim()}<br>EGP` : '';
+    if (/[\u0600-\u06FF]/.test(inp.name.value)) hasArabic = true;
+  });
+  document.getElementById('warn').style.display = hasArabic ? 'block' : 'none';
+}
+
+document.getElementById('fillAll').addEventListener('click', () => {
+  inputs.forEach(inp => { inp.name.value = inputs[0].name.value; inp.price.value = inputs[0].price.value; });
+  refresh();
+});
+
+document.getElementById('download').addEventListener('click', () => {
+  const items = inputs.map(inp => ({ name: inp.name.value, price: inp.price.value }));
+  buildPdf(items).save('price-tags.pdf');
+});
+
+// ---- OCR flow ----
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files[0];
+  fileInput.value = '';
+  if (!file) return;
+  const entry = inputs[ocrRow];
+  entry.btn.disabled = true;
+  entry.btn.textContent = '⏳';
+  ocrPanel.style.display = 'block';
+  ocrPanel.textContent = 'جاري قراءة الصورة... أول مرة ممكن تاخد شوية.';
+  try {
+    const { data } = await Tesseract.recognize(file, 'eng');
+    const res = extractNamePrice(data.text);
+    if (res.name) entry.name.value = res.name;
+    if (res.price && !entry.price.value.trim()) entry.price.value = res.price;
+    refresh();
+    if (res.candidates.length > 1) {
+      ocrPanel.innerHTML = 'لو الاسم مش مظبوط، دوس على السطر الصح:<br>';
+      res.candidates.forEach(line => {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = line;
+        chip.addEventListener('click', () => { entry.name.value = line; refresh(); });
+        ocrPanel.appendChild(chip);
+      });
+    } else if (res.name) {
+      ocrPanel.textContent = 'اتقرا الاسم وحطيناه في الخانة ' + (ocrRow + 1) + ' ✓';
+    } else {
+      ocrPanel.textContent = 'مش قادر أقرا اسم من الصورة دي، جرّب صورة أوضح أو اكتبه يدوي.';
+    }
+  } catch (e) {
+    ocrPanel.textContent = 'حصلت مشكلة في قراءة الصورة، جرّب تاني.';
+  }
+  entry.btn.disabled = false;
+  entry.btn.textContent = '📷';
+});
+
+// ---- Auth: leaders / managers / admins only (enforced in auth.js) ----
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+async function init() {
+  const auth = await RPMAuth.init('pricetags');
+  if (!auth) return;              // not signed in, or role not allowed → auth.js redirected
+  buildRows();
+  RPMAuth.buildSidebar('pricetags');
+}
+init();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('service-worker.js'); });
+  }
+</script>
+<script>
+  window.addEventListener('load', () => NUUpdater.check());
+</script>
+<script>
+(async function trackVisit() {
+  try {
+    if (typeof sb === 'undefined' || !sb) return;
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isAndroid = /android/i.test(navigator.userAgent);
+    let platform = 'browser';
+    if (isStandalone && isIos) platform = 'ios_pwa';
+    else if (isStandalone && isAndroid) platform = 'android_pwa';
+    else if (isStandalone) platform = 'desktop_pwa';
+    await sb.from('app_visits').insert({
+      user_id: session.user.id,
+      page: 'pricetags',
+      platform
+    });
+  } catch(_) {}
+})();
+</script>
+</body>
+</html>

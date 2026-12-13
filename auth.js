@@ -17,6 +17,13 @@ const RPMAuth = (() => {
 
   const GUEST_EMAIL = 'test@first.com';
 
+  // Pages that are only for these roles. Enforced inside init() itself, before the page
+  // renders anything — role_permissions alone is not enough because it fails open when a
+  // page has no row in the table.
+  const ROLE_LOCKED_PAGES = {
+    pricetags: ['leader', 'manager', 'admin'],
+  };
+
   function isGuest() {
     return _user?.email === GUEST_EMAIL;
   }
@@ -63,6 +70,13 @@ const RPMAuth = (() => {
 
     // Load permissions
     _perms = await loadPermissions(_role);
+
+    // Role-locked page: not allowed → out, no matter what role_permissions says
+    const lockedRoles = ROLE_LOCKED_PAGES[pageName];
+    if (lockedRoles && !lockedRoles.includes(_role)) {
+      window.location.href = _role === 'branch' ? 'form.html' : 'dashboard.html';
+      return null;
+    }
 
     // Check page access
     if (pageName && _perms.pages[pageName] === false) {
@@ -254,6 +268,9 @@ const RPMAuth = (() => {
       //   : { href: 'numbers.html',           icon: '📱', label: 'Numbers', page: 'numbers' }
       // ),
       { href: 'money.html', icon: '💵', label: 'Money Calc', page: 'money' },
+      ...(['leader', 'manager', 'admin'].includes(_role)
+        ? [{ href: 'price-tags.html', icon: '🏷️', label: 'Price Tags', page: 'pricetags' }]
+        : []),
       { href: 'draw.html',  icon: '🎯', label: 'Draw',       page: 'draw'  },
       { href: 'targets.html', icon: '🏹', label: 'Targets', page: 'targets' },
       { href: 'community.html', icon: '👥', label: 'Community', page: 'community' },
