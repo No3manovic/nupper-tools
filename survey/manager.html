@@ -21,8 +21,8 @@
   .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px; margin-bottom:12px; }
   .emp { border:1px solid var(--border); border-radius:14px; background:var(--surface2); padding:10px 12px; margin-bottom:8px; }
   .emp .top { display:flex; align-items:center; gap:8px; }
-  .emp .nm { font-weight:700; font-size:14px; flex:1; min-width:0; overflow-wrap:anywhere; }
-  .emp .lk { direction:ltr; text-align:left; font-family:ui-monospace, monospace; font-size:11px; color:var(--accent); margin-top:6px; overflow-wrap:anywhere; cursor:pointer; }
+  .emp .nm { font-weight:700; font-size:13px; max-width:44%; min-width:0; overflow-wrap:anywhere; }
+  .emp .lk { flex:1; min-width:0; direction:ltr; text-align:left; font-family:ui-monospace, monospace; font-size:10.5px; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
   .share { flex:none; width:38px; height:38px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .share:active { background:rgba(247,195,79,0.15); }
   .share svg { width:18px; height:18px; }
@@ -85,12 +85,12 @@ function render(branch, title, employees) {
       var url = LINK_BASE + e.token;
       html += '<div class="emp"><div class="top">'
         + '<div class="nm">' + esc(e.name) + '</div>'
+        + '<div class="lk" data-url="' + esc(url) + '">' + esc(url) + '</div>'
         + '<button class="share" data-name="' + esc(e.name) + '" data-url="' + esc(url) + '" aria-label="مشاركة لينك ' + esc(e.name) + '">'
         + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>'
-        + '</button></div>'
-        + '<div class="lk" data-url="' + esc(url) + '">' + esc(url) + '</div></div>';
+        + '</button></div></div>';
     });
-    html += '<div class="hint">دوس على علامة المشاركة جنب اسم أي موظف وابعتله اللينك. اللينك بتاع كل موظف خاص بيه لوحده.</div>';
+    html += '<div class="hint">دوس على علامة المشاركة جنب أي موظف وابعتله لينكه. دوس على اللينك نفسه لو عايز تنسخه. كل لينك خاص بموظف واحد.</div>';
   }
   html += '</div>';
   app.innerHTML = html;
