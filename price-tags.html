@@ -412,6 +412,14 @@ function buildRows() {
   refresh();
 }
 
+// an empty price field, or one still showing 0 / 0.00, counts as empty
+function priceIsEmpty(value) {
+  const raw = String(value == null ? '' : value).replace(/[,\s]/g, '').trim();
+  if (!raw) return true;
+  const n = Number(raw);
+  return isFinite(n) && n === 0;
+}
+
 function refresh() {
   const tags = sheetEl.children;
   let hasArabic = false;
@@ -584,7 +592,7 @@ async function ocrRun(file, rowIndex) {
     const res = extractNamePrice(data);
     if (res.name) entry.name.value = res.name;
     let priceFilled = false;
-    if (res.price && !entry.price.value.trim()) { entry.price.value = res.price; priceFilled = true; }
+    if (res.price && priceIsEmpty(entry.price.value)) { entry.price.value = res.price; priceFilled = true; }
     refresh();
 
     ocrPanel.innerHTML = '';
@@ -615,13 +623,14 @@ async function ocrRun(file, rowIndex) {
     } else {
       addLine('مش قادر أقرا اسم ولا سعر من الصورة دي، جرّب صورة أوضح أو اكتبهم يدوي.');
     }
-    if (res.candidates.length > 1) {
-      addChips('لو الاسم مش مظبوط، دوس على السطر الصح:', res.candidates,
+    const nameChips = res.candidates.filter(c => (c.match(/[A-Za-z]/g) || []).length >= 8);
+    if (nameChips.length > 1) {
+      addChips('لو الاسم مش مظبوط، دوس على السطر الصح:', nameChips.slice(0, 4),
                v => { entry.name.value = v; });
     }
     const priceOptions = res.prices.length ? res.prices : (res.price ? [res.price] : []);
     if (priceOptions.length) {
-      const current = entry.price.value.trim();
+      const current = priceIsEmpty(entry.price.value) ? '' : entry.price.value.trim();
       let label = '';
       if (priceFilled) label = '';
       else if (res.price) label = current ? 'فيه سعر في الخانة (' + current + ') — السعر المقروء، دوس عشان تحطه:'
