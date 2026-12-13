@@ -471,35 +471,46 @@ function addRow() {
   tr.innerHTML = `<td class="num">${i + 1}</td>
       <td><input class="name" dir="ltr" placeholder="Product name"></td>
       <td><input class="price" inputmode="numeric" placeholder="0"></td>
-      <td class="acts"><button class="ocr-btn cam" title="Photograph the product with the camera">📷</button><button class="ocr-btn gal" title="Pick a photo from the device">🖼️</button><button class="ocr-btn clr" title="Clear this row">❌</button></td>`;
+      <td class="acts"><button class="ocr-btn cam" title="Photograph the product with the camera">📷</button><button class="ocr-btn gal" title="Pick a photo from the device">🖼️</button><button class="ocr-btn clr" title="Delete this row">❌</button></td>`;
   rowsEl.appendChild(tr);
   const entry = { name: tr.querySelector('.name'), price: tr.querySelector('.price'),
                   cam: tr.querySelector('.cam'), gal: tr.querySelector('.gal'),
                   clr: tr.querySelector('.clr') };
-  entry.cam.addEventListener('click', () => { ocrRow = i; fileInput.click(); });
-  entry.gal.addEventListener('click', () => { ocrRow = i; galleryInput.click(); });
-  entry.clr.addEventListener('click', () => clearRow(i));
-  entry.name.addEventListener('input', () => { growIfLast(i); refresh(); });
-  entry.price.addEventListener('input', () => { growIfLast(i); refresh(); });
+  // rows move when one is deleted, so every handler looks the row up instead of
+  // remembering a position
+  entry.cam.addEventListener('click', () => { ocrRow = inputs.indexOf(entry); fileInput.click(); });
+  entry.gal.addEventListener('click', () => { ocrRow = inputs.indexOf(entry); galleryInput.click(); });
+  entry.clr.addEventListener('click', () => removeRow(entry));
+  entry.name.addEventListener('input', () => { growIfLast(entry); refresh(); });
+  entry.price.addEventListener('input', () => { growIfLast(entry); refresh(); });
   inputs.push(entry);
   return entry;
 }
 
 // the form is never a cage: a new empty row appears as soon as the last one is used
-function growIfLast(i) {
-  if (i !== inputs.length - 1) return;
-  const e = inputs[i];
-  if (e.name.value.trim() || e.price.value.trim()) addRow();
+function growIfLast(entry) {
+  if (inputs[inputs.length - 1] !== entry) return;
+  if (entry.name.value.trim() || entry.price.value.trim()) addRow();
 }
 
-// the row stays where it is and only its fields empty: nothing shifts under his
-// finger, numbering stays put, and the table can never drop below one row
-function clearRow(i) {
-  const e = inputs[i];
-  if (!e) return;
-  e.name.value = '';
-  e.price.value = '';
+// the row goes away completely and the rest renumber; the table never empties
+function removeRow(entry) {
+  const i = inputs.indexOf(entry);
+  if (i < 0) return;
+  const tr = rowsEl.children[i];
+  if (tr) rowsEl.removeChild(tr);
+  inputs.splice(i, 1);
+  renumber();
+  if (!inputs.length) addRow();
   refresh();
+}
+
+function renumber() {
+  inputs.forEach((e, k) => {
+    const tr = rowsEl.children[k];
+    const cell = tr && tr.querySelector('.num');
+    if (cell) cell.textContent = k + 1;
+  });
 }
 
 function ensureRows(n) {
