@@ -83,6 +83,7 @@
     .btn-secondary:hover { border-color: var(--border-hover); color: var(--text); }
 
     /* ── SHEET PREVIEW (same proportions as the PDF) ── */
+    #sheets { display: flex; flex-direction: column; gap: 10px; }
     .sheet { background: #fff; border-radius: 10px; padding: 3.5%;
              display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4% 1%;
              box-shadow: 0 2px 12px rgba(0,0,0,.35); }
@@ -136,6 +137,7 @@
       <div class="page-header">
         <div class="page-title"><span>🏷️</span> <span>برايس تاج</span> <span class="title-size">9 × 4.5 سم</span> <span class="ocr-chip" id="ocrStatus" title="حالة قارئ الصور">OCR</span></div>
         <div class="page-sub">اكتب اسم المنتج والسعر، أو دوس 📷 وصوّر علبة المنتج، أو 🖼️ واختار صورة من الجهاز — والاسم والسعر هيتكتبوا لوحدهم.
+          ولو عندك قايمة أسعار مطبوعة، صوّرها كلها مرة واحدة وهيتملى منها كل الصفوف لوحدها.
           12 تاج في الصفحة، وبعدين نزّل الـ PDF واطبعه بمقاس فعلي 100%.</div>
       </div>
 
@@ -156,8 +158,14 @@
           </table>
           <input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
           <input type="file" id="galleryInput" accept="image/*" hidden>
+          <input type="file" id="listInput" accept="image/*" capture="environment" hidden>
+          <input type="file" id="listGalleryInput" accept="image/*" hidden>
           <div class="ocr-panel" id="ocrPanel"></div>
           <div class="warn" id="warn">ملحوظة: الاسم بالعربي بيظهر في المعاينة بس، الـ PDF بيحتاج الاسم بالإنجليزي.</div>
+          <div class="btns">
+            <button class="btn-secondary" id="importCam">📄 صوّر قايمة أسعار</button>
+            <button class="btn-secondary" id="importGal">🖼️ قايمة من الجهاز</button>
+          </div>
           <div class="btns">
             <button class="btn-secondary" id="fillAll">املى الكل زي أول واحدة</button>
             <button class="btn-calc" id="download">تنزيل PDF</button>
@@ -166,8 +174,8 @@
 
         <div class="card">
           <div class="card-label">Preview</div>
-          <div class="sheet" id="sheet"></div>
-          <div class="preview-note">المعاينة دي شكل الصفحة زي ما هتطلع في الـ PDF (A4 أفقي، 3 × 4 تاجات).</div>
+          <div id="sheets"></div>
+          <div class="preview-note" id="previewNote">المعاينة دي شكل الصفحات زي ما هتطلع في الـ PDF (A4 أفقي، 3 × 4 تاجات في الصفحة).</div>
         </div>
       </div>
 
@@ -179,6 +187,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="ocr/v1/tesseract.min.js"></script>
+<script src="price-table.js"></script>
 <script>
 // ---- exact tag proportions (cm), measured from the original design ----
 const TAG = { W: 9, H: 4.5, R: 0.81, headerH: 1.48, tabW: 3.36, tabBottom: 1.72,
@@ -215,13 +224,19 @@ function drawTag(doc, x, y, name, price) {
   }
 }
 
+const PER_PAGE = 12;
+
+// one page per 12 filled tags: no blank tags are ever drawn, and the last page
+// carries only what is left
 function buildPdf(items) {
   const doc = new window.jspdf.jsPDF({ unit: 'cm', format: 'a4', orientation: 'landscape' });
   const cols = 3, rows = 4, gap = 0.3;
   const mx = (29.7 - (cols * TAG.W + (cols - 1) * gap)) / 2;
   const my = (21.0 - (rows * TAG.H + (rows - 1) * gap)) / 2;
-  items.slice(0, 12).forEach((it, i) => {
-    drawTag(doc, mx + (i % cols) * (TAG.W + gap), my + Math.floor(i / cols) * (TAG.H + gap),
+  items.forEach((it, i) => {
+    if (i && i % PER_PAGE === 0) doc.addPage();
+    const k = i % PER_PAGE;
+    drawTag(doc, mx + (k % cols) * (TAG.W + gap), my + Math.floor(k / cols) * (TAG.H + gap),
             it.name.trim(), it.price.trim());
   });
   return doc;
@@ -380,57 +395,112 @@ function extractNamePrice(text) {
 }
 // ---- form + live preview (built only after the role check passes) ----
 const rowsEl = document.getElementById('rows');
-const sheetEl = document.getElementById('sheet');
+const sheetsEl = document.getElementById('sheets');
+const previewNote = document.getElementById('previewNote');
 const fileInput = document.getElementById('fileInput');
 const galleryInput = document.getElementById('galleryInput');
+const listInput = document.getElementById('listInput');
+const listGalleryInput = document.getElementById('listGalleryInput');
 const ocrPanel = document.getElementById('ocrPanel');
 const inputs = [];
 let ocrRow = 0;
+const ROW_MIN = 12;
 
-function buildRows() {
-  for (let i = 0; i < 12; i++) {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td class="num">${i + 1}</td>
+function addRow() {
+  const i = inputs.length;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="num">${i + 1}</td>
       <td><input class="name" dir="ltr" placeholder="Product name"></td>
       <td><input class="price" inputmode="numeric" placeholder="0"></td>
       <td class="acts"><button class="ocr-btn cam" title="صوّر المنتج بالكاميرا">📷</button><button class="ocr-btn gal" title="اختار صورة من الجهاز">🖼️</button></td>`;
-    rowsEl.appendChild(tr);
-    const entry = { name: tr.querySelector('.name'), price: tr.querySelector('.price'),
-                    cam: tr.querySelector('.cam'), gal: tr.querySelector('.gal') };
-    entry.cam.addEventListener('click', () => { ocrRow = i; fileInput.click(); });
-    entry.gal.addEventListener('click', () => { ocrRow = i; galleryInput.click(); });
-    inputs.push(entry);
+  rowsEl.appendChild(tr);
+  const entry = { name: tr.querySelector('.name'), price: tr.querySelector('.price'),
+                  cam: tr.querySelector('.cam'), gal: tr.querySelector('.gal') };
+  entry.cam.addEventListener('click', () => { ocrRow = i; fileInput.click(); });
+  entry.gal.addEventListener('click', () => { ocrRow = i; galleryInput.click(); });
+  entry.name.addEventListener('input', () => { growIfLast(i); refresh(); });
+  entry.price.addEventListener('input', () => { growIfLast(i); refresh(); });
+  inputs.push(entry);
+  return entry;
+}
 
-    const tag = document.createElement('div');
-    tag.className = 'tag';
-    tag.innerHTML = `<div class="header"><div class="name"></div></div>
-      <div class="tab"></div><div class="conn"></div>
-      <div class="oval"><div class="price"></div></div>`;
-    sheetEl.appendChild(tag);
-  }
-  inputs.forEach(inp => { inp.name.addEventListener('input', refresh); inp.price.addEventListener('input', refresh); });
+// the form is never a cage: a new empty row appears as soon as the last one is used
+function growIfLast(i) {
+  if (i !== inputs.length - 1) return;
+  const e = inputs[i];
+  if (e.name.value.trim() || e.price.value.trim()) addRow();
+}
+
+function ensureRows(n) {
+  while (inputs.length < n) addRow();
+}
+
+function buildRows() {
+  ensureRows(ROW_MIN);
   refresh();
 }
 
-function refresh() {
-  const tags = sheetEl.children;
-  let hasArabic = false;
-  inputs.forEach((inp, i) => {
-    tags[i].querySelector('.name').textContent = inp.name.value;
-    tags[i].querySelector('.price').innerHTML =
-      inp.price.value.trim() ? `${inp.price.value.trim()}<br>EGP` : '';
-    if (/[\u0600-\u06FF]/.test(inp.name.value)) hasArabic = true;
+function filledRows() {
+  const out = [];
+  inputs.forEach(inp => {
+    const name = inp.name.value.trim(), price = inp.price.value.trim();
+    if (name || price) out.push({ name: name, price: price });
   });
+  return out;
+}
+
+function renderPreview(items) {
+  const pages = Math.max(1, Math.ceil(items.length / PER_PAGE));
+  sheetsEl.innerHTML = '';
+  let hasArabic = false;
+  for (let p = 0; p < pages; p++) {
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet';
+    const slice = items.slice(p * PER_PAGE, (p + 1) * PER_PAGE);
+    slice.forEach(it => {
+      if (/[\u0600-\u06FF]/.test(it.name)) hasArabic = true;
+      const tag = document.createElement('div');
+      tag.className = 'tag';
+      const nm = document.createElement('div');
+      nm.className = 'name';
+      nm.textContent = it.name;
+      const price = document.createElement('div');
+      price.className = 'price';
+      if (it.price) { price.textContent = it.price; price.appendChild(document.createElement('br')); price.appendChild(document.createTextNode('EGP')); }
+      const header = document.createElement('div');
+      header.className = 'header';
+      header.appendChild(nm);
+      const tab = document.createElement('div'); tab.className = 'tab';
+      const conn = document.createElement('div'); conn.className = 'conn';
+      const oval = document.createElement('div'); oval.className = 'oval';
+      oval.appendChild(price);
+      tag.appendChild(header); tag.appendChild(tab); tag.appendChild(conn); tag.appendChild(oval);
+      sheet.appendChild(tag);
+    });
+    sheetsEl.appendChild(sheet);
+  }
   document.getElementById('warn').style.display = hasArabic ? 'block' : 'none';
+  if (previewNote) {
+    previewNote.textContent = items.length
+      ? `${items.length} تاج · ${pages} صفحة (A4 أفقي، 12 تاج في الصفحة، والصفحة الأخيرة فيها الباقي بس).`
+      : 'المعاينة دي شكل الصفحات زي ما هتطلع في الـ PDF (A4 أفقي، 3 × 4 تاجات في الصفحة).';
+  }
+}
+
+function refresh() {
+  renderPreview(filledRows());
 }
 
 document.getElementById('fillAll').addEventListener('click', () => {
-  inputs.forEach(inp => { inp.name.value = inputs[0].name.value; inp.price.value = inputs[0].price.value; });
+  const name = inputs[0].name.value, price = inputs[0].price.value;
+  inputs.forEach(inp => { inp.name.value = name; inp.price.value = price; });
+  ensureRows(inputs.length + 1);
   refresh();
 });
 
 document.getElementById('download').addEventListener('click', () => {
-  const items = inputs.map(inp => ({ name: inp.name.value, price: inp.price.value }));
+  const items = filledRows();
+  if (!items.length) { showToast('اكتب تاج واحد على الأقل الأول'); return; }
   buildPdf(items).save('price-tags.pdf');
 });
 
@@ -483,8 +553,8 @@ function ocrGetWorker() {
     langPath: OCR_DIR,
     logger: m => {
       if (!m || !m.status) return;
-      if (ocrBusy) ocrProgress(m.status, m.progress);
-      else ocrChipProgress(m.status, m.progress);
+      if (ocrBusy && !suppressProgress) ocrProgress(m.status, m.progress);
+      else if (!ocrBusy) ocrChipProgress(m.status, m.progress);
     },
     errorHandler: e => { console.warn('OCR worker error:', e); }
   }).then(w => { ocrWorker = w; return w; })
@@ -510,6 +580,14 @@ function ocrDropWorker() {
   ocrWorker = null;
   ocrWorkerPromise = null;
   if (w) { try { const p = w.terminate(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
+}
+
+async function ocrParams(worker, psm, whitelist) {
+  await worker.setParameters({
+    tessedit_pageseg_mode: psm,
+    tessedit_char_whitelist: whitelist || ''
+  });
+  return worker;
 }
 
 function ocrWithTimeout(promise, ms) {
@@ -577,6 +655,7 @@ async function ocrRun(file, rowIndex) {
     const data = await ocrWithTimeout((async () => {
       const worker = await ocrGetWorker();
       const image = await ocrDownscale(file);
+      await ocrParams(worker, '6', '');
       const out = await worker.recognize(image);
       return out && out.data ? out.data.text || '' : '';
     })(), OCR_TIMEOUT_MS);
@@ -650,6 +729,148 @@ galleryInput.addEventListener('change', () => {
   galleryInput.value = '';
   if (file) ocrRun(file, ocrRow);
 });
+
+// ---- read a whole printed price list: one photo -> rows 1..N ----
+const SRC_MAX_SIDE = 2600;      // cells are cut from this, so the digits stay sharp
+const LAYOUT_MAX_SIDE = 1600;   // the layout pass only needs the columns and rows
+let suppressProgress = false;
+
+function fileToCanvas(file, maxSide) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const longest = Math.max(img.width, img.height);
+      const k = longest > maxSide ? maxSide / longest : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * k));
+      canvas.height = Math.max(1, Math.round(img.height * k));
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image-load')); };
+    img.src = url;
+  });
+}
+
+function cropCanvas(src, box, scale) {
+  const w = Math.max(1, Math.round((box.x1 - box.x0) * scale));
+  const h = Math.max(1, Math.round((box.y1 - box.y0) * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0, 0, 0, w, h);
+  return canvas;
+}
+
+function wordsFromBlocks(blocks, k) {
+  const out = [];
+  const push = w => {
+    if (!w || !w.bbox) return;
+    out.push({ t: w.text, c: w.confidence, x0: w.bbox.x0 * k, y0: w.bbox.y0 * k,
+               x1: w.bbox.x1 * k, y1: w.bbox.y1 * k });
+  };
+  (blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => (l.words || []).forEach(push))));
+  return out;
+}
+
+function importProgress(done, total, label) {
+  const pct = total ? Math.round(done / total * 100) : 0;
+  ocrPanel.innerHTML = '<div class="ocr-line"><span>' + label + '</span><b>' + pct + '%</b></div>' +
+                       '<div class="ocr-bar"><i style="width:' + pct + '%"></i></div>';
+}
+
+function fillRowsFrom(items) {
+  ensureRows(Math.max(ROW_MIN, items.length + 1));
+  inputs.forEach((inp, i) => {
+    const it = items[i];
+    inp.name.value = it ? it.name : '';
+    inp.price.value = it ? it.price : '';
+  });
+  refresh();
+}
+
+async function importList(file) {
+  if (ocrBusy || !file) return;
+  if (typeof Tesseract === 'undefined' || !window.PriceTable) { ocrShowError('error'); return; }
+  ocrBusy = true;
+  lastOcr = null;
+  ocrPanel.style.display = 'block';
+  const startedAt = Date.now();
+  importProgress(0, 1, 'بنقرا الصفحة');
+  try {
+    const worker = await ocrGetWorker();
+    const src = await fileToCanvas(file, SRC_MAX_SIDE);
+    const small = await fileToCanvas(file, LAYOUT_MAX_SIDE);
+    const k = src.width / small.width;
+
+    suppressProgress = true;
+    await ocrParams(worker, '3', '');
+    const page = await ocrWithTimeout(worker.recognize(small, {}, { blocks: true, text: true }), OCR_TIMEOUT_MS);
+    const words = wordsFromBlocks(page && page.data ? page.data.blocks : [], k);
+    const layout = window.PriceTable.buildLayout(words, src.width);
+    if (!layout || !layout.rows.length) throw new Error('no-table');
+
+    const env = {
+      imgW: src.width, imgH: src.height,
+      crop: (box, scale) => cropCanvas(src, box, scale),
+      ocr: async (image, o) => {
+        await ocrParams(worker, o.psm || '6', o.whitelist || '');
+        const r = await worker.recognize(image, {}, { text: true });
+        return { text: r.data && r.data.text, confidence: r.data && r.data.confidence };
+      }
+    };
+    const rows = await ocrWithTimeout(window.PriceTable.readTable(env, layout, {
+      onRow: (i, done, total) => importProgress(done, total, 'بنقرا الصفوف')
+    }), OCR_TIMEOUT_MS * 4);
+
+    const items = rows.filter(r => !window.PriceTable.isSkippable(r) && (r.name || r.price));
+    fillRowsFrom(items);
+
+    const secs = ((Date.now() - startedAt) / 1000).toFixed(1);
+    const withPrice = items.filter(r => r.price).length;
+    ocrPanel.innerHTML = '';
+    const line = document.createElement('div');
+    line.textContent = items.length
+      ? 'قريت ' + items.length + ' صف · ' + withPrice + ' بسعر · ' + secs + ' ث'
+      : 'مش لاقي صفوف في الصورة دي، جرّب صورة أوضح أو اكتب الصفوف بنفسك.';
+    ocrPanel.appendChild(line);
+    if (items.length) {
+      const hint = document.createElement('div');
+      hint.style.marginTop = '4px';
+      hint.textContent = 'راجع الصفوف قبل التنزيل — الاسم أو السعر ممكن يكون اتقرا غلط.';
+      ocrPanel.appendChild(hint);
+    }
+    showToast(items.length ? items.length + ' صف اتقروا' : 'مفيش صفوف اتقروا');
+  } catch (e) {
+    ocrDropWorker();
+    const kind = e && e.message === 'ocr-timeout' ? 'timeout' : 'error';
+    ocrShowError(kind);
+  } finally {
+    suppressProgress = false;
+    ocrBusy = false;
+  }
+}
+
+listInput.addEventListener('change', () => {
+  const file = listInput.files[0];
+  listInput.value = '';
+  if (file) importList(file);
+});
+listGalleryInput.addEventListener('change', () => {
+  const file = listGalleryInput.files[0];
+  listGalleryInput.value = '';
+  if (file) importList(file);
+});
+document.getElementById('importCam').addEventListener('click', () => listInput.click());
+document.getElementById('importGal').addEventListener('click', () => listGalleryInput.click());
 
 // ---- Auth: leaders / managers / admins only (enforced in auth.js) ----
 let toastTimer;
