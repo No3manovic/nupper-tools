@@ -48,13 +48,14 @@
     .tag-table td { padding: 4px 3px; border-bottom: 1px solid rgba(255,255,255,0.03); }
     .tag-table tr:last-child td { border-bottom: none; }
     .tag-table td.num { width: 26px; text-align: center; color: var(--muted); font-size: 12px; font-family: 'Syne', sans-serif; font-weight: 700; }
+    .tag-table td.acts { white-space: nowrap; text-align: center; }
 
     .tag-table input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; color: var(--text); font-family: 'DM Sans', 'Cairo', sans-serif; font-size: 14px; padding: 8px 10px; transition: border-color 0.15s, box-shadow 0.15s; }
     .tag-table input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(247,195,79,0.1); }
     .tag-table input::placeholder { color: var(--muted); opacity: 0.5; }
     .tag-table input.price { text-align: center; }
 
-    .ocr-btn { width: 100%; padding: 8px 0; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; color: var(--muted); font-size: 15px; cursor: pointer; transition: all 0.15s; line-height: 1.2; }
+    .ocr-btn { display: inline-block; width: 33px; padding: 8px 0; margin: 0 1px; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; color: var(--muted); font-size: 15px; cursor: pointer; transition: all 0.15s; line-height: 1.2; }
     .ocr-btn:hover { border-color: rgba(247,195,79,0.35); color: var(--accent); }
     .ocr-btn:disabled { opacity: 0.5; cursor: wait; }
 
@@ -63,6 +64,11 @@
     .ocr-panel { display: none; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 12px; font-size: 12px; line-height: 1.9; color: var(--muted); }
     .ocr-panel .chip { display: inline-block; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; margin: 4px 3px 0 0; cursor: pointer; direction: ltr; font-size: 12px; color: var(--text); transition: all 0.15s; }
     .ocr-panel .chip:hover { border-color: rgba(247,195,79,0.4); color: var(--accent); }
+    .ocr-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ocr-line b { color: var(--accent); font-family: 'Syne', sans-serif; }
+    .ocr-bar { height: 4px; background: rgba(255,255,255,0.07); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+    .ocr-bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width 0.25s; }
+    .ocr-err { color: #ff8080; font-weight: 600; }
 
     /* ── ACTIONS ── */
     .btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
@@ -106,7 +112,7 @@
       .page { padding: 16px 12px 80px; }
       .card { padding: 14px; }
       .tag-table input { font-size: 13px; padding: 7px 8px; }
-      .ocr-btn { font-size: 14px; }
+      .ocr-btn { width: 31px; font-size: 14px; }
     }
   </style>
   <link rel="manifest" href="manifest.json">
@@ -124,7 +130,7 @@
 
       <div class="page-header">
         <div class="page-title"><span>🏷️</span> <span>برايس تاج</span> <span class="title-size">9 × 4.5 سم</span></div>
-        <div class="page-sub">اكتب اسم المنتج والسعر، أو دوس 📷 وصوّر علبة المنتج والاسم هيتكتب لوحده.
+        <div class="page-sub">اكتب اسم المنتج والسعر، أو دوس 📷 وصوّر علبة المنتج، أو 🖼️ واختار صورة من الجهاز — والاسم هيتكتب لوحده.
           12 تاج في الصفحة، وبعدين نزّل الـ PDF واطبعه بمقاس فعلي 100%.</div>
       </div>
 
@@ -136,7 +142,7 @@
               <col style="width:28px">
               <col>
               <col style="width:92px">
-              <col style="width:46px">
+              <col style="width:76px">
             </colgroup>
             <thead>
               <tr><th class="c"></th><th>اسم المنتج</th><th class="c">السعر</th><th class="c"></th></tr>
@@ -144,6 +150,7 @@
             <tbody id="rows"></tbody>
           </table>
           <input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
+          <input type="file" id="galleryInput" accept="image/*" hidden>
           <div class="ocr-panel" id="ocrPanel"></div>
           <div class="warn" id="warn">ملحوظة: الاسم بالعربي بيظهر في المعاينة بس، الـ PDF بيحتاج الاسم بالإنجليزي.</div>
           <div class="btns">
@@ -166,7 +173,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
+<script src="ocr/tesseract.min.js"></script>
 <script>
 // ---- exact tag proportions (cm), measured from the original design ----
 const TAG = { W: 9, H: 4.5, R: 0.81, headerH: 1.48, tabW: 3.36, tabBottom: 1.72,
@@ -255,6 +262,7 @@ function extractNamePrice(text) {
 const rowsEl = document.getElementById('rows');
 const sheetEl = document.getElementById('sheet');
 const fileInput = document.getElementById('fileInput');
+const galleryInput = document.getElementById('galleryInput');
 const ocrPanel = document.getElementById('ocrPanel');
 const inputs = [];
 let ocrRow = 0;
@@ -265,11 +273,12 @@ function buildRows() {
     tr.innerHTML = `<td class="num">${i + 1}</td>
       <td><input class="name" dir="ltr" placeholder="Product name"></td>
       <td><input class="price" inputmode="numeric" placeholder="0"></td>
-      <td><button class="ocr-btn" title="صوّر المنتج">📷</button></td>`;
+      <td class="acts"><button class="ocr-btn cam" title="صوّر المنتج بالكاميرا">📷</button><button class="ocr-btn gal" title="اختار صورة من الجهاز">🖼️</button></td>`;
     rowsEl.appendChild(tr);
     const entry = { name: tr.querySelector('.name'), price: tr.querySelector('.price'),
-                    btn: tr.querySelector('.ocr-btn') };
-    entry.btn.addEventListener('click', () => { ocrRow = i; fileInput.click(); });
+                    cam: tr.querySelector('.cam'), gal: tr.querySelector('.gal') };
+    entry.cam.addEventListener('click', () => { ocrRow = i; fileInput.click(); });
+    entry.gal.addEventListener('click', () => { ocrRow = i; galleryInput.click(); });
     inputs.push(entry);
 
     const tag = document.createElement('div');
@@ -307,19 +316,88 @@ document.getElementById('download').addEventListener('click', () => {
   buildPdf(items).save('price-tags.pdf');
 });
 
-// ---- OCR flow ----
-fileInput.addEventListener('change', async () => {
-  const file = fileInput.files[0];
-  fileInput.value = '';
-  if (!file) return;
-  const entry = inputs[ocrRow];
-  entry.btn.disabled = true;
-  entry.btn.textContent = '⏳';
+// ---- OCR flow: self-hosted assets, live progress, hard timeout, retry ----
+const OCR_DIR = new URL('ocr/', window.location.href).href;
+const OCR_TIMEOUT_MS = 120000;
+const STAGE_AR = {
+  'loading tesseract core': 'تحميل محرك القراءة',
+  'initializing tesseract': 'تجهيز المحرك',
+  'loading language traineddata': 'تحميل بيانات اللغة',
+  'initializing api': 'تجهيز القراءة',
+  'recognizing text': 'بنقرا الصورة'
+};
+
+let ocrWorker = null;
+let ocrBusy = false;
+let lastOcr = null;   // { file, row } kept so the retry button works without picking the photo again
+
+function ocrProgress(status, progress) {
+  const label = STAGE_AR[status] || 'جاري القراءة';
+  const pct = Math.max(0, Math.min(100, Math.round((progress || 0) * 100)));
+  ocrPanel.innerHTML = '<div class="ocr-line"><span>' + label + '…</span><b>' + pct + '%</b></div>' +
+                       '<div class="ocr-bar"><i style="width:' + pct + '%"></i></div>';
+}
+
+function ocrGetWorker() {
+  if (ocrWorker) return Promise.resolve(ocrWorker);
+  return Tesseract.createWorker('eng', 1, {
+    workerPath: OCR_DIR + 'worker.min.js',
+    corePath: OCR_DIR,
+    langPath: OCR_DIR,
+    logger: m => { if (ocrBusy && m && m.status) ocrProgress(m.status, m.progress); },
+    errorHandler: e => { console.warn('OCR worker error:', e); }
+  }).then(w => { ocrWorker = w; return w; });
+}
+
+function ocrDropWorker() {
+  const w = ocrWorker;
+  ocrWorker = null;
+  if (w) { try { const p = w.terminate(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
+}
+
+function ocrWithTimeout(promise, ms) {
+  let timer = null;
+  const guard = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('ocr-timeout')), ms); });
+  return Promise.race([promise, guard]).then(
+    v => { clearTimeout(timer); return v; },
+    e => { clearTimeout(timer); throw e; }
+  );
+}
+
+function ocrShowError(kind) {
   ocrPanel.style.display = 'block';
-  ocrPanel.textContent = 'جاري قراءة الصورة... أول مرة ممكن تاخد شوية.';
+  const ar = kind === 'timeout'
+    ? 'قراءة الصورة خدت وقت طويل — جرّب تاني أو اكتب الاسم بنفسك.'
+    : 'حصلت مشكلة في قراءة الصورة، جرّب تاني أو اكتب الاسم بنفسك.';
+  const en = kind === 'timeout'
+    ? 'Reading the photo took too long, try again or type the name.'
+    : 'Reading the photo failed, try again or type the name.';
+  ocrPanel.innerHTML = '<div class="ocr-err">' + ar + '</div>' +
+    '<div style="margin-top:4px">' + en + '</div>' +
+    '<button class="btn-secondary" id="ocrRetry" style="margin-top:10px;padding:8px 14px">🔁 جرّب تاني</button>';
+  const retry = document.getElementById('ocrRetry');
+  if (retry) retry.addEventListener('click', () => { if (lastOcr) ocrRun(lastOcr.file, lastOcr.row); });
+}
+
+async function ocrRun(file, rowIndex) {
+  if (ocrBusy || !file) return;
+  const entry = inputs[rowIndex];
+  if (!entry) return;
+  ocrBusy = true;
+  lastOcr = { file: file, row: rowIndex };
+  entry.cam.disabled = true;
+  entry.gal.disabled = true;
+  entry.cam.textContent = '⏳';
+  ocrPanel.style.display = 'block';
+  ocrProgress('loading tesseract core', 0);
   try {
-    const { data } = await Tesseract.recognize(file, 'eng');
-    const res = extractNamePrice(data.text);
+    if (typeof Tesseract === 'undefined') throw new Error('ocr-library-missing');
+    const data = await ocrWithTimeout((async () => {
+      const worker = await ocrGetWorker();
+      const out = await worker.recognize(file);
+      return out && out.data ? out.data.text || '' : '';
+    })(), OCR_TIMEOUT_MS);
+    const res = extractNamePrice(data);
     if (res.name) entry.name.value = res.name;
     if (res.price && !entry.price.value.trim()) entry.price.value = res.price;
     refresh();
@@ -333,15 +411,31 @@ fileInput.addEventListener('change', async () => {
         ocrPanel.appendChild(chip);
       });
     } else if (res.name) {
-      ocrPanel.textContent = 'اتقرا الاسم وحطيناه في الخانة ' + (ocrRow + 1) + ' ✓';
+      ocrPanel.textContent = 'اتقرا الاسم وحطيناه في الخانة ' + (rowIndex + 1) + ' ✓';
     } else {
       ocrPanel.textContent = 'مش قادر أقرا اسم من الصورة دي، جرّب صورة أوضح أو اكتبه يدوي.';
     }
   } catch (e) {
-    ocrPanel.textContent = 'حصلت مشكلة في قراءة الصورة، جرّب تاني.';
+    ocrDropWorker();
+    ocrShowError(e && e.message === 'ocr-timeout' ? 'timeout' : 'error');
+  } finally {
+    ocrBusy = false;
+    entry.cam.disabled = false;
+    entry.gal.disabled = false;
+    entry.cam.textContent = '📷';
   }
-  entry.btn.disabled = false;
-  entry.btn.textContent = '📷';
+}
+
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files[0];
+  fileInput.value = '';
+  if (file) ocrRun(file, ocrRow);
+});
+
+galleryInput.addEventListener('change', () => {
+  const file = galleryInput.files[0];
+  galleryInput.value = '';
+  if (file) ocrRun(file, ocrRow);
 });
 
 // ---- Auth: leaders / managers / admins only (enforced in auth.js) ----
