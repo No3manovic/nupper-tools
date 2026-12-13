@@ -303,20 +303,26 @@ function extractNamePrice(text) {
       const after = l.raw.slice(tk.end, tk.end + 8);
       const before = l.raw.slice(Math.max(0, tk.start - 6), tk.start);
       const afterWord = (after.match(/^[\s]*([A-Za-z.%]{1,6})/) || [])[1] || '';
+      const gluedWord = (l.raw.slice(tk.end).match(/^([A-Za-z]{1,8})/) || [])[1] || '';
       const attachedLetter = /[A-Za-z]/.test(l.raw[tk.start - 1] || '');
       const unitSuffix = !!afterWord && UNIT_WORDS.test(afterWord.replace(/\.$/, ''));
       const currency = CURRENCY_RE.test(after) || CURRENCY_RE.test(before);
+      const currencyAfter = CURRENCY_RE.test(after);
+      const modelSuffix = !!gluedWord && !currencyAfter && !unitSuffix;
+      const priceWordBefore = /(?:price|سعر|السعر)[^0-9]{0,6}$/i.test(before);
       const parsed = parseNumberToken(tk.raw);
       if (!isFinite(parsed.value)) return;
       let score = 0;
       if (unitSuffix) score -= 100;
       if (attachedLetter) score -= 40;
+      if (modelSuffix) score -= 40;
       if (currency) score += 12;
-      if (CURRENCY_RE.test(after)) score += 3;
+      if (currencyAfter) score += 3;
       const isLast = ti === l.tokens.length - 1;
-      if (isLast && l.letters >= 6) score += 8;
-      if (isLast && l.letters < 3) score += 2;
-      if (underHeader[li]) score += 6;
+      if (l.letters < 3) score += 12;
+      else if (isLast) score += 5;
+      if (underHeader[li]) score += 8;
+      if (priceWordBefore) score += 6;
       if (parsed.value >= 1 && parsed.value <= 99999) score += 3; else score -= 6;
       const digits = parsed.text.replace(/[.,]/g, '').length;
       if (digits >= 3 && digits <= 5) score += 3;
@@ -330,7 +336,8 @@ function extractNamePrice(text) {
   const best = (candidates[0] && candidates[0].score >= 6) ? candidates[0] : null;
 
   const badWords = ['warranty', 'made in', 'www', 'http', 'barcode', 'serial',
-                    'model no', 'input', 'output', 'voltage', 'user manual', 'specification'];
+                    'model no', 'input', 'output', 'voltage', 'user manual', 'specification',
+                    'price', 'سعر', 'السعر'];
   const nameCands = [];
   lines.forEach((l, li) => {
     if (l.letters < 3) return;
@@ -344,7 +351,7 @@ function extractNamePrice(text) {
     if (HEADER_RE.test(textLine)) return;
     const low = textLine.toLowerCase();
     let score = Math.min(textLine.length, 40);
-    if (best && li === best.line) score += 30;
+    if (best && li === best.line && l.letters >= 8) score += 20;
     if (/\d/.test(textLine)) score += 4;
     if (/^[A-Z][a-z]/.test(textLine)) score += 4;
     for (const w of badWords) if (low.includes(w)) score -= 25;
@@ -357,7 +364,15 @@ function extractNamePrice(text) {
     price: best ? best.text : '',
     priceValue: best ? best.value : null,
     candidates: nameCands.slice(0, 6).map(c => c.line),
-    prices: candidates.filter(c => c.score >= 6).slice(0, 4).map(c => c.text)
+    prices: (function () {
+      const seen = [];
+      if (best) seen.push(best.text);
+      candidates.forEach(c => {
+        const d = c.text.replace(/[.,]/g, '').length;
+        if (c.score >= 3 && d >= 2 && d <= 6 && seen.indexOf(c.text) === -1) seen.push(c.text);
+      });
+      return seen.slice(0, 4);
+    })()
   };
 }
 // ---- form + live preview (built only after the role check passes) ----
@@ -581,7 +596,7 @@ async function ocrRun(file, rowIndex) {
     const addChips = (label, values, onPick) => {
       const div = document.createElement('div');
       div.textContent = label;
-      if (values.length > 1) ocrPanel.appendChild(div);
+      ocrPanel.appendChild(div);
       values.forEach(v => {
         const chip = document.createElement('span');
         chip.className = 'chip';
@@ -603,12 +618,15 @@ async function ocrRun(file, rowIndex) {
       addChips('لو الاسم مش مظبوط، دوس على السطر الصح:', res.candidates,
                v => { entry.name.value = v; });
     }
-    if (res.price && !priceFilled) {
+    const priceOptions = res.prices.length ? res.prices : (res.price ? [res.price] : []);
+    if (priceOptions.length) {
       const current = entry.price.value.trim();
-      addChips(current ? 'فيه سعر في الخانة (' + current + ') — السعر المقروء، دوس عشان تحطه:'
-                       : 'السعر المقروء، دوس عشان تحطه:',
-               res.prices.length ? res.prices : [res.price],
-               v => { entry.price.value = v; });
+      let label = '';
+      if (priceFilled) label = '';
+      else if (res.price) label = current ? 'فيه سعر في الخانة (' + current + ') — السعر المقروء، دوس عشان تحطه:'
+                                          : 'السعر المقروء، دوس عشان تحطه:';
+      else label = 'مفيش سعر واضح في الصورة — دوس على الرقم الصح:';
+      if (label) addChips(label, priceOptions, v => { entry.price.value = v; });
     }
   } catch (e) {
     ocrDropWorker();

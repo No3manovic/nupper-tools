@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rpm-v2';
+const CACHE_NAME = 'rpm-v3';
 // OCR engine assets (price-tags page). Served cache-first so the recogniser is
 // instant after the first visit. When the files under /ocr/<version>/ change,
 // add the new version folder and bump OCR_CACHE_VERSION below: the old cache is
