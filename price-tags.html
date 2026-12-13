@@ -305,7 +305,10 @@ function extractNamePrice(text) {
       const afterWord = (after.match(/^[\s]*([A-Za-z.%]{1,6})/) || [])[1] || '';
       const gluedWord = (l.raw.slice(tk.end).match(/^([A-Za-z]{1,8})/) || [])[1] || '';
       const attachedLetter = /[A-Za-z]/.test(l.raw[tk.start - 1] || '');
-      const unitSuffix = !!afterWord && UNIT_WORDS.test(afterWord.replace(/\.$/, ''));
+      const aw = afterWord.replace(/\.$/, '');
+      const spacedUnit = !!aw && (/^[A-Z]$/.test(aw) || /^(?:MAH|GB|TB|MB|MM|CM|ML|PCS|IN|HR|HZ|KG|WATTS?)$/i.test(aw));
+      const gluedUnit = !!gluedWord && UNIT_WORDS.test(gluedWord.replace(/\.$/, ''));
+      const unitSuffix = gluedUnit || spacedUnit;
       const currency = CURRENCY_RE.test(after) || CURRENCY_RE.test(before);
       const currencyAfter = CURRENCY_RE.test(after);
       const modelSuffix = !!gluedWord && !currencyAfter && !unitSuffix;
@@ -405,8 +408,6 @@ function buildRows() {
       <div class="oval"><div class="price"></div></div>`;
     sheetEl.appendChild(tag);
   }
-  inputs[0].name.value = 'Vivo Buds Air 3 - Blue';
-  inputs[0].price.value = '1499';
   inputs.forEach(inp => { inp.name.addEventListener('input', refresh); inp.price.addEventListener('input', refresh); });
   refresh();
 }
