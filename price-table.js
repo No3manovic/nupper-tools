@@ -201,7 +201,7 @@
                                  { psm: '7', whitelist: '0123456789.,' });
         price = digitsOnly((pres && pres.text) || '');
       } catch (e) {}
-      if (price.length < 2 || price.length > 7) price = '';
+      if (price.length < 3 || price.length > 7) price = "";
       // fall back to the whole-page read for this row when the cell came back empty
       if (!price) {
         var pw = row.words.filter(function (w) { return isNumeric(w.t) && w.xc >= rowPriceLeft - pitch && w.xc <= rowPriceRight + pitch; });
