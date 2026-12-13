@@ -135,7 +135,7 @@
 
       <div class="page-header">
         <div class="page-title"><span>🏷️</span> <span>برايس تاج</span> <span class="title-size">9 × 4.5 سم</span> <span class="ocr-chip" id="ocrStatus" title="حالة قارئ الصور">OCR</span></div>
-        <div class="page-sub">اكتب اسم المنتج والسعر، أو دوس 📷 وصوّر علبة المنتج، أو 🖼️ واختار صورة من الجهاز — والاسم هيتكتب لوحده.
+        <div class="page-sub">اكتب اسم المنتج والسعر، أو دوس 📷 وصوّر علبة المنتج، أو 🖼️ واختار صورة من الجهاز — والاسم والسعر هيتكتبوا لوحدهم.
           12 تاج في الصفحة، وبعدين نزّل الـ PDF واطبعه بمقاس فعلي 100%.</div>
       </div>
 
@@ -227,42 +227,139 @@ function buildPdf(items) {
   return doc;
 }
 
-// ---- OCR: extract product name + price from recognized text ----
-function extractNamePrice(text) {
-  const lines = text.split(/\r?\n/)
-    .map(s => s.replace(/\s+/g, ' ').trim())
-    .filter(s => s.length >= 2);
-  const badWords = ['warranty', 'made in', 'www', 'http', 'barcode', 'serial',
-                    'model no', 'input', 'output', 'voltage', 'bluetooth',
-                    'wireless earbuds', 'user manual', 'specification'];
-  const candidates = [];
-  for (const line of lines) {
-    const letters = (line.match(/[A-Za-z]/g) || []).length;
-    if (letters < 3) continue;
-    let score = Math.min(line.length, 40);
-    if (/\d/.test(line)) score += 8;
-    if (/^[A-Z][a-z]/.test(line)) score += 5;
-    if (line === line.toUpperCase() && line.length > 12) score -= 10;
-    const low = line.toLowerCase();
-    for (const w of badWords) if (low.includes(w)) score -= 25;
-    if (/\b(egp|le)\b/i.test(line) && letters <= 4) score -= 30;
-    candidates.push({ line, score });
-  }
-  candidates.sort((a, b) => b.score - a.score);
-  let price = '';
-  const egpMatch = text.match(/(\d{2,6})\s*(?:EGP|LE\b|جنيه)/i)
-                || text.match(/(?:EGP|LE)\s*(\d{2,6})/i);
-  if (egpMatch) price = egpMatch[1];
-  if (!price) {
-    for (const line of lines) {
-      const m = line.match(/^\D{0,3}(\d{3,6})\D{0,3}$/);
-      if (m) { price = m[1]; break; }
-    }
-  }
-  return { name: candidates.length ? candidates[0].line : '', price,
-           candidates: candidates.slice(0, 6).map(c => c.line) };
+// ---- OCR: pull the product name and the price out of the recognized text ----
+const AR_DIGIT_MAP = {
+  '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9',
+  '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'
+};
+function toAsciiDigits(s) {
+  return String(s || '').replace(/[\u0660-\u0669\u06F0-\u06F9]/g, c => AR_DIGIT_MAP[c] || c);
 }
 
+const CURRENCY_SRC = '(?:EGP|E\\.?G\\.?P|L\\.?E|E£|ج\\.?م|جنيه|جنية|LE(?![A-Za-z]))';
+const CURRENCY_RE = new RegExp(CURRENCY_SRC, 'i');
+const CURRENCY_RE_G = new RegExp(CURRENCY_SRC, 'gi');
+const UNIT_WORDS = /^(?:K|M|W|V|A|MAH|GB|TB|MB|MM|CM|ML|PCS|IN|INCH|HR|HZ|KG|G|L|X|WATT|WATTS)$/i;
+const HEADER_RE = /^(?:price|السعر|سعر|سعر البيع|total|الاجمالي)$/i;
+
+function parseNumberToken(raw) {
+  let s = String(raw).replace(/[\s\u00A0]/g, '');
+  if (/[.,]$/.test(s)) s = s.slice(0, -1);
+  if (!/[.,]/.test(s)) return { value: parseFloat(s), text: s };
+  const lastSep = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
+  const tail = s.slice(lastSep + 1);
+  const head = s.slice(0, lastSep).replace(/[.,]/g, '');
+  if (tail.length === 3 && /^\d+$/.test(head)) {
+    return { value: parseFloat(head + tail), text: head + tail };
+  }
+  if (/^\d{1,2}$/.test(tail) && /^\d+$/.test(head)) {
+    return { value: parseFloat(head + '.' + tail), text: tail === '00' ? head : head + '.' + tail };
+  }
+  const clean = s.replace(/[.,]/g, '');
+  return { value: parseFloat(clean), text: clean };
+}
+
+function tokensFor(line) {
+  const out = [];
+  const re = /\d+(?:[.,]\d+)*/g;
+  let m;
+  while ((m = re.exec(line)) !== null) {
+    out.push({ start: m.index, end: m.index + m[0].length, raw: m[0] });
+  }
+  const merged = [];
+  for (let i = 0; i < out.length; i++) {
+    const a = out[i], b = out[i + 1];
+    if (b && /^\s$/.test(line.slice(a.end, b.start)) &&
+        /^\d{1,3}$/.test(a.raw) && /^\d{3}$/.test(b.raw)) {
+      const afterB = line.slice(b.end, b.end + 8);
+      const endsLine = line.slice(b.end).trim() === '';
+      if (CURRENCY_RE.test(afterB) || endsLine) {
+        merged.push({ start: a.start, end: b.end, raw: a.raw + b.raw, merged: true });
+        i++;
+        continue;
+      }
+    }
+    merged.push(a);
+  }
+  return merged;
+}
+
+function extractNamePrice(text) {
+  const normalized = toAsciiDigits(text || '');
+  const rawLines = normalized.split(/\r?\n/).map(s => s.replace(/[\u00A0]/g, ' '));
+  const lines = rawLines.map((l, i) => ({ idx: i, raw: l, letters: (l.match(/[A-Za-z\u0600-\u06FF]/g) || []).length,
+                                          tokens: tokensFor(l) }))
+                        .filter(l => l.raw.trim().length > 0);
+
+  const underHeader = new Array(lines.length).fill(false);
+  lines.forEach((l, i) => {
+    const t = l.raw.replace(/[:|]+/g, ' ').trim();
+    if (HEADER_RE.test(t) && lines[i + 1]) underHeader[i + 1] = true;
+  });
+
+  const candidates = [];
+  lines.forEach((l, li) => {
+    l.tokens.forEach((tk, ti) => {
+      const after = l.raw.slice(tk.end, tk.end + 8);
+      const before = l.raw.slice(Math.max(0, tk.start - 6), tk.start);
+      const afterWord = (after.match(/^[\s]*([A-Za-z.%]{1,6})/) || [])[1] || '';
+      const attachedLetter = /[A-Za-z]/.test(l.raw[tk.start - 1] || '');
+      const unitSuffix = !!afterWord && UNIT_WORDS.test(afterWord.replace(/\.$/, ''));
+      const currency = CURRENCY_RE.test(after) || CURRENCY_RE.test(before);
+      const parsed = parseNumberToken(tk.raw);
+      if (!isFinite(parsed.value)) return;
+      let score = 0;
+      if (unitSuffix) score -= 100;
+      if (attachedLetter) score -= 40;
+      if (currency) score += 12;
+      if (CURRENCY_RE.test(after)) score += 3;
+      const isLast = ti === l.tokens.length - 1;
+      if (isLast && l.letters >= 6) score += 8;
+      if (isLast && l.letters < 3) score += 2;
+      if (underHeader[li]) score += 6;
+      if (parsed.value >= 1 && parsed.value <= 99999) score += 3; else score -= 6;
+      const digits = parsed.text.replace(/[.,]/g, '').length;
+      if (digits >= 3 && digits <= 5) score += 3;
+      if (parsed.text.indexOf('.') > 0) score += 1;
+      candidates.push({ value: parsed.value, text: parsed.text, score: score, line: li,
+                        start: tk.start, end: tk.end });
+    });
+  });
+
+  candidates.sort((a, b) => b.score - a.score || a.line - b.line || b.start - a.start);
+  const best = (candidates[0] && candidates[0].score >= 6) ? candidates[0] : null;
+
+  const badWords = ['warranty', 'made in', 'www', 'http', 'barcode', 'serial',
+                    'model no', 'input', 'output', 'voltage', 'user manual', 'specification'];
+  const nameCands = [];
+  lines.forEach((l, li) => {
+    if (l.letters < 3) return;
+    let textLine = l.raw;
+    if (best && li === best.line) {
+      textLine = textLine.slice(0, best.start) + ' ' + textLine.slice(best.end);
+    }
+    textLine = textLine.replace(CURRENCY_RE_G, ' ').replace(/\s{2,}/g, ' ').trim();
+    textLine = textLine.replace(/^[^A-Za-z0-9\u0600-\u06FF]+/, '').replace(/[^A-Za-z0-9\u0600-\u06FF)\]]+$/, '').trim();
+    if (textLine.length < 2) return;
+    if (HEADER_RE.test(textLine)) return;
+    const low = textLine.toLowerCase();
+    let score = Math.min(textLine.length, 40);
+    if (best && li === best.line) score += 30;
+    if (/\d/.test(textLine)) score += 4;
+    if (/^[A-Z][a-z]/.test(textLine)) score += 4;
+    for (const w of badWords) if (low.includes(w)) score -= 25;
+    nameCands.push({ line: textLine, score: score });
+  });
+  nameCands.sort((a, b) => b.score - a.score);
+
+  return {
+    name: nameCands.length ? nameCands[0].line : '',
+    price: best ? best.text : '',
+    priceValue: best ? best.value : null,
+    candidates: nameCands.slice(0, 6).map(c => c.line),
+    prices: candidates.filter(c => c.score >= 6).slice(0, 4).map(c => c.text)
+  };
+}
 // ---- form + live preview (built only after the role check passes) ----
 const rowsEl = document.getElementById('rows');
 const sheetEl = document.getElementById('sheet');
@@ -440,21 +537,47 @@ async function ocrRun(file, rowIndex) {
     })(), OCR_TIMEOUT_MS);
     const res = extractNamePrice(data);
     if (res.name) entry.name.value = res.name;
-    if (res.price && !entry.price.value.trim()) entry.price.value = res.price;
+    let priceFilled = false;
+    if (res.price && !entry.price.value.trim()) { entry.price.value = res.price; priceFilled = true; }
     refresh();
-    if (res.candidates.length > 1) {
-      ocrPanel.innerHTML = 'لو الاسم مش مظبوط، دوس على السطر الصح:<br>';
-      res.candidates.forEach(line => {
+
+    ocrPanel.innerHTML = '';
+    const addLine = text => {
+      const div = document.createElement('div');
+      div.textContent = text;
+      ocrPanel.appendChild(div);
+      return div;
+    };
+    const addChips = (label, values, onPick) => {
+      const div = document.createElement('div');
+      div.textContent = label;
+      if (values.length > 1) ocrPanel.appendChild(div);
+      values.forEach(v => {
         const chip = document.createElement('span');
         chip.className = 'chip';
-        chip.textContent = line;
-        chip.addEventListener('click', () => { entry.name.value = line; refresh(); });
+        chip.textContent = v;
+        chip.addEventListener('click', () => { onPick(v); refresh(); });
         ocrPanel.appendChild(chip);
       });
-    } else if (res.name) {
-      ocrPanel.textContent = 'اتقرا الاسم وحطيناه في الخانة ' + (rowIndex + 1) + ' ✓';
+    };
+
+    if (res.name || res.price) {
+      addLine('الخانة ' + (rowIndex + 1) + ': ' +
+              (res.name ? 'الاسم ✓' : 'الاسم لأ') +
+              (res.price ? (priceFilled ? ' · السعر ' + res.price + ' ✓' : ' · السعر مقروء تحت') : ''));
     } else {
-      ocrPanel.textContent = 'مش قادر أقرا اسم من الصورة دي، جرّب صورة أوضح أو اكتبه يدوي.';
+      addLine('مش قادر أقرا اسم ولا سعر من الصورة دي، جرّب صورة أوضح أو اكتبهم يدوي.');
+    }
+    if (res.candidates.length > 1) {
+      addChips('لو الاسم مش مظبوط، دوس على السطر الصح:', res.candidates,
+               v => { entry.name.value = v; });
+    }
+    if (res.price && !priceFilled) {
+      const current = entry.price.value.trim();
+      addChips(current ? 'فيه سعر في الخانة (' + current + ') — السعر المقروء، دوس عشان تحطه:'
+                       : 'السعر المقروء، دوس عشان تحطه:',
+               res.prices.length ? res.prices : [res.price],
+               v => { entry.price.value = v; });
     }
   } catch (e) {
     ocrDropWorker();
