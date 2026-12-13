@@ -439,7 +439,7 @@ const OCR_DIR = new URL('ocr/v1/', window.location.href).href;
 const OCR_TIMEOUT_MS = 60000;
 // Tesseract's cost grows with pixels: a 12 MP phone photo takes many seconds on a phone
 // while the same photo at ~1100 px reads in a fraction of a second and just as well.
-const OCR_MAX_SIDE = 1100;
+const OCR_MAX_SIDE = 1600;
 const STAGE_AR = {
   'loading tesseract core': 'تحميل محرك القراءة',
   'initializing tesseract': 'تجهيز المحرك',
