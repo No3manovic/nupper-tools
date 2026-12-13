@@ -500,7 +500,7 @@ function copyLink(url) {
 }
 function shareLink(name, url) {
   if (navigator.share) {
-    navigator.share({ title: 'استبيان رأي الفريق في الليدرز', text: name, url: url }).catch(function (e) {
+    navigator.share({ url: url }).catch(function (e) {
       if (e && e.name === 'AbortError') return;
       copyLink(url);
     });
