@@ -412,14 +412,6 @@ function buildRows() {
   refresh();
 }
 
-// an empty price field, or one still showing 0 / 0.00, counts as empty
-function priceIsEmpty(value) {
-  const raw = String(value == null ? '' : value).replace(/[,\s]/g, '').trim();
-  if (!raw) return true;
-  const n = Number(raw);
-  return isFinite(n) && n === 0;
-}
-
 function refresh() {
   const tags = sheetEl.children;
   let hasArabic = false;
@@ -590,9 +582,9 @@ async function ocrRun(file, rowIndex) {
     })(), OCR_TIMEOUT_MS);
     const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
     const res = extractNamePrice(data);
+    // tapping the row's OCR button means: what was read replaces that row, no questions asked
     if (res.name) entry.name.value = res.name;
-    let priceFilled = false;
-    if (res.price && priceIsEmpty(entry.price.value)) { entry.price.value = res.price; priceFilled = true; }
+    if (res.price) entry.price.value = res.price;
     refresh();
 
     ocrPanel.innerHTML = '';
@@ -618,7 +610,7 @@ async function ocrRun(file, rowIndex) {
     if (res.name || res.price) {
       addLine('الخانة ' + (rowIndex + 1) + ': ' +
               (res.name ? 'الاسم ✓' : 'الاسم لأ') +
-              (res.price ? (priceFilled ? ' · السعر ' + res.price + ' ✓' : ' · السعر مقروء تحت') : '') +
+              (res.price ? ' · السعر ' + res.price + ' ✓' : ' · السعر لأ') +
               ' · ' + elapsed + ' ث');
     } else {
       addLine('مش قادر أقرا اسم ولا سعر من الصورة دي، جرّب صورة أوضح أو اكتبهم يدوي.');
@@ -628,15 +620,13 @@ async function ocrRun(file, rowIndex) {
       addChips('لو الاسم مش مظبوط، دوس على السطر الصح:', nameChips.slice(0, 4),
                v => { entry.name.value = v; });
     }
-    const priceOptions = res.prices.length ? res.prices : (res.price ? [res.price] : []);
-    if (priceOptions.length) {
-      const current = priceIsEmpty(entry.price.value) ? '' : entry.price.value.trim();
-      let label = '';
-      if (priceFilled) label = '';
-      else if (res.price) label = current ? 'فيه سعر في الخانة (' + current + ') — السعر المقروء، دوس عشان تحطه:'
-                                          : 'السعر المقروء، دوس عشان تحطه:';
-      else label = 'مفيش سعر واضح في الصورة — دوس على الرقم الصح:';
-      if (label) addChips(label, priceOptions, v => { entry.price.value = v; });
+    // only when nothing could be read as a price: offer the numbers that were found
+    if (!res.price) {
+      const priceOptions = res.prices.length ? res.prices : [];
+      if (priceOptions.length) {
+        addChips('مفيش سعر واضح في الصورة — دوس على الرقم الصح:', priceOptions,
+                 v => { entry.price.value = v; });
+      }
     }
   } catch (e) {
     ocrDropWorker();
