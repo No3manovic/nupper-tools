@@ -93,7 +93,8 @@
     .tag .header { position: absolute; top: 0; left: 0; right: 0; height: 32.9%;
                    background: #e60000; border-radius: 9% 9% 0 0 / 55% 55% 0 0;
                    display: flex; align-items: center; justify-content: center; }
-    .tag .name { color: #fff; font-weight: bold; font-size: 5.7cqw; line-height: 1.1;
+    .tag .name { color: #fff; font-weight: bold; font-size: 5.7cqw; line-height: 1.15;
+                 font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
                  text-align: center; padding: 0 3%; direction: ltr; }
     .tag .tab { position: absolute; top: 32.9%; left: 31.35%; width: 37.3%; height: 5.3%;
                 background: #e60000; border-radius: 0 0 7% 7% / 0 0 100% 100%; }
@@ -191,6 +192,55 @@
 const TAG = { W: 9, H: 4.5, R: 0.81, headerH: 1.48, tabW: 3.36, tabBottom: 1.72,
               connW: 0.135, ovalW: 5.4, ovalH: 2.39, ovalY: 1.88, red: [230, 0, 0] };
 
+// the name gets two lines at the normal size before it gets smaller: a long
+// product name should wrap, not turn into 8pt print
+const NAME_MAX_W = 8.4;      // cm of usable width inside the tag header
+const NAME_SIZE = 14.5;      // pt, the size a short name is printed at
+const NAME_MIN = 7.5;        // pt floor
+const NAME_LEAD = 1.15;      // line spacing multiplier
+const TAG_PT_W = 9 * 72 / 2.54;   // tag width in pt, for the cqw preview sizes
+
+let measureDoc = null;
+function nameWidth(text, size) {
+  if (!measureDoc) measureDoc = new window.jspdf.jsPDF({ unit: 'cm', format: 'a4', orientation: 'landscape' });
+  measureDoc.setFont('helvetica', 'bold');
+  measureDoc.setFontSize(size);
+  return measureDoc.getTextWidth(text);
+}
+
+const nameFitCache = new Map();
+function fitName(name) {
+  name = String(name || '').trim();
+  if (!name) return { lines: [], size: NAME_SIZE };
+  if (nameFitCache.has(name)) return nameFitCache.get(name);
+  let result = null;
+  const words = name.split(/\s+/);
+  for (let size = NAME_SIZE; size >= NAME_MIN - 0.01 && !result; size -= 0.5) {
+    if (nameWidth(name, size) <= NAME_MAX_W) { result = { lines: [name], size: size }; break; }
+    if (words.length < 2) continue;
+    let best = null, bestMax = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+      const w = Math.max(nameWidth(a, size), nameWidth(b, size));
+      if (w < bestMax) { bestMax = w; best = [a, b]; }
+    }
+    if (best && bestMax <= NAME_MAX_W) result = { lines: best, size: size };
+  }
+  if (!result) {
+    // does not fit in two lines even at the floor: two lines at the floor size
+    let best = null, bestMax = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+      const w = Math.max(nameWidth(a, NAME_MIN), nameWidth(b, NAME_MIN));
+      if (w < bestMax) { bestMax = w; best = [a, b]; }
+    }
+    result = { lines: best || [name], size: NAME_MIN };
+  }
+  if (nameFitCache.size > 500) nameFitCache.clear();
+  nameFitCache.set(name, result);
+  return result;
+}
+
 function drawTag(doc, x, y, name, price) {
   const t = TAG;
   doc.setLineWidth(0.05);
@@ -210,10 +260,18 @@ function drawTag(doc, x, y, name, price) {
   doc.ellipse(ocx, ocy, t.ovalW / 2, t.ovalH / 2, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  let size = 14.5;
-  doc.setFontSize(size);
-  while (name && doc.getTextWidth(name) > 8.4 && size > 8) { size -= 0.5; doc.setFontSize(size); }
-  if (name) doc.text(name, ocx, y + t.headerH / 2, { align: 'center', baseline: 'middle' });
+  const fit = fitName(name);
+  if (fit.lines.length) {
+    doc.setFontSize(fit.size);
+    const lead = fit.size * NAME_LEAD * 2.54 / 72;   // cm per line
+    const cy = y + t.headerH / 2;
+    if (fit.lines.length === 1) {
+      doc.text(fit.lines[0], ocx, cy, { align: 'center', baseline: 'middle' });
+    } else {
+      doc.text(fit.lines[0], ocx, cy - lead / 2, { align: 'center', baseline: 'middle' });
+      doc.text(fit.lines[1], ocx, cy + lead / 2, { align: 'center', baseline: 'middle' });
+    }
+  }
   doc.setFontSize(20);
   const pitch = 20 * 1.3 * 2.54 / 72;
   if (price) {
@@ -462,7 +520,12 @@ function renderPreview(items) {
       tag.className = 'tag';
       const nm = document.createElement('div');
       nm.className = 'name';
-      nm.textContent = it.name;
+      const fit = fitName(it.name);
+      nm.style.fontSize = (fit.size / TAG_PT_W * 100).toFixed(2) + 'cqw';
+      fit.lines.forEach((ln, k) => {
+        if (k) nm.appendChild(document.createElement('br'));
+        nm.appendChild(document.createTextNode(ln));
+      });
       const price = document.createElement('div');
       price.className = 'price';
       if (it.price) { price.textContent = it.price; price.appendChild(document.createElement('br')); price.appendChild(document.createTextNode('EGP')); }
