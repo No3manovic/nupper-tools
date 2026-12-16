@@ -66,7 +66,6 @@
   <div id="defaultHead">
     <div class="brand">NU TOOLS</div>
     <h1 id="svTitle">استبيان رأي الفريق في الليدرز</h1>
-    <p class="sub" id="svSub">فرع أبو قرقاص &bull; ديسمبر 2026</p>
   </div>
 
   <div id="confNotice" style="border:1px solid rgba(247,195,79,0.35);background:rgba(247,195,79,0.07);border-radius:14px;padding:14px 16px;margin-bottom:16px;line-height:1.9;font-size:13px;color:#f0f0f5">
@@ -155,7 +154,6 @@ const DEFAULT_TEXTS = {
   err_bad_token: 'اللينك ده مش صحيح. افتح اللينك اللي اتبعتلك أو كلّم مدير الفرع.',
   err_already: 'انت بعتت إجابتك خلاص باللينك ده.',
   title: 'استبيان رأي الفريق في الليدرز',
-  subtitle: 'فرع أبو قرقاص • ديسمبر 2026',
   who_label: 'بتقيّم بصفتك:',
   exit_label: 'خروج',
   submit_label: 'إرسال الإجابات',
@@ -181,7 +179,6 @@ function applyTexts(raw) {
   set('cnTitle', t.notice_title);
   set('cnBody', t.notice_body);
   set('svTitle', t.title);
-  set('svSub', t.subtitle);
   set('svWhoLabel', t.who_label);
   set('btnExit', t.exit_label);
   set('btnSubmit', t.submit_label);
@@ -431,8 +428,6 @@ let BRANCH_LEADERS = [];
 async function applyBranch(branch) {
   USER_BRANCH = (branch || '').trim();
   const bl = document.getElementById('branchLine');
-  const sub = document.getElementById('svSub');
-  if (sub) sub.style.display = PREVIEW ? 'none' : '';
   if (bl) {
     if (!USER_BRANCH) { bl.classList.add('hidden'); }
     else { bl.textContent = 'الفرع: ' + USER_BRANCH; bl.classList.remove('hidden'); }
