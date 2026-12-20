@@ -234,9 +234,15 @@ function leaderScores() {
       });
     });
   });
+  LEADS.forEach(function (l) {
+    if (!l || !l.leader_name) return;
+    if (!m[l.leader_name]) m[l.leader_name] = { yes: 0, no: 0 };
+  });
   var out = Object.keys(m).map(function (k) {
     var tot = m[k].yes + m[k].no;
-    return { name: k, yes: m[k].yes, no: m[k].no, total: tot, pct: tot ? Math.round(m[k].yes / tot * 100) : null };
+    var br = '';
+    LEADS.forEach(function (l) { if (l && l.leader_name === k && l.branch) br = l.branch; });
+    return { name: k, branch: br, yes: m[k].yes, no: m[k].no, total: tot, pct: tot ? Math.round(m[k].yes / tot * 100) : null };
   });
   out.sort(function (a, b) {
     var pa = (a.pct == null ? -1 : a.pct), pb = (b.pct == null ? -1 : b.pct);
@@ -254,7 +260,7 @@ function viewScores() {
   rows.forEach(function (r) {
     html += '<div class="score"><div class="nm">' + esc(r.name) + '</div>'
       + '<div class="pc">' + (r.pct == null ? '—' : r.pct + '%') + '</div>'
-      + '<div class="ct">' + (r.total ? ('نعم ' + r.yes + ' • لا ' + r.no) : 'لسه مفيش إجابات') + '</div></div>';
+      + '<div class="ct">' + (r.branch ? esc(r.branch) + ' • ' : '') + (r.total ? ('نعم ' + r.yes + ' • لا ' + r.no) : 'لسه مفيش إجابات') + '</div></div>';
   });
   return html + '</div>';
 }
