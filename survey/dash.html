@@ -85,6 +85,7 @@ var LINK_BASE = 'https://nu-tools.no3man.xyz/survey/?t=';
 var ME = { email: '', can: false };
 var SURVEYS = [], SURVEY = null, TAB = 'answers';
 var QS = [], LEADS = [], USERS = [], RESP = [], BRANCHES = [], TEXTS = {}, BLOCKS = [], BLK_PAGE = 'login';
+var PUBLIC_LINK = '';
 var MGR = [], BULK = [];
 var EDIT_Q = null, EDIT_L = null, EDIT_U = null;
 var ANS_BRANCH = null, ANS_USER = null;
@@ -170,6 +171,8 @@ async function refreshSurvey() {
   MGR = (ml.data && ml.data.links) || [];
   var st = await q(function () { return sb.from('survey_settings').select('texts,is_open').eq('survey_id', SURVEY.id).maybeSingle(); });
   TEXTS = (st.data && st.data.texts) || {};
+  var pal = await q(function () { return sb.rpc('survey_answer_link', { p_survey_id: SURVEY.id, p_rotate: false }); });
+  PUBLIC_LINK = (pal.data && pal.data.token) || '';
   renderSurvey();
 }
 
@@ -311,6 +314,7 @@ function viewLeaders() {
 }
 
 var MGR_BASE = 'https://nu-tools.no3man.xyz/survey/manager.html?t=';
+var PUB_BASE = 'https://nu-tools.no3man.xyz/survey/public.html?t=';
 var SHARE_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.5" x2="15.4" y2="6.5"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/></svg>';
 
 function viewLinks() {
@@ -483,6 +487,17 @@ function viewSettings() {
     + '<button class="primary" data-act="toggle">' + (SURVEY.is_open ? 'اقفل الاستبيان' : 'افتح الاستبيان') + '</button>'
     + '<div class="muted" style="margin-top:12px">اللينكات: ' + LINK_BASE + '…<br>الإجابات بتوصل للأدمن بس، والليدرز بيوصلهم ملخص من غير أسماء.</div>'
     + '<div class="msg" id="msg"></div></div>'
+    + '<div class="card"><h2>لينك الإجابات (من غير تسجيل دخول)</h2>'
+    + '<div class="muted" style="line-height:1.9">أي حد معاه اللينك ده يفتح الإجابات ويقراها من غير حساب: الفروع، وكل واحد باسمه وإجاباته. للقراءة بس، مفيش تعديل ومفيش IP. أول ما تغيّر اللينك القديم بيقف على طول.</div>'
+    + (PUBLIC_LINK
+      ? '<div class="linkbox"><input readonly value="' + esc(PUB_BASE + PUBLIC_LINK) + '"></div>'
+        + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'
+        + '<button class="small" data-act="copyans" data-link="' + esc(PUB_BASE + PUBLIC_LINK) + '">نسخ اللينك</button>'
+        + '<a class="small" href="' + esc(PUB_BASE + PUBLIC_LINK) + '" target="_blank" style="text-decoration:none;display:inline-block;padding:6px 10px;border:1px solid var(--border);border-radius:10px">افتح</a>'
+        + '<button class="small" data-act="rotateans">تغيير اللينك</button>'
+        + '<button class="small danger" data-act="revokeans">إلغاء اللينك</button></div>'
+      : '<div class="empty">مفيش لينك لسه.</div><div style="margin-top:8px"><button class="primary" data-act="rotateans">اعمل لينك</button></div>')
+    + '<div class="msg" id="msg3"></div></div>'
     + '<div class="card"><h2>لينك المعاينة</h2>'
     + '<div class="muted">يفتح الاستبيان زي ما اليوزر بيشوفه، من غير يوزر ومن غير فرع ثابت، وتقدر تبعت منه كذا مرة. الإجابات دي بتتسجل كتجربة ومش بتتحسب.</div>'
     + '<div class="linkbox"><input readonly value="' + esc(pl) + '"></div>'
@@ -556,6 +571,32 @@ document.addEventListener('click', async function (ev) {
     }
     if (act === 'copypreview') {
       try { await navigator.clipboard.writeText(el.getAttribute('data-link')); } catch (e) {}
+      return;
+    }
+    if (act === 'copyans') {
+      try { await navigator.clipboard.writeText(el.getAttribute('data-link')); } catch (e) {}
+      var m3 = document.getElementById('msg3');
+      if (m3) m3.textContent = 'اتنسخ اللينك.';
+      return;
+    }
+    if (act === 'rotateans') {
+      if (PUBLIC_LINK && !confirm('تغيّر اللينك؟ اللينك القديم هيتقفل على طول.')) return;
+      var rr2 = await sb.rpc('survey_answer_link', { p_survey_id: SURVEY.id, p_rotate: true });
+      if (rr2.error || !rr2.data || !rr2.data.token) { msg('مقدرتش أعمل لينك: ' + (rr2.error ? rr2.error.message : 'خطأ')); diagShow(true); return; }
+      PUBLIC_LINK = rr2.data.token;
+      renderSurvey();
+      var m4 = document.getElementById('msg3');
+      if (m4) m4.textContent = 'اللينك الجديد جاهز — القديم بقى مش شغال.';
+      return;
+    }
+    if (act === 'revokeans') {
+      if (!confirm('تلغي لينك الإجابات؟ اللي معاه اللينك مش هيقدر يفتح تاني.')) return;
+      var rv = await sb.rpc('survey_answer_link_revoke', { p_survey_id: SURVEY.id });
+      if (rv.error) { msg('مقدرتش ألغي: ' + rv.error.message); diagShow(true); return; }
+      PUBLIC_LINK = '';
+      renderSurvey();
+      var m5 = document.getElementById('msg3');
+      if (m5) m5.textContent = 'اللينك اتلغى.';
       return;
     }
     if (act === 'cleartests') {
