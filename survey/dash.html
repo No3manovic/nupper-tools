@@ -385,13 +385,15 @@ function viewLinks() {
   var html = '<div class="card"><h2>لينك مدير كل فرع</h2>'
     + '<div class="muted" style="line-height:1.9;margin-bottom:10px">ابعت لينك الفرع لمدير الفرع. بيفتح من غير حساب، وبيشوف فيه أسماء موظفين فرعه ولينك كل واحد فيهم بس — مفيش إجابات ولا أرقام.</div>';
   if (!MGR.length) html += '<div class="empty">مفيش فروع.</div>';
+  else html += '<div style="margin:10px 0 12px"><button class="small danger" data-act="rotmgr">تجديد كل لينكات المدراء</button></div>';
   MGR.forEach(function (m) {
     var ml = MGR_BASE + m.token;
     html += '<div class="item"><div class="head"><div><b>' + esc(m.branch) + '</b>'
       + '<div class="muted">لينك مدير الفرع</div></div>'
-      + '<div style="display:flex;gap:6px">'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap">'
       + '<button class="small" data-act="share" data-name="' + esc(m.branch) + '" data-link="' + esc(ml) + '">' + SHARE_SVG + '</button>'
-      + '<button class="small" data-act="copy" data-link="' + esc(ml) + '">نسخ</button></div></div>'
+      + '<button class="small" data-act="copy" data-link="' + esc(ml) + '">نسخ</button>'
+      + '<button class="small danger" data-act="rotmgr" data-branch="' + esc(m.branch) + '">تجديد</button></div></div>'
       + '<div class="linkbox"><input readonly value="' + esc(ml) + '"></div></div>';
   });
   html += '</div>';
@@ -666,6 +668,21 @@ document.addEventListener('click', async function (ev) {
       var cd = await sb.from('leader_survey_responses').delete().eq('survey_id', SURVEY.id).eq('is_test', true);
       var m2 = document.getElementById('msg2');
       if (m2) m2.textContent = cd.error ? ('مقدرتش أمسح: ' + cd.error.message) : 'اتمسحت إجابات المعاينة.';
+      return;
+    }
+    if (act === 'rotmgr') {
+      var rbr = el.getAttribute('data-branch') || '';
+      if (!confirm(rbr ? ('تجدد لينك مدير ' + rbr + '؟ اللينك القديم هيقف على طول ومش هيفتح تاني.')
+                       : 'تجدد كل لينكات المدراء؟ كل اللينكات القديمة هتقف على طول.')) return;
+      var rr4 = await sb.rpc('survey_manager_link_rotate', { p_survey_id: SURVEY.id, p_branch: rbr || null });
+      if (rr4.error || !rr4.data || rr4.data.ok !== true) {
+        msg('مقدرتش أجدد: ' + (rr4.error ? rr4.error.message : 'خطأ'));
+        diagShow(true);
+        return;
+      }
+      await refreshSurvey();
+      var m9 = document.getElementById('msg');
+      if (m9) m9.textContent = 'اتجدد ' + (rr4.data.rotated || 0) + ' لينك. اللينك القديم بقى مش شغال.';
       return;
     }
     if (act === 'ansbranch') { ANS_BRANCH = el.getAttribute('data-branch'); ANS_USER = null; renderSurvey(); return; }
