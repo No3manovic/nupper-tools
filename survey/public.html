@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#080810" />
+<meta name="robots" content="noindex,nofollow,noarchive" />
+<title>إجابات الاستبيان | NU Tools</title>
+<link rel="icon" type="image/x-icon" href="../favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg:#080810; --surface:#0f0f1a; --surface2:#14141f; --border:rgba(255,255,255,0.08); --text:#f0f0f5; --muted:#7a7a99; --accent:#f7c34f; --green:#3dd68c; --red:#ff6b6b; }
+  body { background:var(--bg); color:var(--text); font-family:'Cairo', system-ui, sans-serif; font-size:15px; line-height:1.7; padding:0 0 40px; }
+  header { padding:20px 16px 10px; }
+  header .brand { font-size:11px; letter-spacing:3px; color:var(--accent); font-weight:800; }
+  header h1 { font-size:22px; font-weight:800; margin-top:4px; }
+  header .sub { font-size:12px; color:var(--muted); margin-top:4px; }
+  #app { padding:0 12px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px; margin-bottom:12px; }
+  .card h2 { font-size:14px; font-weight:800; color:var(--accent); margin-bottom:10px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 12px 12px; }
+  .stat { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:10px; text-align:center; }
+  .stat b { display:block; font-size:19px; font-weight:800; }
+  .stat span { font-size:11px; color:var(--muted); }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 12px; border:1px solid var(--border); border-radius:14px; background:var(--surface2); margin-bottom:8px; }
+  .row.click { cursor:pointer; }
+  .row.click:active { background:rgba(247,195,79,0.1); }
+  .row .t { font-weight:700; font-size:14px; }
+  .row .m { font-size:11px; color:var(--muted); }
+  .muted { color:var(--muted); font-size:12px; }
+  .empty { text-align:center; color:var(--muted); font-size:13px; padding:24px 10px; }
+  button { font-family:inherit; font-size:13px; font-weight:700; border-radius:12px; padding:8px 12px; cursor:pointer; background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+  details { border:1px solid var(--border); border-radius:14px; background:var(--surface2); padding:10px 12px; }
+  details summary { cursor:pointer; font-weight:700; font-size:13px; color:var(--accent); }
+  .tally { margin-top:10px; padding-top:8px; border-top:1px solid var(--border); }
+  .tally .q { font-size:12.5px; font-weight:700; margin:10px 0 4px; }
+  .tally .l { font-size:12px; color:var(--muted); display:flex; justify-content:space-between; gap:8px; padding:2px 0; }
+  .tally .l b { color:var(--text); font-weight:600; }
+  .ans { margin-top:12px; }
+  .ans .qq { font-size:12.5px; font-weight:700; }
+  .ans .vv { font-size:12.5px; color:var(--muted); line-height:2; margin-top:2px; }
+  .vv .yes { color:var(--green); }
+  .vv .no { color:var(--red); }
+  .foot { text-align:center; font-size:11px; color:var(--muted); margin-top:16px; line-height:1.9; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">NU TOOLS</div>
+  <h1>إجابات الاستبيان</h1>
+  <div class="sub" id="sub">جارٍ التحميل…</div>
+</header>
+<div id="app"><div class="card"><div class="empty">جارٍ التحميل…</div></div></div>
+
+<script>
+'use strict';
+var SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
+var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+var TOKEN = new URLSearchParams(location.search).get('t') || '';
+
+var DATA = null, QS = [], RESP = [];
+var BRANCH = null, WHO = null;
+
+var app = document.getElementById('app');
+var sub = document.getElementById('sub');
+
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+  });
+}
+function dt(s) {
+  if (!s) return '';
+  try { return new Date(s).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); }
+  catch (e) { return String(s); }
+}
+function yesno(x) {
+  var t = String(x);
+  if (/^(yes|نعم|true)$/i.test(t)) return 'نعم';
+  if (/^(no|لا|false)$/i.test(t)) return 'لا';
+  return t;
+}
+function branchQ() { return QS.filter(function (q) { return q.is_branch; })[0] || null; }
+function branchOf(r) { var q = branchQ(); return (q && r.answers && r.answers[q.id]) || ''; }
+
+function fmt(v) {
+  if (v == null || v === '') return '';
+  if (typeof v !== 'object') return esc(yesno(v));
+  return Object.keys(v).map(function (k) {
+    var x = v[k];
+    if (x == null || x === '') return '';
+    if (typeof x === 'object') {
+      var inner = Object.keys(x).map(function (kk) { return yesno(x[kk]); }).join(' · ');
+      return esc(k) + ': ' + esc(inner);
+    }
+    var val = yesno(x);
+    var cls = val === 'نعم' ? 'yes' : (val === 'لا' ? 'no' : '');
+    return '<span class="' + cls + '">' + esc(k) + ': ' + esc(val) + '</span>';
+  }).filter(Boolean).join(' • ');
+}
+
+function tally() {
+  var out = [];
+  QS.forEach(function (q) {
+    if (q.is_branch) return;
+    var counts = {}, order = [];
+    RESP.forEach(function (r) {
+      var v = r.answers ? r.answers[q.id] : null;
+      if (!v || typeof v !== 'object') return;
+      Object.keys(v).forEach(function (k) {
+        var val = v[k];
+        if (val && typeof val === 'object') val = Object.keys(val).map(function (x) { return val[x]; }).join('/');
+        if (val == null || val === '') return;
+        val = yesno(val);
+        if (!counts[k]) { counts[k] = {}; order.push(k); }
+        counts[k][val] = (counts[k][val] || 0) + 1;
+      });
+    });
+    if (order.length) out.push({ q: q, order: order, counts: counts });
+  });
+  return out;
+}
+
+function viewSummary() {
+  var rows = tally();
+  if (!rows.length) return '';
+  var html = '<div class="card"><h2>ملخص سريع</h2><details><summary>أرقام كل ليدر (اضغط تفتح)</summary>';
+  rows.forEach(function (r) {
+    html += '<div class="tally"><div class="q">' + esc(r.q.question_text) + '</div>';
+    r.order.forEach(function (nm) {
+      html += '<div class="l"><b>' + esc(nm) + '</b><span>' + Object.keys(r.counts[nm]).map(function (v) {
+        return esc(v) + ': ' + r.counts[nm][v];
+      }).join(' • ') + '</span></div>';
+    });
+    html += '</div>';
+  });
+  return html + '</details></div>';
+}
+
+function viewAll() {
+  var groups = {};
+  RESP.forEach(function (r) { var b = branchOf(r) || ''; groups[b] = (groups[b] || 0) + 1; });
+  var keys = Object.keys(groups).sort();
+  var html = '<div class="card"><h2>الفروع (' + keys.length + ')</h2>';
+  if (!keys.length) html += '<div class="empty">لسه مفيش إجابات وصلت.</div>';
+  keys.forEach(function (b) {
+    html += '<div class="row click" data-act="branch" data-b="' + esc(b) + '"><div><div class="t">' + esc(b || 'بدون فرع') + '</div>'
+      + '<div class="m">' + groups[b] + ' إجابة</div></div><span class="muted">›</span></div>';
+  });
+  return html + '</div>';
+}
+
+function viewBranch() {
+  var people = RESP.filter(function (r) { return (branchOf(r) || '') === BRANCH; });
+  var html = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">'
+    + '<h2 style="margin:0">' + esc(BRANCH || 'بدون فرع') + '</h2>'
+    + '<button data-act="back">كل الفروع</button></div>';
+  if (!people.length) html += '<div class="empty">مفيش إجابات في الفرع ده.</div>';
+  people.forEach(function (r, i) {
+    html += '<div class="row click" data-act="who" data-i="' + i + '"><div><div class="t">' + esc(r.username || '—') + '</div>'
+      + '<div class="m">' + dt(r.created_at) + '</div></div><span class="muted">›</span></div>';
+  });
+  return html + '</div>';
+}
+
+function viewPerson() {
+  var people = RESP.filter(function (r) { return (branchOf(r) || '') === BRANCH; });
+  var row = people[WHO];
+  if (!row) { WHO = null; return viewBranch(); }
+  var html = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
+    + '<h2 style="margin:0">' + esc(row.username || '—') + '</h2>'
+    + '<button data-act="back2">رجوع</button></div>'
+    + '<div class="muted">' + esc(branchOf(row) || 'بدون فرع') + ' • ' + dt(row.created_at) + '</div>';
+  var any = false;
+  QS.forEach(function (q) {
+    if (q.is_branch) return;
+    var v = row.answers ? row.answers[q.id] : null;
+    if (v == null || v === '') return;
+    any = true;
+    html += '<div class="ans"><div class="qq">' + esc(q.question_text) + '</div><div class="vv">' + fmt(v) + '</div></div>';
+  });
+  if (!any) html += '<div class="empty">الإجابة فاضية.</div>';
+  return html + '</div>';
+}
+
+function statsHtml() {
+  var bc = {};
+  RESP.forEach(function (x) { bc[branchOf(x) || ''] = 1; });
+  return '<div class="stats">'
+    + '<div class="stat"><b>' + RESP.length + '</b><span>إجابة</span></div>'
+    + '<div class="stat"><b>' + Object.keys(bc).length + '</b><span>فرع</span></div>'
+    + '<div class="stat"><b>' + QS.filter(function (q) { return !q.is_branch; }).length + '</b><span>سؤال</span></div>'
+    + '</div>';
+}
+
+function footHtml() {
+  var last = RESP.length ? dt(RESP[RESP.length - 1].created_at) : '';
+  return '<div class="foot">العرض للقراءة بس.' + (last ? ' آخر إجابة: ' + esc(last) : '') + '</div>';
+}
+
+function render() {
+  if (!DATA) return;
+  var body;
+  if (BRANCH === null) body = viewSummary() + viewAll();
+  else if (WHO === null) body = viewBranch();
+  else body = viewPerson();
+  app.innerHTML = statsHtml() + body + footHtml();
+}
+
+document.addEventListener('click', function (ev) {
+  var el = ev.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.getAttribute('data-act');
+  if (act === 'branch') { BRANCH = el.getAttribute('data-b'); WHO = null; render(); window.scrollTo(0, 0); return; }
+  if (act === 'who') { WHO = Number(el.getAttribute('data-i')); render(); window.scrollTo(0, 0); return; }
+  if (act === 'back') { BRANCH = null; WHO = null; render(); window.scrollTo(0, 0); return; }
+  if (act === 'back2') { WHO = null; render(); window.scrollTo(0, 0); return; }
+});
+
+function bad(msg) {
+  sub.textContent = 'اللينك مش شغال';
+  app.innerHTML = '<div class="card"><h2>اللينك مش صالح</h2><div class="muted">' + esc(msg) + '</div>'
+    + '<div class="foot">لو اللينك قديم، اطلب لينك جديد من مسؤول الاستبيان.</div></div>';
+}
+
+(async function () {
+  if (!TOKEN) { bad('اللينك ناقص — لازم يبقى فيه الكود اللي بعد ?t='); return; }
+  var r = await sb.rpc('survey_public_answers', { p_token: TOKEN });
+  if (r.error) { bad('حصل خطأ في التحميل: ' + r.error.message); return; }
+  if (!r.data || r.data.ok !== true) { bad('الكود مش موجود أو اتلغى.'); return; }
+  DATA = r.data;
+  QS = DATA.questions || [];
+  RESP = DATA.responses || [];
+  sub.textContent = (DATA.survey && DATA.survey.title) || 'الاستبيان';
+  render();
+})();
+</script>
+</body>
+</html>
