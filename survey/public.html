@@ -59,7 +59,16 @@
 var SUPABASE_URL = 'https://sipudzdeouzqjigyoazg.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_q14Rq9AoXfNFRsNueJS6Ug_vpyIKTD7';
 var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-var TOKEN = new URLSearchParams(location.search).get('t') || '';
+function readToken() {
+  var q = new URLSearchParams(location.search);
+  var t = q.get('t') || q.get('token') || q.get('code') || '';
+  if (!t && location.hash.length > 1) {
+    var h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    t = h.get('t') || h.get('token') || h.get('code') || '';
+  }
+  return String(t || '').trim();
+}
+var TOKEN = readToken();
 
 var DATA = null, QS = [], RESP = [];
 var BRANCH = null, WHO = null;
@@ -220,17 +229,30 @@ document.addEventListener('click', function (ev) {
   if (act === 'back2') { WHO = null; render(); window.scrollTo(0, 0); return; }
 });
 
-function bad(msg) {
+function bad(title, msg, hint) {
   sub.textContent = 'اللينك مش شغال';
-  app.innerHTML = '<div class="card"><h2>اللينك مش صالح</h2><div class="muted">' + esc(msg) + '</div>'
-    + '<div class="foot">لو اللينك قديم، اطلب لينك جديد من مسؤول الاستبيان.</div></div>';
+  app.innerHTML = '<div class="card"><h2>' + esc(title) + '</h2><div class="muted" style="line-height:2">' + esc(msg) + '</div>'
+    + (hint ? '<div class="foot" style="text-align:right;line-height:2">' + esc(hint) + '</div>' : '')
+    + '<div style="margin-top:14px"><button onclick="location.reload()">جرّب تاني</button></div></div>';
 }
 
 (async function () {
-  if (!TOKEN) { bad('اللينك ناقص — لازم يبقى فيه الكود اللي بعد ?t='); return; }
+  if (!TOKEN) {
+    bad('اللينك ناقص', 'اللينك لازم يبقى فيه الكود اللي بعد ?t=، واتنسخ كامل في سطر واحد.',
+      'لو اللينك اتقطع وقت النسخ، اطلبه تاني من مسؤول الاستبيان.');
+    return;
+  }
   var r = await sb.rpc('survey_public_answers', { p_token: TOKEN });
-  if (r.error) { bad('حصل خطأ في التحميل: ' + r.error.message); return; }
-  if (!r.data || r.data.ok !== true) { bad('الكود مش موجود أو اتلغى.'); return; }
+  if (r.error || !r.data) {
+    await new Promise(function (res) { setTimeout(res, 1200); });
+    r = await sb.rpc('survey_public_answers', { p_token: TOKEN });
+  }
+  if (r.error) { bad('مش عارف أحمّل الإجابات', 'حصل خطأ في الاتصال: ' + r.error.message, 'جرّب تاني بعد شوية.'); return; }
+  if (!r.data || r.data.ok !== true) {
+    bad('اللينك مش صالح', 'الكود مش موجود أو اتلغى.',
+      'لو اللينك قديم، اطلب اللينك الجديد من مسؤول الاستبيان — القديم بيقف أول ما يتغيّر.');
+    return;
+  }
   DATA = r.data;
   QS = DATA.questions || [];
   RESP = DATA.responses || [];
