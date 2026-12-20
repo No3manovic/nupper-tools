@@ -50,6 +50,10 @@
   .linkbox input { font-size:11px; direction:ltr; }
   .empty { text-align:center; color:var(--muted); font-size:13px; padding:26px 10px; }
   .msg { font-size:12px; margin-top:10px; color:var(--accent); min-height:16px; }
+  .score { display:grid; grid-template-columns:1fr auto; grid-template-areas:"nm pc" "ct pc"; gap:2px 10px; align-items:center; padding:10px 12px; border:1px solid var(--border); border-radius:14px; background:var(--surface2); margin-bottom:8px; }
+  .score .nm { grid-area:nm; font-weight:700; font-size:14px; }
+  .score .ct { grid-area:ct; font-size:11px; color:var(--muted); }
+  .score .pc { grid-area:pc; font-size:20px; font-weight:800; color:var(--accent); direction:ltr; }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   @media (max-width:380px) { .grid2 { grid-template-columns:1fr; } }
 </style>
@@ -205,6 +209,56 @@ function branchOf(r) {
   return (bq && r.answers && r.answers[bq.id]) || '';
 }
 
+function yn(x) {
+  var t = String(x == null ? '' : x);
+  if (/^(yes|نعم|true)$/i.test(t)) return 'نعم';
+  if (/^(no|لا|false)$/i.test(t)) return 'لا';
+  return t;
+}
+
+function leaderScores() {
+  var m = {};
+  QS.forEach(function (q) {
+    if (q.is_branch || q.qtype !== 'statement') return;
+    RESP.forEach(function (r) {
+      if (!r.is_current || r.is_test) return;
+      var v = r.answers ? r.answers[q.id] : null;
+      if (!v || typeof v !== 'object') return;
+      Object.keys(v).forEach(function (k) {
+        var val = v[k];
+        if (val && typeof val === 'object') val = Object.keys(val).map(function (x) { return val[x]; })[0];
+        var t = yn(val);
+        if (t !== 'نعم' && t !== 'لا') return;
+        if (!m[k]) m[k] = { yes: 0, no: 0 };
+        if (t === 'نعم') m[k].yes++; else m[k].no++;
+      });
+    });
+  });
+  var out = Object.keys(m).map(function (k) {
+    var tot = m[k].yes + m[k].no;
+    return { name: k, yes: m[k].yes, no: m[k].no, total: tot, pct: tot ? Math.round(m[k].yes / tot * 100) : null };
+  });
+  out.sort(function (a, b) {
+    var pa = (a.pct == null ? -1 : a.pct), pb = (b.pct == null ? -1 : b.pct);
+    if (pb !== pa) return pb - pa;
+    return a.name.localeCompare(b.name, 'ar');
+  });
+  return out;
+}
+
+function viewScores() {
+  var rows = leaderScores();
+  if (!rows.length) return '';
+  var html = '<div class="card"><h2>درجات الليدرز</h2>'
+    + '<div class="muted" style="margin-bottom:10px">النسبة = عدد «نعم» على إجمالي الإجابات نعم/لا عن الليدر.</div>';
+  rows.forEach(function (r) {
+    html += '<div class="score"><div class="nm">' + esc(r.name) + '</div>'
+      + '<div class="pc">' + (r.pct == null ? '—' : r.pct + '%') + '</div>'
+      + '<div class="ct">' + (r.total ? ('نعم ' + r.yes + ' • لا ' + r.no) : 'لسه مفيش إجابات') + '</div></div>';
+  });
+  return html + '</div>';
+}
+
 function viewAnswers() {
   var cur = RESP.filter(function (r) { return r.is_current; });
   if (ANS_USER) {
@@ -259,7 +313,7 @@ function viewAnswers() {
     groups[b] = (groups[b] || 0) + 1;
   });
   var keys = Object.keys(groups);
-  var html2 = '<div class="card"><h2>الإجابات (' + cur.length + ')</h2>';
+  var html2 = viewScores() + '<div class="card"><h2>الإجابات (' + cur.length + ')</h2>';
   if (!keys.length) html2 += '<div class="empty">لسه مفيش إجابات وصلت.</div>';
   keys.sort().forEach(function (b) {
     html2 += '<div class="row" data-act="ansbranch" data-branch="' + esc(b) + '" style="cursor:pointer"><div><b>' + esc(b || 'بدون فرع') + '</b>'
