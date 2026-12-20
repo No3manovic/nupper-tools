@@ -212,7 +212,9 @@ function viewAnswers() {
     if (!row) { ANS_USER = null; return viewAnswers(); }
     var html = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
       + '<h2 style="margin:0">' + esc(row.username || '—') + '</h2>'
-      + '<button class="small" data-act="ansback">رجوع</button></div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap">'
+      + '<button class="small danger" data-act="delans" data-id="' + esc(row.id) + '">حذف الإجابة</button>'
+      + '<button class="small" data-act="ansback">رجوع</button></div></div>'
       + '<div class="muted">' + esc(branchOf(row) || 'بدون فرع') + ' • ' + (row.created_at ? new Date(row.created_at).toLocaleString('ar-EG') : '') + (row.ip ? ' • IP ' + esc(row.ip) : '') + '</div>';
     QS.forEach(function (q) {
       if (q.is_branch) return;
@@ -609,6 +611,20 @@ document.addEventListener('click', async function (ev) {
     if (act === 'ansbranch') { ANS_BRANCH = el.getAttribute('data-branch'); ANS_USER = null; renderSurvey(); return; }
     if (act === 'ansuser') { ANS_USER = el.getAttribute('data-id'); renderSurvey(); return; }
     if (act === 'ansback') { ANS_USER = null; ANS_BRANCH = null; renderSurvey(); return; }
+    if (act === 'delans') {
+      var delId = el.getAttribute('data-id');
+      var drow = RESP.filter(function (r) { return r.id === delId; })[0];
+      var dnm = drow ? (drow.username || '—') : '—';
+      if (!confirm('تحذف إجابة ' + dnm + '؟\nالإجابة هتتشال خالص من السيرفر، ومش هتظهر في لينك الإجابات، ولينك الموظف ده هيرجع يشتغل من جديد لو حب يبعت تاني.')) return;
+      var dr = await sb.from('leader_survey_responses').delete().eq('id', delId).select('id');
+      if (dr.error) { msg('مقدرتش أحذف: ' + dr.error.message); diagShow(true); return; }
+      if (!dr.data || !dr.data.length) { msg('مقدرتش أحذف — مفيش صلاحية.'); diagShow(true); return; }
+      ANS_USER = null;
+      await refreshSurvey();
+      var m8 = document.getElementById('msg');
+      if (m8) m8.textContent = 'اتحذفت إجابة ' + dnm + '.';
+      return;
+    }
     if (act === 'editq') { EDIT_Q = el.getAttribute('data-id'); renderSurvey(); return; }
     if (act === 'cancelq') { EDIT_Q = null; renderSurvey(); return; }
     if (act === 'editl') { EDIT_L = el.getAttribute('data-id'); renderSurvey(); return; }
