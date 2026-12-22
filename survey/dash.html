@@ -167,7 +167,7 @@ async function refreshSurvey() {
   LEADS = ll.data || [];
   var uu = await q(function () { return sb.from('survey_users').select('id,username,token,started_at,branch').eq('survey_id', SURVEY.id).order('username', { ascending: true }); });
   USERS = uu.data || [];
-  var rr = await q(function () { return sb.from('leader_survey_responses').select('id,username,answers,created_at,ip,is_current').eq('survey_id', SURVEY.id).eq('is_test', false).order('created_at', { ascending: false }); });
+  var rr = await q(function () { return sb.from('leader_survey_responses').select('id,username,answers,created_at,ip,is_current,superseded_at').eq('survey_id', SURVEY.id).eq('is_test', false).order('created_at', { ascending: false }); });
   RESP = rr.data || [];
   var bb = await q(function () { return sb.from('survey_branches').select('name').order('sort_order', { ascending: true }); });
   BRANCHES = (bb.data || []).map(function (b) { return b.name; });
@@ -276,6 +276,11 @@ function viewAnswers() {
       + '<button class="small danger" data-act="delans" data-id="' + esc(row.id) + '">حذف الإجابة</button>'
       + '<button class="small" data-act="ansback">رجوع</button></div></div>'
       + '<div class="muted">' + esc(branchOf(row) || 'بدون فرع') + ' • ' + (row.created_at ? new Date(row.created_at).toLocaleString('ar-EG') : '') + (row.ip ? ' • IP ' + esc(row.ip) : '') + '</div>';
+    var prevAns = RESP.filter(function (r) { return !r.is_current && (r.username || '').toLowerCase() === (row.username || '').toLowerCase(); });
+    if (prevAns.length) {
+      var lastSup = prevAns.map(function (r) { return r.superseded_at; }).filter(Boolean).sort().pop();
+      html += '<div class="muted" style="margin-top:6px">🔁 اتستبدلت ' + prevAns.length + ' إجابة قديمة' + (lastSup ? ' • تاريخ الاستبدال: ' + new Date(lastSup).toLocaleString('ar-EG') : '') + '</div>';
+    }
     QS.forEach(function (q) {
       if (q.is_branch) return;
       var v = row.answers ? row.answers[q.id] : undefined;
