@@ -80,7 +80,7 @@
   .lnum .n { color:var(--red); }
   .lpct { font-size:13px; font-weight:800; color:var(--accent); text-align:left; direction:ltr; }
   .mtxwrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin:0 -4px; padding-bottom:2px; }
-  .mtx { border-collapse:separate; border-spacing:4px; width:auto; font-size:12px; }
+  .mtx { border-collapse:separate; border-spacing:4px; width:100%; font-size:12px; }
   .mtx th { background:var(--surface); color:var(--muted); font-size:11px; font-weight:800; padding:4px; text-align:center; min-width:46px; border:none; }
   .mtx th.mname { position:sticky; right:0; z-index:3; background:var(--surface); text-align:right; min-width:104px; }
   .mtx td { text-align:center; padding:6px 4px; border-radius:8px; background:var(--surface2); border:none; white-space:nowrap; }
@@ -117,7 +117,7 @@
 <script>
 'use strict';
 // ── build + diagnostics (hidden when everything is fine) ──────────────
-var BUILD = 'v1704';
+var BUILD = 'v1705';
 var diagLines = [];
 function diag(msg) {
   diagLines.push(String(msg));
