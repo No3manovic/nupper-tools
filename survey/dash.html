@@ -93,6 +93,11 @@
   .mtx .n { color:var(--red); font-weight:700; }
   .mtx .sep { color:var(--muted); padding:0 2px; }
   .qlist { margin:10px 0 0; padding:0 18px 0 0; font-size:11px; color:var(--muted); line-height:1.9; }
+  .flabel { font-size:11px; font-weight:800; color:var(--muted); margin:12px 0 6px; }
+  .flabel .muted { font-weight:400; }
+  .mtx th.mtot, .mtx td.tot { background:rgba(247,195,79,0.10); color:var(--accent); font-weight:800; }
+  .mtx tr.mfoot td { background:var(--surface); font-weight:700; }
+  .chip .lb { font-size:9px; color:var(--muted); font-weight:400; }
   @media (max-width:480px) {
     .lrow { grid-template-columns:1fr auto 42px; }
     .lbar { grid-column:1 / -1; grid-row:2; }
@@ -117,7 +122,7 @@
 <script>
 'use strict';
 // ── build + diagnostics (hidden when everything is fine) ──────────────
-var BUILD = 'v1706';
+var BUILD = 'v1707';
 var diagLines = [];
 function diag(msg) {
   diagLines.push(String(msg));
@@ -134,7 +139,7 @@ var sb = supabase.createClient('https://sipudzdeouzqjigyoazg.supabase.co', 'sb_p
 var LINK_BASE = 'https://nu-tools.no3man.xyz/survey/?t=';
 
 var ME = { email: '', can: false };
-var SURVEYS = [], SURVEY = null, TAB = 'answers';
+var SURVEYS = [], SURVEY = null, TAB = 'stats';
 var QS = [], LEADS = [], USERS = [], RESP = [], BRANCHES = [], TEXTS = {}, BLOCKS = [], BLK_PAGE = 'login';
 var PUBLIC_LINK = '';
 var MGR = [], BULK = [];
@@ -202,7 +207,7 @@ function renderList() {
 async function openSurvey(id) {
   SURVEY = SURVEYS.filter(function (s) { return s.id === id; })[0] || null;
   if (!SURVEY) return;
-  TAB = 'answers';
+  TAB = 'stats';
   await refreshSurvey();
 }
 
@@ -227,7 +232,7 @@ async function refreshSurvey() {
   renderSurvey();
 }
 
-var TABS = [['answers', 'الإجابات'], ['questions', 'الأسئلة'], ['leaders', 'الليدرز'], ['links', 'اللينكات'], ['users', 'المستخدمين'], ['texts', 'النصوص'], ['settings', 'الإعدادات']];
+var TABS = [['stats', 'الإحصائيات'], ['answers', 'الإجابات'], ['questions', 'الأسئلة'], ['leaders', 'الليدرز'], ['links', 'اللينكات'], ['users', 'المستخدمين'], ['texts', 'النصوص'], ['settings', 'الإعدادات']];
 
 function renderSurvey() {
   var html = '<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
@@ -241,6 +246,7 @@ function renderSurvey() {
   html += '</div><div id="tabBody"></div>';
   app.innerHTML = html;
   var body = document.getElementById('tabBody');
+  if (TAB === 'stats') body.innerHTML = viewStats();
   if (TAB === 'answers') body.innerHTML = viewAnswers();
   if (TAB === 'questions') body.innerHTML = viewQuestions();
   if (TAB === 'leaders') body.innerHTML = viewLeaders();
@@ -263,7 +269,7 @@ function yn(x) {
   return t;
 }
 
-// ── الإجابات: ملخص أرقام لكل سؤال وكل ليدر، وتفاصيل كل واحد جنبه ──────
+// ── helpers مشتركة بين الإجابات والإحصائيات ────────────────────────────
 function answerRows() {
   return RESP.filter(function (r) { return r.is_current && !r.is_test; });
 }
@@ -278,11 +284,6 @@ function userBranchOf(r) {
   }
   return branchOf(r) || '';
 }
-function scopeRows() {
-  var rows = answerRows();
-  if (ANS_BRANCH !== null) rows = rows.filter(function (r) { return userBranchOf(r) === ANS_BRANCH; });
-  return rows;
-}
 function leaderOrder(br, nm) {
   for (var i = 0; i < LEADS.length; i++) {
     if ((LEADS[i].branch || '') === br && LEADS[i].leader_name === nm) return LEADS[i].sort_order || 0;
@@ -290,6 +291,7 @@ function leaderOrder(br, nm) {
   return 999;
 }
 function leaderKey(b, n) { return b + '\u0001' + n; }
+function statKey(b, n) { return (b || '') + '|' + n; }
 function leaderRowsFromMap(m) {
   var out = Object.keys(m).map(function (k) { return m[k]; });
   out.sort(function (a, b) {
@@ -329,82 +331,11 @@ function statementCounts(rows, q) {
   return leaderRowsFromMap(m);
 }
 function pctOf(yes, no) { var t = yes + no; return t ? Math.round(yes / t * 100) : null; }
-function leaderBar(c) {
-  var pct = pctOf(c.yes, c.no);
-  return '<div class="lrow">'
-    + '<div class="lnm">' + esc(c.name) + (c.branch ? ' <span class="lb">' + esc(c.branch) + '</span>' : '') + '</div>'
-    + '<div class="lbar"><div class="bar"><i style="width:' + (pct == null ? 0 : pct) + '%"></i></div></div>'
-    + '<div class="lnum"><span class="y">نعم ' + c.yes + '</span> · <span class="n">لا ' + c.no + '</span></div>'
-    + '<div class="lpct">' + (pct == null ? '—' : pct + '%') + '</div></div>';
-}
-function viewLeaderRanking(rows) {
-  var m = {};
-  QS.forEach(function (q) {
-    if (q.is_branch || q.qtype !== 'statement') return;
-    statementCounts(rows, q).forEach(function (c) {
-      var k = leaderKey(c.branch, c.name);
-      if (!m[k]) m[k] = { branch: c.branch, name: c.name, order: c.order, yes: 0, no: 0 };
-      m[k].yes += c.yes; m[k].no += c.no;
-    });
-  });
-  var out = leaderRowsFromMap(m).filter(function (c) { return (c.yes + c.no) > 0; });
-  out.sort(function (a, b) {
-    var pa = a.yes / (a.yes + a.no), pb = b.yes / (b.yes + b.no);
-    if (pb !== pa) return pb - pa;
-    return (b.yes + b.no) - (a.yes + a.no);
-  });
-  var h = '<div class="card"><h2>درجات الليدرز</h2>'
-    + '<div class="muted" style="margin-bottom:8px">مجموع كل أسئلة التقييم، مرتبة بالنسبة.</div>';
-  if (!out.length) return h + '<div class="empty">لسه مفيش تقييمات.</div></div>';
-  return h + out.map(leaderBar).join('') + '</div>';
-}
 function mtxCell(c) {
   if (!c || (!c.yes && !c.no)) return '<td class="mx">—</td>';
   var pct = pctOf(c.yes, c.no);
   var cls = pct >= 75 ? 'g' : (pct <= 40 ? 'r' : 'm');
   return '<td class="mx ' + cls + '"><span class="y">' + c.yes + '</span><span class="sep">/</span><span class="n">' + c.no + '</span></td>';
-}
-function viewStatementQuestions(rows) {
-  var qs = QS.filter(function (q) { return !q.is_branch && q.qtype === 'statement'; });
-  if (!qs.length) return '';
-  var maps = qs.map(function (q) {
-    var m = {};
-    statementCounts(rows, q).forEach(function (c) { m[leaderKey(c.branch, c.name)] = c; });
-    return m;
-  });
-  var scopeBranches = {};
-  rows.forEach(function (r) { scopeBranches[userBranchOf(r)] = 1; });
-  var lead = {};
-  LEADS.forEach(function (l) {
-    if (!l || !l.leader_name) return;
-    if (rows.length && !scopeBranches[l.branch]) return;
-    lead[leaderKey(l.branch, l.leader_name)] = { branch: l.branch || '', name: l.leader_name, order: l.sort_order || 0, yes: 0, no: 0 };
-  });
-  maps.forEach(function (m) {
-    Object.keys(m).forEach(function (k) {
-      if (!lead[k]) lead[k] = { branch: m[k].branch, name: m[k].name, order: m[k].order, yes: 0, no: 0 };
-    });
-  });
-  var leaders = leaderRowsFromMap(lead);
-  var h = '<div class="card"><h2>تقييم الليدرز سؤال بسؤال</h2>'
-    + '<div class="muted" style="margin-bottom:8px">كل خانة: <span class="y" style="color:var(--green);font-weight:800">نعم</span> / <span class="n" style="color:var(--red);font-weight:800">لا</span> — والأرقام فوق هي أرقام الأسئلة تحت الجدول. عدد الإجابات: ' + rows.length + '.</div>'
-    + '<div class="mtxwrap"><table class="mtx"><thead><tr><th class="mname">الليدر</th>';
-  qs.forEach(function (q, i) { h += '<th>' + (i + 1) + '</th>'; });
-  h += '</tr></thead><tbody>';
-  if (!leaders.length) {
-    h += '<tr><td class="mname">—</td><td class="mx" colspan="' + qs.length + '">مفيش ليدرز</td></tr>';
-  }
-  leaders.forEach(function (l) {
-    var k = leaderKey(l.branch, l.name);
-    h += '<tr><td class="mname">' + esc(l.name) + (l.branch ? '<div class="lb">' + esc(l.branch) + '</div>' : '') + '</td>';
-    maps.forEach(function (m) { h += mtxCell(m[k]); });
-    h += '</tr>';
-  });
-  h += '</tbody></table></div>';
-  h += '<ol class="qlist">';
-  qs.forEach(function (q) { h += '<li>' + esc(q.question_text) + '</li>'; });
-  h += '</ol></div>';
-  return h;
 }
 function choiceOptionsFor(q, rows) {
   var out = [];
@@ -423,14 +354,181 @@ function choiceOptionsFor(q, rows) {
   });
   return out;
 }
-function viewChoiceQuestions(rows) {
-  var qs = QS.filter(function (q) {
-    return !q.is_branch && ['choice', 'dropdown', 'leader', 'leader_choice'].indexOf(q.qtype) >= 0;
+function shortText(s, n) {
+  var t = String(s == null ? '' : s);
+  return t.length > n ? t.slice(0, n) + '…' : t;
+}
+function chipBtn(on, act, val, label, title) {
+  return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-val="' + esc(val) + '"'
+    + (title ? ' title="' + esc(title) + '"' : '') + '>' + label + '</button>';
+}
+
+function leaderScores() {
+  var m = {};
+  QS.forEach(function (q) {
+    if (q.is_branch || q.qtype !== 'statement') return;
+    RESP.forEach(function (r) {
+      if (!r.is_current || r.is_test) return;
+      var v = r.answers ? r.answers[q.id] : null;
+      if (!v || typeof v !== 'object') return;
+      Object.keys(v).forEach(function (k) {
+        var val = v[k];
+        if (val && typeof val === 'object') val = Object.keys(val).map(function (x) { return val[x]; })[0];
+        var t = yn(val);
+        if (t !== 'نعم' && t !== 'لا') return;
+        if (!m[k]) m[k] = { yes: 0, no: 0 };
+        if (t === 'نعم') m[k].yes++; else m[k].no++;
+      });
+    });
   });
-  if (!qs.length) return '';
-  var h = '<div class="card"><h2>أسئلة الاختيار</h2>'
-    + '<div class="muted" style="margin-bottom:8px">كام واحد اختار كل اسم.</div>';
-  qs.forEach(function (q, i) {
+  LEADS.forEach(function (l) {
+    if (!l || !l.leader_name) return;
+    if (!m[l.leader_name]) m[l.leader_name] = { yes: 0, no: 0 };
+  });
+  var out = Object.keys(m).map(function (k) {
+    var tot = m[k].yes + m[k].no;
+    var br = '';
+    LEADS.forEach(function (l) { if (l && l.leader_name === k && l.branch) br = l.branch; });
+    return { name: k, branch: br, yes: m[k].yes, no: m[k].no, total: tot, pct: tot ? Math.round(m[k].yes / tot * 100) : null };
+  });
+  out.sort(function (a, b) {
+    var pa = (a.pct == null ? -1 : a.pct), pb = (b.pct == null ? -1 : b.pct);
+    if (pb !== pa) return pb - pa;
+    return a.name.localeCompare(b.name, 'ar');
+  });
+  return out;
+}
+
+function viewScores() {
+  var rows = leaderScores();
+  if (!rows.length) return '';
+  var html = '<div class="card"><h2>درجات الليدرز</h2>'
+    + '<div class="muted" style="margin-bottom:10px">النسبة = عدد «نعم» على إجمالي الإجابات نعم/لا عن الليدر.</div>';
+  rows.forEach(function (r) {
+    html += '<div class="score"><div class="nm">' + esc(r.name) + '</div>'
+      + '<div class="pc">' + (r.pct == null ? '—' : r.pct + '%') + '</div>'
+      + '<div class="ct">' + (r.branch ? esc(r.branch) + ' • ' : '') + (r.total ? ('نعم ' + r.yes + ' • لا ' + r.no) : 'لسه مفيش إجابات') + '</div></div>';
+  });
+  return html + '</div>';
+}
+
+// ── الإحصائيات: فلاتر فرع / ليدرز / أسئلة ─────────────────────────────
+var STAT = { branch: null, leaders: [], questions: [] };
+
+function statCandidateLeaders(rows) {
+  var scope = {};
+  rows.forEach(function (r) { scope[userBranchOf(r)] = 1; });
+  var m = {}, seen = {};
+  LEADS.forEach(function (l) {
+    if (!l || !l.leader_name) return;
+    var br = l.branch || '';
+    if (STAT.branch !== null) { if (br !== STAT.branch) return; }
+    else if (rows.length && !scope[br]) return;
+    var k = statKey(br, l.leader_name);
+    if (seen[k]) return;
+    seen[k] = 1;
+    m[k] = { key: k, branch: br, name: l.leader_name, order: l.sort_order || 0 };
+  });
+  return leaderRowsFromMap(m);
+}
+function statRateableQuestions() {
+  return QS.filter(function (q) {
+    return !q.is_branch && (q.qtype === 'statement' || ['choice', 'dropdown', 'leader', 'leader_choice'].indexOf(q.qtype) >= 0);
+  });
+}
+function viewStats() {
+  var all = answerRows();
+  var rows = all;
+  if (STAT.branch !== null) rows = rows.filter(function (r) { return userBranchOf(r) === STAT.branch; });
+
+  var candLeaders = statCandidateLeaders(rows);
+  STAT.leaders = STAT.leaders.filter(function (k) { return candLeaders.some(function (l) { return l.key === k; }); });
+  var leaders = STAT.leaders.length ? candLeaders.filter(function (l) { return STAT.leaders.indexOf(l.key) >= 0; }) : candLeaders;
+
+  var allQ = statRateableQuestions();
+  var num = {};
+  allQ.forEach(function (q, i) { num[q.id] = i + 1; });
+  STAT.questions = STAT.questions.filter(function (id) { return allQ.some(function (q) { return q.id === id; }); });
+  var qs = STAT.questions.length ? allQ.filter(function (q) { return STAT.questions.indexOf(q.id) >= 0; }) : allQ;
+
+  var branches = {};
+  all.forEach(function (r) { var b = userBranchOf(r); branches[b] = (branches[b] || 0) + 1; });
+
+  var h = '<div class="card"><h2>الفلاتر</h2>'
+    + '<div class="flabel">الفرع</div><div class="chips">'
+    + chipBtn(STAT.branch === null, 'statbranch', '', 'كل الفروع <b>' + all.length + '</b>');
+  Object.keys(branches).sort(function (a, b) { return branchIdx(a) - branchIdx(b); }).forEach(function (b) {
+    h += chipBtn(STAT.branch === b, 'statbranch', b, esc(b || 'بدون فرع') + ' <b>' + branches[b] + '</b>');
+  });
+  h += '</div>';
+
+  h += '<div class="flabel">الليدرز <span class="muted">— اختار واحد أو أكتر</span></div><div class="chips">'
+    + chipBtn(!STAT.leaders.length, 'statallleaders', '', 'كل الليدرز <b>' + candLeaders.length + '</b>');
+  candLeaders.forEach(function (l) {
+    h += chipBtn(STAT.leaders.indexOf(l.key) >= 0, 'statleader', l.key,
+      esc(l.name) + (STAT.branch === null && l.branch ? ' <b>' + esc(l.branch) + '</b>' : ''));
+  });
+  h += '</div>';
+
+  h += '<div class="flabel">الأسئلة <span class="muted">— اختار سؤال أو أكتر</span></div><div class="chips">'
+    + chipBtn(!STAT.questions.length, 'statallq', '', 'كل الأسئلة <b>' + allQ.length + '</b>');
+  allQ.forEach(function (q) {
+    h += chipBtn(STAT.questions.indexOf(q.id) >= 0, 'statq', q.id, num[q.id] + '. ' + esc(shortText(q.question_text, 22)), q.question_text);
+  });
+  h += '</div>';
+  h += '<div style="margin-top:10px"><button class="small" data-act="statclear">مسح الفلاتر</button></div></div>';
+
+  if (!rows.length) return h + '<div class="card"><div class="empty">مفيش إجابات في النطاق ده.</div></div>';
+  if (!leaders.length) return h + '<div class="card"><div class="empty">اختار ليدر واحد على الأقل.</div></div>';
+
+  var stQs = qs.filter(function (q) { return q.qtype === 'statement'; });
+  var chQs = qs.filter(function (q) { return q.qtype !== 'statement'; });
+  var cellMaps = stQs.map(function (q) {
+    var m = {};
+    statementCounts(rows, q).forEach(function (c) { m[statKey(c.branch, c.name)] = c; });
+    return m;
+  });
+
+  var h2 = '<div class="card"><h2>النتائج</h2>'
+    + '<div class="muted" style="margin-bottom:10px">' + rows.length + ' إجابة • ' + leaders.length + ' ليدر • '
+    + stQs.length + ' سؤال تقييم' + (chQs.length ? ' • ' + chQs.length + ' سؤال اختيار' : '') + '</div>';
+
+  if (stQs.length && leaders.length) {
+    var ty = 0, tn = 0;
+    h2 += '<div class="mtxwrap"><table class="mtx"><thead><tr><th class="mname">الليدر</th>';
+    stQs.forEach(function (q) { h2 += '<th title="' + esc(q.question_text) + '">' + num[q.id] + '</th>'; });
+    h2 += '<th class="mtot">الإجمالي</th></tr></thead><tbody>';
+    leaders.forEach(function (l) {
+      var ly = 0, ln = 0;
+      h2 += '<tr><td class="mname">' + esc(l.name) + (l.branch ? '<div class="lb">' + esc(l.branch) + '</div>' : '') + '</td>';
+      cellMaps.forEach(function (m) {
+        var c = m[l.key];
+        h2 += mtxCell(c);
+        if (c) { ly += c.yes; ln += c.no; }
+      });
+      var p = pctOf(ly, ln);
+      h2 += '<td class="mx tot">' + (p == null ? '—' : p + '%') + '</td></tr>';
+      ty += ly; tn += ln;
+    });
+    var tp = pctOf(ty, tn);
+    h2 += '<tr class="mfoot"><td class="mname">إجمالي السؤال</td>';
+    cellMaps.forEach(function (m) {
+      var y = 0, n = 0;
+      leaders.forEach(function (l) { var c = m[l.key]; if (c) { y += c.yes; n += c.no; } });
+      h2 += '<td class="mx">' + ((y || n) ? (y + '/' + n) : '—') + '</td>';
+    });
+    h2 += '<td class="mx tot">' + (tp == null ? '—' : tp + '%') + '</td></tr>';
+    h2 += '</tbody></table></div>'
+      + '<div class="muted" style="margin-top:8px">الإجمالي: نعم ' + ty + ' • لا ' + tn + (tp == null ? '' : ' • ' + tp + '%') + ' من ' + (ty + tn) + ' تقييم.</div>'
+      + '<div class="muted" style="margin-top:4px">الخانة: <span style="color:var(--green);font-weight:800">نعم</span> / <span style="color:var(--red);font-weight:800">لا</span> — والأرقام فوق هي أرقام الأسئلة.</div>';
+    if (stQs.length) {
+      h2 += '<ol class="qlist">';
+      stQs.forEach(function (q) { h2 += '<li>' + esc(q.question_text) + '</li>'; });
+      h2 += '</ol>';
+    }
+  }
+
+  chQs.forEach(function (q) {
     var opts = choiceOptionsFor(q, rows);
     var counts = {}, skipped = 0;
     rows.forEach(function (r) {
@@ -440,65 +538,32 @@ function viewChoiceQuestions(rows) {
       counts[t] = (counts[t] || 0) + 1;
     });
     Object.keys(counts).forEach(function (k) { if (opts.indexOf(k) < 0) opts.push(k); });
-    h += '<div class="qblk"><div class="qttl"><span class="qnum">' + (i + 1) + '</span><span>' + esc(q.question_text) + '</span>'
+    opts.sort(function (a, b) { return (counts[b] || 0) - (counts[a] || 0); });
+    h2 += '<div class="qblk" style="margin-top:10px"><div class="qttl"><span class="qnum">' + num[q.id] + '</span><span>' + esc(q.question_text) + '</span>'
       + '<span class="qcnt">' + rows.length + ' إجابة</span></div>';
     if (!Object.keys(counts).length) {
-      h += '<div class="muted" style="padding:4px 0 2px">لسه محدش اختار.</div>';
+      h2 += '<div class="muted" style="padding:4px 0 2px">لسه محدش اختار.</div>';
     } else {
       opts.forEach(function (o) {
         var n = counts[o] || 0;
         var pct = rows.length ? Math.round(n / rows.length * 100) : 0;
-        h += '<div class="lrow"><div class="lnm">' + esc(o) + '</div>'
+        h2 += '<div class="lrow"><div class="lnm">' + esc(o) + '</div>'
           + '<div class="lbar"><div class="bar"><i style="width:' + pct + '%"></i></div></div>'
           + '<div class="lnum">' + n + ' من ' + rows.length + '</div>'
           + '<div class="lpct">' + pct + '%</div></div>';
       });
     }
-    if (skipped) h += '<div class="muted" style="margin-top:4px">' + skipped + ' واحد ما اختاروش.</div>';
-    h += '</div>';
+    if (skipped) h2 += '<div class="muted" style="margin-top:4px">' + skipped + ' واحد ما اختاروش.</div>';
+    if (STAT.leaders.length) h2 += '<div class="muted" style="margin-top:4px">سؤال اختيار — مش متأثر بفلتر الليدرز.</div>';
+    h2 += '</div>';
   });
-  return h + '</div>';
-}
-function viewTextAnswers(rows) {
-  var qs = QS.filter(function (q) { return !q.is_branch && q.qtype === 'text'; });
-  var h = '';
-  qs.forEach(function (q) {
-    var items = [];
-    rows.forEach(function (r) {
-      var v = r.answers ? r.answers[q.id] : undefined;
-      if (v == null || String(v).trim() === '') return;
-      items.push({ name: r.username || '—', branch: userBranchOf(r), text: String(v) });
-    });
-    if (!items.length) return;
-    h += '<div class="card"><h2>' + esc(q.question_text) + ' (' + items.length + ')</h2>';
-    items.forEach(function (it) {
-      h += '<div class="item"><div class="head"><b>' + esc(it.name) + '</b>'
-        + '<span class="muted">' + esc(it.branch || 'بدون فرع') + '</span></div>'
-        + '<div class="body">' + esc(it.text) + '</div></div>';
-    });
-    h += '</div>';
-  });
-  return h;
-}
-function viewPeople(rows) {
-  var h = '<div class="card"><h2>الإجابات بالأسماء (' + rows.length + ')</h2>'
-    + '<div class="muted" style="margin-bottom:8px">دوس على أي اسم تشوف إجاباته كلها.</div>';
-  if (!rows.length) return h + '<div class="empty">مفيش إجابات في النطاق ده.</div></div>';
-  var list = rows.slice().sort(function (a, b) {
-    var ba = userBranchOf(a), bb = userBranchOf(b);
-    if (ba !== bb) return branchIdx(ba) - branchIdx(bb);
-    return String(a.username || '').localeCompare(String(b.username || ''), 'ar');
-  });
-  list.forEach(function (r) {
-    h += '<div class="row" data-act="ansuser" data-id="' + esc(r.id) + '" style="cursor:pointer"><div><b>' + esc(r.username || '—') + '</b>'
-      + '<div class="muted">' + esc(userBranchOf(r) || 'بدون فرع') + ' • ' + (r.created_at ? new Date(r.created_at).toLocaleString('ar-EG') : '') + '</div></div>'
-      + '<span class="muted">›</span></div>';
-  });
-  return h + '</div>';
+
+  if (!stQs.length && !chQs.length) h2 += '<div class="empty">اختار سؤال واحد على الأقل.</div>';
+  return h + h2 + '</div>';
 }
 
 function viewAnswers() {
-  var all = answerRows();
+  var cur = RESP.filter(function (r) { return r.is_current; });
   if (ANS_USER) {
     var row = RESP.filter(function (r) { return r.id === ANS_USER; })[0];
     if (!row) { ANS_USER = null; return viewAnswers(); }
@@ -506,7 +571,7 @@ function viewAnswers() {
       + '<h2 style="margin:0">' + esc(row.username || '—') + '</h2>'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap">'
       + '<button class="small danger" data-act="delans" data-id="' + esc(row.id) + '">حذف الإجابة</button>'
-      + '<button class="small" data-act="ansback">رجوع للملخص</button></div></div>'
+      + '<button class="small" data-act="ansback">رجوع</button></div></div>'
       + '<div class="muted">' + esc(userBranchOf(row) || 'بدون فرع') + ' • ' + (row.created_at ? new Date(row.created_at).toLocaleString('ar-EG') : '') + (row.ip ? ' • IP ' + esc(row.ip) : '') + '</div>';
     var prevAns = RESP.filter(function (r) { return !r.is_current && (r.username || '').toLowerCase() === (row.username || '').toLowerCase(); });
     if (prevAns.length) {
@@ -536,19 +601,33 @@ function viewAnswers() {
     return html + '</div>';
   }
 
-  var counts = {};
-  all.forEach(function (r) { var b = userBranchOf(r); counts[b] = (counts[b] || 0) + 1; });
-  var html2 = '<div class="chips">'
-    + '<button class="chip' + (ANS_BRANCH === null ? ' on' : '') + '" data-act="ansall">كل الفروع <b>' + all.length + '</b></button>';
-  Object.keys(counts).sort(function (a, b) { return branchIdx(a) - branchIdx(b); }).forEach(function (b) {
-    html2 += '<button class="chip' + (ANS_BRANCH === b ? ' on' : '') + '" data-act="ansbranch" data-branch="' + esc(b) + '">'
-      + esc(b || 'بدون فرع') + ' <b>' + counts[b] + '</b></button>';
+  if (ANS_BRANCH !== null) {
+    var people = cur.filter(function (r) { return (userBranchOf(r) || '') === ANS_BRANCH; });
+    var h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
+      + '<h2 style="margin:0">' + esc(ANS_BRANCH || 'بدون فرع') + '</h2>'
+      + '<button class="small" data-act="ansall">كل الفروع</button></div>';
+    if (!people.length) h += '<div class="empty">مفيش إجابات في الفرع ده.</div>';
+    people.forEach(function (r) {
+      h += '<div class="row" data-act="ansuser" data-id="' + r.id + '" style="cursor:pointer"><div><b>' + esc(r.username || '—') + '</b>'
+        + '<div class="muted">' + (r.created_at ? new Date(r.created_at).toLocaleString('ar-EG') : '') + '</div></div>'
+        + '<span class="muted">›</span></div>';
+    });
+    return h + '</div>';
+  }
+
+  var groups = {};
+  cur.forEach(function (r) {
+    var b = userBranchOf(r) || '';
+    groups[b] = (groups[b] || 0) + 1;
   });
-  html2 += '</div>';
-  if (!all.length) return html2 + '<div class="card"><div class="empty">لسه مفيش إجابات وصلت.</div></div>';
-  var rows = scopeRows();
-  if (!rows.length) return html2 + '<div class="card"><div class="empty">مفيش إجابات في الفرع ده.</div></div>';
-  return html2 + viewLeaderRanking(rows) + viewStatementQuestions(rows) + viewChoiceQuestions(rows) + viewTextAnswers(rows) + viewPeople(rows);
+  var keys = Object.keys(groups);
+  var html2 = viewScores() + '<div class="card"><h2>الإجابات (' + cur.length + ')</h2>';
+  if (!keys.length) html2 += '<div class="empty">لسه مفيش إجابات وصلت.</div>';
+  keys.sort().forEach(function (b) {
+    html2 += '<div class="row" data-act="ansbranch" data-branch="' + esc(b) + '" style="cursor:pointer"><div><b>' + esc(b || 'بدون فرع') + '</b>'
+      + '<div class="muted">' + groups[b] + ' إجابة</div></div><span class="muted">›</span></div>';
+  });
+  return html2 + '</div>';
 }
 
 function viewQuestions() {
@@ -909,6 +988,12 @@ document.addEventListener('click', async function (ev) {
       return;
     }
     if (act === 'ansbranch') { ANS_BRANCH = el.getAttribute('data-branch'); ANS_USER = null; renderSurvey(); return; }
+    if (act === 'statbranch') { STAT.branch = el.getAttribute('data-val') || null; STAT.leaders = []; renderSurvey(); return; }
+    if (act === 'statleader') { var slk = el.getAttribute('data-val'); var sli = STAT.leaders.indexOf(slk); if (sli >= 0) STAT.leaders.splice(sli, 1); else STAT.leaders.push(slk); renderSurvey(); return; }
+    if (act === 'statallleaders') { STAT.leaders = []; renderSurvey(); return; }
+    if (act === 'statq') { var sqi = el.getAttribute('data-val'); var sqj = STAT.questions.indexOf(sqi); if (sqj >= 0) STAT.questions.splice(sqj, 1); else STAT.questions.push(sqi); renderSurvey(); return; }
+    if (act === 'statallq') { STAT.questions = []; renderSurvey(); return; }
+    if (act === 'statclear') { STAT.branch = null; STAT.leaders = []; STAT.questions = []; renderSurvey(); return; }
     if (act === 'ansall') { ANS_BRANCH = null; ANS_USER = null; renderSurvey(); return; }
     if (act === 'ansuser') { ANS_USER = el.getAttribute('data-id'); renderSurvey(); return; }
     if (act === 'ansback') { ANS_USER = null; renderSurvey(); return; }
