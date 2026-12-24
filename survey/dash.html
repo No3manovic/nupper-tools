@@ -122,7 +122,7 @@
 <script>
 'use strict';
 // ── build + diagnostics (hidden when everything is fine) ──────────────
-var BUILD = 'v1707';
+var BUILD = 'v1708';
 var diagLines = [];
 function diag(msg) {
   diagLines.push(String(msg));
@@ -223,6 +223,8 @@ async function refreshSurvey() {
   RESP = rr.data || [];
   var bb = await q(function () { return sb.from('survey_branches').select('name').order('sort_order', { ascending: true }); });
   BRANCHES = (bb.data || []).map(function (b) { return b.name; });
+  // leaders were saved with slightly different branch spelling (Bany sweif vs Bany Sweif) — match them to the branch list
+  LEADS.forEach(function (l) { l.branch = matchBranch(l.branch) || l.branch || ''; });
   var ml = await q(function () { return sb.rpc('survey_manager_links', { p_survey_id: SURVEY.id }); });
   MGR = (ml.data && ml.data.links) || [];
   var st = await q(function () { return sb.from('survey_settings').select('texts,is_open').eq('survey_id', SURVEY.id).maybeSingle(); });
