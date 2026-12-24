@@ -117,7 +117,7 @@
 <script>
 'use strict';
 // ── build + diagnostics (hidden when everything is fine) ──────────────
-var BUILD = 'v1705';
+var BUILD = 'v1706';
 var diagLines = [];
 function diag(msg) {
   diagLines.push(String(msg));
@@ -521,13 +521,13 @@ function viewAnswers() {
       if (typeof v === 'object') {
         var keys = Object.keys(v);
         var flat = keys.length && typeof v[keys[0]] === 'string';
-        if (flat) { html += keys.map(function (k) { return esc(k) + ': ' + esc(v[k]); }).join(' • '); }
+        if (flat) { html += keys.map(function (k) { return esc(k) + ': ' + esc(yn(v[k])); }).join(' • '); }
         else {
           var stmts = Array.isArray(q.options) ? q.options : [];
           keys.forEach(function (k) {
             var per = v[k];
             if (!per || typeof per !== 'object') return;
-            html += '<div>' + (Number(k) + 1) + '. ' + esc(stmts[k] || '') + ' — ' + Object.keys(per).map(function (nm) { return esc(nm) + ': ' + esc(per[nm]); }).join(' • ') + '</div>';
+            html += '<div>' + (Number(k) + 1) + '. ' + esc(stmts[k] || '') + ' — ' + Object.keys(per).map(function (nm) { return esc(nm) + ': ' + esc(yn(per[nm])); }).join(' • ') + '</div>';
           });
         }
       } else { html += esc(v); }
