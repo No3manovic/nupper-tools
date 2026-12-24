@@ -122,7 +122,7 @@
 <script>
 'use strict';
 // ── build + diagnostics (hidden when everything is fine) ──────────────
-var BUILD = 'v1708';
+var BUILD = 'v1709';
 var diagLines = [];
 function diag(msg) {
   diagLines.push(String(msg));
@@ -284,7 +284,7 @@ function userBranchOf(r) {
       return matchBranch(b) || b || branchOf(r) || '';
     }
   }
-  return branchOf(r) || '';
+  return matchBranch(branchOf(r)) || branchOf(r) || '';
 }
 function leaderOrder(br, nm) {
   for (var i = 0; i < LEADS.length; i++) {
