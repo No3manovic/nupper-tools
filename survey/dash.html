@@ -79,20 +79,6 @@
   .lnum .y { color:var(--green); }
   .lnum .n { color:var(--red); }
   .lpct { font-size:13px; font-weight:800; color:var(--accent); text-align:left; direction:ltr; }
-  .mtxwrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin:0 -4px; padding-bottom:2px; }
-  .mtx { border-collapse:separate; border-spacing:4px; width:100%; font-size:12px; }
-  .mtx th { background:var(--surface); color:var(--muted); font-size:11px; font-weight:800; padding:4px; text-align:center; min-width:46px; border:none; }
-  .mtx th.mname { position:sticky; right:0; z-index:3; background:var(--surface); text-align:right; min-width:104px; }
-  .mtx td { text-align:center; padding:6px 4px; border-radius:8px; background:var(--surface2); border:none; white-space:nowrap; }
-  .mtx td.mname { position:sticky; right:0; z-index:2; background:var(--surface2); text-align:right; font-weight:700; font-size:12px; padding:6px 8px; }
-  .mtx td.mname .lb { font-size:9px; color:var(--muted); font-weight:400; }
-  .mtx td.g { background:rgba(61,214,140,0.12); }
-  .mtx td.r { background:rgba(255,107,107,0.12); }
-  .mtx td.m { background:rgba(247,195,79,0.10); }
-  .mtx .y { color:var(--green); font-weight:800; }
-  .mtx .n { color:var(--red); font-weight:700; }
-  .mtx .sep { color:var(--muted); padding:0 2px; }
-  .qlist { margin:10px 0 0; padding:0 18px 0 0; font-size:11px; color:var(--muted); line-height:1.9; }
   @media (max-width:480px) {
     .lrow { grid-template-columns:1fr auto 42px; }
     .lbar { grid-column:1 / -1; grid-row:2; }
@@ -117,7 +103,7 @@
 <script>
 'use strict';
 // ── build + diagnostics (hidden when everything is fine) ──────────────
-var BUILD = 'v1714';
+var BUILD = 'v1715';
 var diagLines = [];
 function diag(msg) {
   diagLines.push(String(msg));
@@ -218,7 +204,7 @@ async function refreshSurvey() {
   RESP = rr.data || [];
   var bb = await q(function () { return sb.from('survey_branches').select('name').order('sort_order', { ascending: true }); });
   BRANCHES = (bb.data || []).map(function (b) { return b.name; });
-  // leaders were saved with a slightly different branch spelling (Bany sweif vs Bany Sweif) — match them to the branch list
+  // leader branches are saved as 'Bany sweif' while the branch list has 'Bany Sweif' — match them
   LEADS.forEach(function (l) { l.branch = matchBranch(l.branch) || l.branch || ''; });
   var ml = await q(function () { return sb.rpc('survey_manager_links', { p_survey_id: SURVEY.id }); });
   MGR = (ml.data && ml.data.links) || [];
@@ -360,53 +346,18 @@ function viewLeaderRanking(rows) {
   if (!out.length) return h + '<div class="empty">لسه مفيش تقييمات.</div></div>';
   return h + out.map(leaderBar).join('') + '</div>';
 }
-function mtxCell(c) {
-  if (!c || (!c.yes && !c.no)) return '<td class="mx">—</td>';
-  var pct = pctOf(c.yes, c.no);
-  var cls = pct >= 75 ? 'g' : (pct <= 40 ? 'r' : 'm');
-  return '<td class="mx ' + cls + '"><span class="y">' + c.yes + '</span><span class="sep">/</span><span class="n">' + c.no + '</span></td>';
-}
 function viewStatementQuestions(rows) {
   var qs = QS.filter(function (q) { return !q.is_branch && q.qtype === 'statement'; });
   if (!qs.length) return '';
-  var maps = qs.map(function (q) {
-    var m = {};
-    statementCounts(rows, q).forEach(function (c) { m[leaderKey(c.branch, c.name)] = c; });
-    return m;
+  var h = '<div class="card"><h2>الأسئلة — نعم ولا لكل ليدر</h2>';
+  qs.forEach(function (q, i) {
+    var c = statementCounts(rows, q);
+    h += '<div class="qblk"><div class="qttl"><span class="qnum">' + (i + 1) + '</span><span>' + esc(q.question_text) + '</span>'
+      + '<span class="qcnt">' + rows.length + ' إجابة</span></div>';
+    h += c.length ? c.map(leaderBar).join('') : '<div class="muted" style="padding:4px 0 2px">لسه مفيش إجابات على السؤال ده.</div>';
+    h += '</div>';
   });
-  var scopeBranches = {};
-  rows.forEach(function (r) { scopeBranches[userBranchOf(r)] = 1; });
-  var lead = {};
-  LEADS.forEach(function (l) {
-    if (!l || !l.leader_name) return;
-    if (rows.length && !scopeBranches[l.branch]) return;
-    lead[leaderKey(l.branch, l.leader_name)] = { branch: l.branch || '', name: l.leader_name, order: l.sort_order || 0, yes: 0, no: 0 };
-  });
-  maps.forEach(function (m) {
-    Object.keys(m).forEach(function (k) {
-      if (!lead[k]) lead[k] = { branch: m[k].branch, name: m[k].name, order: m[k].order, yes: 0, no: 0 };
-    });
-  });
-  var leaders = leaderRowsFromMap(lead);
-  var h = '<div class="card"><h2>تقييم الليدرز سؤال بسؤال</h2>'
-    + '<div class="muted" style="margin-bottom:8px">كل خانة: <span class="y" style="color:var(--green);font-weight:800">نعم</span> / <span class="n" style="color:var(--red);font-weight:800">لا</span> — والأرقام فوق هي أرقام الأسئلة تحت الجدول. عدد الإجابات: ' + rows.length + '.</div>'
-    + '<div class="mtxwrap"><table class="mtx"><thead><tr><th class="mname">الليدر</th>';
-  qs.forEach(function (q, i) { h += '<th>' + (i + 1) + '</th>'; });
-  h += '</tr></thead><tbody>';
-  if (!leaders.length) {
-    h += '<tr><td class="mname">—</td><td class="mx" colspan="' + qs.length + '">مفيش ليدرز</td></tr>';
-  }
-  leaders.forEach(function (l) {
-    var k = leaderKey(l.branch, l.name);
-    h += '<tr><td class="mname">' + esc(l.name) + (l.branch ? '<div class="lb">' + esc(l.branch) + '</div>' : '') + '</td>';
-    maps.forEach(function (m) { h += mtxCell(m[k]); });
-    h += '</tr>';
-  });
-  h += '</tbody></table></div>';
-  h += '<ol class="qlist">';
-  qs.forEach(function (q) { h += '<li>' + esc(q.question_text) + '</li>'; });
-  h += '</ol></div>';
-  return h;
+  return h + '</div>';
 }
 function choiceOptionsFor(q, rows) {
   var out = [];
@@ -523,13 +474,13 @@ function viewAnswers() {
       if (typeof v === 'object') {
         var keys = Object.keys(v);
         var flat = keys.length && typeof v[keys[0]] === 'string';
-        if (flat) { html += keys.map(function (k) { return esc(k) + ': ' + esc(yn(v[k])); }).join(' • '); }
+        if (flat) { html += keys.map(function (k) { return esc(k) + ': ' + esc(v[k]); }).join(' • '); }
         else {
           var stmts = Array.isArray(q.options) ? q.options : [];
           keys.forEach(function (k) {
             var per = v[k];
             if (!per || typeof per !== 'object') return;
-            html += '<div>' + (Number(k) + 1) + '. ' + esc(stmts[k] || '') + ' — ' + Object.keys(per).map(function (nm) { return esc(nm) + ': ' + esc(yn(per[nm])); }).join(' • ') + '</div>';
+            html += '<div>' + (Number(k) + 1) + '. ' + esc(stmts[k] || '') + ' — ' + Object.keys(per).map(function (nm) { return esc(nm) + ': ' + esc(per[nm]); }).join(' • ') + '</div>';
           });
         }
       } else { html += esc(v); }
